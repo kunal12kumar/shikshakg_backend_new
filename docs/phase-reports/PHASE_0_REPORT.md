@@ -48,7 +48,7 @@
 ## Security
 
 - New JWT secret generated for Shikshag (not QuizerAI's). `.env` is git-ignored, and `.env.example` holds no values.
-- Carried from QuizerAI's `.env` into the local `.env` only: AWS, Google client ID (still both IDs, Q1), Razorpay test keys, Resend.
+- Carried from QuizerAI's `.env` into the local `.env` only: AWS, Google client IDs (both accepted, per the owner's answer to Q1; the frontend uses the second), Razorpay test keys, Resend.
 - Validation errors drop submitted input. A test asserts a submitted password never appears in the response.
 - 500 responses are generic. A test asserts SQL text and secrets in an exception message never reach the client.
 - Incoming `X-Request-ID` values are accepted only if they match `[A-Za-z0-9._-]{8,64}`, so no log injection.
@@ -71,7 +71,7 @@
 | English structured output via Converse tool use | ✅ both models, forced `tool` and `any` choice | Use tool use for English generation |
 | Hindi structured output | ❌ Tool use failed on nearly every attempt (`ModelErrorException`), and plain-text JSON failed every time. Nova escapes each Devanagari character as `\uXXXX`, inflating output ~14× (≈3,800 vs ≈280 tokens) and producing malformed JSON. **Tag-delimited text: Nova Pro 4/5 valid, Nova Lite 0/3 (drops option tags).** | Hindi generation uses tag format + Pydantic validation + repair retries, on Nova Pro only (plan §12.2 updated) |
 | Prompt caching | ✅ supported on both, but hits are intermittent (e.g. Lite: miss on call 3), consistent with `apac.` cross-region routing to per-region caches | Budget for partial, not guaranteed, cache savings |
-| Titan Text Embeddings V1 (D7) | ❌ **not offered in `ap-south-1`**, neither on-demand nor via an `apac.` profile. The same ID is in QuizerAI's config, so QuizerAI's embeddings may be failing too (not investigated; out of scope). | Replacement is a product decision: **open question Q11** |
+| Titan Text Embeddings V1 (D7) | ❌ **not offered in `ap-south-1`**, neither on-demand nor via an `apac.` profile. The same ID is in QuizerAI's config, so QuizerAI's embeddings may be failing too (not investigated; out of scope). | **Decided (Q11): Titan Text Embeddings V2**, 1024-d, in-region on-demand. Config, client and tests updated. |
 | Titan Text Embeddings V2 | ✅ 1024-d. EN↔HI same question 0.323; unrelated pairs 0.001–0.056 | Works today; weak cross-lingual similarity |
 | Cohere Embed Multilingual v3 | First run ✅ 1024-d: EN↔HI same question 0.778, paraphrase 0.809, unrelated 0.35–0.53. A later run was denied (`INVALID_PAYMENT_INSTRUMENT`): it's an AWS Marketplace model, and the account's automatic Marketplace subscription was rejected. Nothing was subscribed. | Needs an AWS billing fix before it can be chosen |
 
@@ -84,12 +84,12 @@ These are small samples (a handful of calls), good for go/no-go and direction, n
 | Outbox `processed_at` | `dispatched_at` + `failed_at` | Distinguishes delivered from dead-lettered events; failed events need an operator |
 | `test_questions` lock trigger in migration 0001 | Deferred to the Phase 4 migration | Belongs with its tables |
 | Local ports 5433 / 6380 | 5442 / 6390 / 8020 | 5432, 5433, 6379, 6380 and 8000 were all taken by other local stacks |
-| D7 embeddings = Titan V1 | Config default unchanged, but marked unavailable | Replacement awaits Q11 (your decision) |
+| D7 embeddings = Titan V1 (1536-d) | Titan V2 (1024-d, `amazon.titan-embed-text-v2:0`) | V1 isn't offered in ap-south-1; owner chose V2 (Q11) |
 | — | Celery's per-task INFO logs silenced | The 1 s relay tick produced ~170k lines/day of noise; our tasks log what matters |
 
 ## Testing
 
-- **89 tests, all passing** (63 unit, 26 integration against real PostgreSQL 17 + Redis 7). Hypothesis property tests for cursors.
+- **91 tests, all passing** (65 unit, 26 integration against real PostgreSQL 17 + Redis 7). Hypothesis property tests for cursors.
 - Line coverage **87%**. The uncovered code is the thin Celery wiring (`celery_app.py`, `runner.py`, `tasks/*.py`: 0% under pytest). It was **verified end to end in the Docker stack instead**, and all the logic it calls (relay, purge, idempotent handler) is covered. A Celery eager-mode test is planned for Phase 1.
 - Gates: ruff ✅, ruff format ✅, mypy strict ✅ (41 files), import-linter 4/4 contracts ✅, `alembic check` ✅, migration round-trip ✅, pip-audit ✅.
 
@@ -99,12 +99,12 @@ These are small samples (a handful of calls), good for go/no-go and direction, n
 2. **Your C: drive was full** (8 MB free) during this phase, which corrupted Docker Desktop's image store until Docker restarted. It now has ~11 GB free. Docker reports ~60 GB of reclaimable images and ~20 GB of build cache across all your projects, and the pip cache is 1.6 GB. Freeing space is your call; I deleted only my own uv cache (185 MB).
 3. The API process can't run directly on the Windows host (psycopg async needs a selector loop that uvicorn doesn't use there). Run it through Docker; tests already handle Windows.
 4. No staging environment on AWS yet (Phase 1, per plan).
-5. Open decisions: **Q1** (which Google client ID is Shikshag's) is needed for Phase 1. **Q11** (embedding model) is needed before Phase 6.
+5. Q1 and Q11 are answered (both Google client IDs accepted; Titan V2). Titan V2's weak Hindi↔English similarity (0.32) is measured properly in Phase 6, with Cohere Multilingual v3 as the fallback once AWS Marketplace billing works.
 
 ## How to verify locally
 
 ```bash
 docker compose up -d              # everything; API on http://localhost:8020
-python -m uv run pytest           # 89 tests
+python -m uv run pytest           # 91 tests
 python -m uv run python scripts/bedrock_spike.py   # re-run the spike (real, cheap calls)
 ```

@@ -16,7 +16,7 @@ from app.platform.llm.bedrock import BedrockClient, LLMOutputError, _inline_refs
 from tests.conftest import make_settings
 
 MODEL = "apac.amazon.nova-pro-v1:0"
-EMBED_MODEL = "apac.amazon.titan-embed-text-v1"
+EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
 
 class Option(BaseModel):
@@ -182,28 +182,30 @@ def test_embed_returns_the_expected_dimensions(runtime: tuple[BedrockClient, Stu
     client, stubber = runtime
     stubber.add_response(
         "invoke_model",
-        {"body": _embedding_body([0.01] * 1536), "contentType": "application/json"},
+        {"body": _embedding_body([0.01] * 1024), "contentType": "application/json"},
         expected_params={
             "modelId": EMBED_MODEL,
-            "body": json.dumps({"inputText": "Mauryan capital"}),
+            "body": json.dumps(
+                {"inputText": "Mauryan capital", "dimensions": 1024, "normalize": True}
+            ),
             "contentType": "application/json",
             "accept": "application/json",
         },
     )
-    vector = client.embed("Mauryan capital", model_id=EMBED_MODEL, expected_dimensions=1536)
-    assert len(vector) == 1536
+    vector = client.embed("Mauryan capital", model_id=EMBED_MODEL, expected_dimensions=1024)
+    assert len(vector) == 1024
 
 
 def test_embed_rejects_wrong_dimensions(runtime: tuple[BedrockClient, Stubber]) -> None:
     client, stubber = runtime
     stubber.add_response(
-        "invoke_model", {"body": _embedding_body([0.01] * 1024), "contentType": "application/json"}
+        "invoke_model", {"body": _embedding_body([0.01] * 512), "contentType": "application/json"}
     )
-    with pytest.raises(LLMOutputError, match="1536-dimension"):
-        client.embed("text", model_id=EMBED_MODEL, expected_dimensions=1536)
+    with pytest.raises(LLMOutputError, match="1024-dimension"):
+        client.embed("text", model_id=EMBED_MODEL, expected_dimensions=1024)
 
 
 def test_embed_refuses_empty_text(runtime: tuple[BedrockClient, Stubber]) -> None:
     client, _ = runtime
     with pytest.raises(ValueError, match="empty"):
-        client.embed("   ", model_id=EMBED_MODEL, expected_dimensions=1536)
+        client.embed("   ", model_id=EMBED_MODEL, expected_dimensions=1024)

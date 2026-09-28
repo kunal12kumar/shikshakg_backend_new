@@ -63,6 +63,20 @@ def test_empty_env_values_mean_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.AWS_ACCESS_KEY_ID is None
 
 
+def test_embedding_dimensions_load_from_env_strings(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Env values arrive as strings; this is how production reads them.
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "512")
+    assert make_settings().EMBEDDING_DIMENSIONS == 512
+
+
+def test_embedding_dimensions_reject_values_titan_v2_cannot_produce(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "1536")
+    with pytest.raises(ValidationError, match="EMBEDDING_DIMENSIONS must be one of"):
+        make_settings()
+
+
 def test_celery_broker_defaults_to_redis_url() -> None:
     settings = make_settings(REDIS_URL="redis://example:6379/3")
     assert settings.celery_broker_url == "redis://example:6379/3"

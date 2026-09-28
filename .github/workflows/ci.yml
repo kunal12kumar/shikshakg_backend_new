@@ -3,7 +3,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Each phase is pushed on its own branch (phase/<n>-<slug>) without a PR, so run there too.
+    branches: [main, "phase/**"]
   pull_request:
 
 concurrency:

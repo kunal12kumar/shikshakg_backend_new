@@ -36,6 +36,7 @@ _PLACEHOLDER_FRAGMENTS = (
     "xxxx",
 )
 _MIN_SECRET_LENGTH = 32
+_TITAN_V2_DIMENSIONS = frozenset({256, 512, 1024})
 
 
 class Settings(BaseSettings):
@@ -98,17 +99,23 @@ class Settings(BaseSettings):
     LLM_MODEL_VALIDATE: str = "apac.amazon.nova-lite-v1:0"
     LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-lite-v1:0"
     LLM_MODEL_CLASSIFY: str = "apac.amazon.nova-lite-v1:0"
-    # D7 chose Titan V1, but the Phase 0 spike found it is not offered in ap-south-1 (neither
-    # on-demand nor via an apac. profile). Replacement pending: plan open question Q11.
-    # Nothing reads these until Phase 6.
-    EMBEDDING_MODEL_ID: str = "apac.amazon.titan-embed-text-v1"
-    EMBEDDING_DIMENSIONS: int = 1536
+    # Titan V2 (Q11, 2026-09-29): Titan V1 from D7 is not offered in ap-south-1. V2 runs
+    # on-demand in-region (no apac. profile needed), normalized, 256/512/1024 dimensions.
+    EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
+    EMBEDDING_DIMENSIONS: int = 1024
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("EMBEDDING_DIMENSIONS")
+    @classmethod
+    def _titan_v2_dimensions(cls, value: int) -> int:
+        if value not in _TITAN_V2_DIMENSIONS:
+            raise ValueError(f"EMBEDDING_DIMENSIONS must be one of {sorted(_TITAN_V2_DIMENSIONS)}")
         return value
 
     @field_validator("DATABASE_URL")

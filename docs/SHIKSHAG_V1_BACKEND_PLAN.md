@@ -49,7 +49,7 @@
 | D4 | **PYQ data arrives as both JSON and PDF** | Phase 2a builds the validated JSON import (spec §16 format). Phase 2b adds a PDF → OCR/LLM extraction → **human review** → import pipeline. |
 | D5 | **Sign-in methods: Google + email/password** | Google uses the GIS **ID-token** flow (already used by the frontend). Email/password uses the design's flow: register (name, email) → activation link → set password. |
 | D6 | **Reuse external-service credentials from the old `.env`** | Carry over Google client ID, Razorpay (test), AWS/Bedrock/S3 and Resend. **Do not** reuse the old JWT `SECRET_KEY` (see §19), the database, or the Redis instance. |
-| D7 | **AI models = the QuizerAI Bedrock set** (confirmed 2026-09-29): Amazon **Nova Pro** for quality-critical work, **Nova Lite** for latency-critical and judge work, **Titan Text Embeddings V1** (1536-d), all through `apac.` inference profiles in `ap-south-1` | LLM calls go through boto3's Bedrock **Converse API** (no Anthropic SDK). Route-to-model mapping is in §12.2. `apac.` profiles route across the APAC region group, which settles Q7. **Amended by the Phase 0 spike (2026-09-29):** Titan V1 is not offered in `ap-south-1` (replacement pending, Q11). Nova cannot reliably emit Hindi inside JSON, so Hindi generation uses a tag-delimited text format (§12.2). |
+| D7 | **AI models = the QuizerAI Bedrock set** (confirmed 2026-09-29): Amazon **Nova Pro** for quality-critical work, **Nova Lite** for latency-critical and judge work, **Titan Text Embeddings V1** (1536-d), all through `apac.` inference profiles in `ap-south-1` | LLM calls go through boto3's Bedrock **Converse API** (no Anthropic SDK). Route-to-model mapping is in §12.2. `apac.` profiles route across the APAC region group, which settles Q7. **Amended by the Phase 0 spike (2026-09-29):** Titan V1 is not offered in `ap-south-1`, so embeddings use **Titan Text Embeddings V2** (1024-d, in-region on-demand; confirmed by the owner, Q11). Nova cannot reliably emit Hindi inside JSON, so Hindi generation uses a tag-delimited text format (§12.2). |
 
 ### 1.2 Architectural decisions made in this plan (with rationale)
 
@@ -373,7 +373,7 @@ pdf_extraction_pages  (Phase 2b) import_job_id · page_no · ocr_text · extract
 ```
 question_embeddings
   id · question_id → questions (CASCADE) · language · model text · model_version text · dimensions smallint
-  embedding vector(1536)            -- Titan Text Embeddings V1; a model change = new model_version + re-embed
+  embedding vector(1024)            -- Titan Text Embeddings V2 (Q11); a model change = new model_version + re-embed
   text_hash bytea                   -- skip re-embedding unchanged text
   -- denormalized, indexed filter columns (NOT JSONB) — kept in sync by outbox-driven embedding job:
   exam_id · exam_stage_id · subject_id · topic_id · subtopic_id · source_type · difficulty · is_active · timestamps
@@ -778,7 +778,7 @@ Models are fixed by D7 (the QuizerAI Bedrock set). Every route reads its model I
   - **Phase 0 spike:** confirm model access and quotas for the three `apac.` profiles, structured output via tool use on Nova Lite and Pro, and caching support. Record the results in the Phase 0 report.
 - **Solve-check caution:** a Nova Lite solve-check is a weaker verifier than the Nova Pro generator. It can reject correct questions or agree with a wrong key. The Phase 6 eval measures its agreement with human-reviewed keys, and `LLM_MODEL_VALIDATE` can move the solve-check to Nova Pro if agreement is too low.
 - **Hindi generation format (Phase 0 spike finding):** Nova writes Devanagari inside JSON as `\uXXXX` escapes, which inflates output about 14× (≈3,800 vs ≈280 tokens for two questions). Both tool-use and plain-text JSON then fail: 0–1 of 3 per case. English tool-use JSON works on both models. So **English uses Converse tool use; Hindi uses tag-delimited text** (`<question>…</question><A>…</A>…`), parsed server-side and validated with the same Pydantic models, plus bounded repair retries. Tag mode passed 4/5 on Nova Pro and 0/3 on Nova Lite (Lite drops option tags), so Hindi generation stays on Nova Pro.
-- **Embeddings (pending Q11):** Titan V1 (D7) is not offered in `ap-south-1`. The candidates available in-region are Titan Text Embeddings V2 and Cohere Embed Multilingual v3, both 1024-d, cosine distance (`vector_cosine_ops`). The spike's first Hindi↔English signal favours Cohere for cross-lingual alignment (0.78 vs 0.32 on the same question), on a tiny sample. Cohere is an AWS Marketplace model, and the account's Marketplace subscription currently fails for lack of a valid payment instrument. The final pick comes from Q11 plus a Phase 6 recall@10 bake-off. `question_embeddings` records `model` and `model_version` per row, so switching later is a re-embed job, not a schema redesign.
+- **Embeddings: Titan Text Embeddings V2** (Q11). `amazon.titan-embed-text-v2:0`, InvokeModel on-demand in `ap-south-1` (no `apac.` profile, so vectors are computed in-region), 1024-d normalized, cosine distance (`vector_cosine_ops`), one text per request, so bulk imports fan out under the concurrency limit. Titan V1 (D7) is not offered in the region. In the spike Titan V2 separated related from unrelated questions well but aligned Hindi↔English only weakly (0.32 on the same question vs 0.78 for Cohere Embed Multilingual v3). So Phase 6 measures cross-lingual recall@10 before calibrating thresholds, and Cohere (an AWS Marketplace model; the account's Marketplace subscription currently fails on payment) remains the fallback. `question_embeddings` records `model` and `model_version` per row, so switching later is a re-embed job, not a schema redesign.
 
 ### 12.3 Embedding pipeline
 
@@ -941,7 +941,7 @@ Exit criteria are **verified**, not asserted.
 | R15 | Refund/upgrade interplay abuse | Money | Credit = amount paid, credited products not separately refundable, re-validation at fulfillment |
 | R16 | Video/PYQ piracy and scraping | Business | Short-TTL signed URLs, per-user rate limits on content fetch, optional watermarking later. **Without DRM, screen recording can't be prevented (accepted with D2).** |
 | R17 | Data residency / DPDP | Compliance | `ap-south-1` for DB and S3, consents table, anonymization flow. AI inference uses `apac.` profiles (D7), so prompts may be processed in other APAC regions. Prompts carry question content and aggregate stats, never names, emails or phone numbers. |
-| R22 | Hindi AI quality on Nova; embedding model choice; Nova Lite as verifier | Content quality | Phase 0 spike: Hindi inside JSON fails on both Nova models, while tag-delimited output passed 4/5 on Nova Pro and 0/3 on Nova Lite. Hindi generation therefore uses tags + Pydantic validation + bounded repair retries on Nova Pro. Embedding model pending Q11. Phase 6 measures Hindi pass rate, Hindi recall and solve-check agreement. |
+| R22 | Hindi AI quality on Nova; embedding model choice; Nova Lite as verifier | Content quality | Phase 0 spike: Hindi inside JSON fails on both Nova models, while tag-delimited output passed 4/5 on Nova Pro and 0/3 on Nova Lite. Hindi generation therefore uses tags + Pydantic validation + bounded repair retries on Nova Pro. Embeddings are Titan V2 (Q11), whose Hindi↔English similarity was weak in the spike (0.32 on the same question). Phase 6 measures Hindi pass rate, cross-lingual recall and solve-check agreement; switching to Cohere Multilingual v3 later is a re-embed job once AWS Marketplace billing works. |
 | R18 | ORM ↔ migration drift | Integrity | `alembic check` in CI, hand-reviewed migrations |
 | R19 | Timezone bugs (IST day boundaries) | Correctness | UTC storage, user-timezone day math, tests at midnight/expiry boundaries |
 | R20 | Frontend still wired to QuizerAI billing/quiz flows | Delivery | §20 change list, early staging, contract (OpenAPI) shared with frontend |
@@ -955,7 +955,7 @@ None of these block Phases 0–2. Each lists the phase where it must be answered
 
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | Which of the two `GOOGLE_CLIENT_ID` values in the old `.env` is **Shikshag's** web client? (Only Shikshag's will be accepted.) Also, do Android/iOS OAuth client IDs exist yet? | Phase 1 |
+| ~~Q1~~ | ~~Which Google client ID is Shikshag's?~~ **Answered 2026-09-29:** accept **both** of the organisation's client IDs as `aud` (both OAuth clients belong to the same owner, so either proves a Google sign-in to our own apps). The Shikshag frontend is configured with the second one. Android/iOS client IDs get added to the same list when they exist. | — |
 | Q2 | Product validity per product: fixed days (e.g. 365) or until a fixed date (exam cycle)? What happens on repurchase while active: block, or extend? | Phase 3 |
 | Q3 | GST: are prices GST-inclusive? GSTIN, invoice format and numbering requirements (confirm with your CA)? | Phase 3b |
 | Q4 | Refund policy (the design shows "14-day money-back"): window, consumption limits, partial refunds? | Phase 3 |
@@ -965,7 +965,7 @@ None of these block Phases 0–2. Each lists the phase where it must be answered
 | Q8 | Languages for V1: Hindi + English only? | Phase 2 |
 | Q9 | Content operations: who reviews AI-generated and PDF-extracted questions, and what sampling rate is acceptable for auto-publish? | Phase 2b / 6 |
 | Q10 | Target launch load (peak concurrent test-takers at a scheduled mock start) to size the load tests | Launch hardening |
-| Q11 | Titan V1 (D7) is not available in `ap-south-1`. Which embedding model replaces it? **Titan Text Embeddings V2** (1024-d, same family, first-party, works on the account today) or **Cohere Embed Multilingual v3** (1024-d, much stronger Hindi↔English alignment in the spike, but sold through AWS Marketplace: the account's Marketplace subscription was rejected for `INVALID_PAYMENT_INSTRUMENT`, so a billing fix is needed first). See `docs/phase-reports/PHASE_0_REPORT.md`. | Phase 6 (before any embedding table) |
+| ~~Q11~~ | ~~Which embedding model replaces Titan V1 (unavailable in `ap-south-1`)?~~ **Answered 2026-09-29: Titan Text Embeddings V2** (`amazon.titan-embed-text-v2:0`, 1024-d, normalized, on-demand in-region). Cohere Embed Multilingual v3 aligned Hindi↔English better in the spike but needs AWS Marketplace billing fixed first; it stays the fallback if Phase 6 cross-lingual recall is too low. | — |
 
 ---
 

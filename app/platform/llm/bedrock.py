@@ -3,7 +3,8 @@
 * `converse_structured` gets JSON from Nova through Converse tool use: the Pydantic model's JSON
   schema becomes the tool's input schema, and the returned tool input is re-validated with
   Pydantic. Model output is never trusted just because the model was asked for JSON.
-* `embed` calls Titan Text Embeddings V1 via InvokeModel (one text per request).
+* `embed` calls Titan Text Embeddings V2 via InvokeModel (one text per request), asking for
+  normalized vectors of the configured dimension (256, 512 or 1024).
 
 The client is synchronous (boto3). Async callers wrap calls in `asyncio.to_thread`; bulk work
 runs in Celery workers under a concurrency limit.
@@ -223,9 +224,10 @@ class BedrockClient:
     def embed(self, text: str, *, model_id: str, expected_dimensions: int) -> list[float]:
         if not text.strip():
             raise ValueError("cannot embed empty text")
+        body = {"inputText": text, "dimensions": expected_dimensions, "normalize": True}
         response = self._client.invoke_model(
             modelId=model_id,
-            body=json.dumps({"inputText": text}),
+            body=json.dumps(body),
             contentType="application/json",
             accept="application/json",
         )
