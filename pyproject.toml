@@ -1,0 +1,124 @@
+[project]
+name = "shikshag-backend"
+version = "0.1.0"
+description = "Shikshag V1 backend: exam-specific preparation platform (modular monolith)"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.7",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.13",
+    "redis>=5.0",
+    "celery[redis]>=5.4",
+    "structlog>=24.4",
+    "boto3>=1.35",
+    "prometheus-client>=0.21",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+    "httpx>=0.27",
+    "asgi-lifespan>=2.1",
+    "hypothesis>=6.112",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "import-linter>=2.1",
+    "pip-audit>=2.7",
+]
+
+# ── Ruff ─────────────────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",   # pycodestyle / pyflakes
+    "I",             # import order
+    "B",             # bugbear
+    "UP",            # pyupgrade
+    "S",             # bandit security rules
+    "ASYNC",         # blocking calls inside async code
+    "SIM", "C4", "RUF",
+    "DTZ",           # naive datetimes are bugs here: timestamps are UTC-aware everywhere
+    "T20",           # no print() in app code
+    "PT",            # pytest style
+]
+ignore = ["E501"]  # the formatter owns line length
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311"]
+"scripts/**" = ["T20", "S311"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# ── mypy ─────────────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.13"
+files = ["app"]
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "kombu.*", "boto3.*", "botocore.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Celery's task decorators are untyped.
+module = ["app.workers.*"]
+disallow_untyped_decorators = false
+
+# ── pytest ───────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: needs PostgreSQL and Redis (docker compose up -d db redis)",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+# ── import-linter: module boundaries (plan §6.2) ─────────────────────────────
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "core is the foundation and imports nothing else from app"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = ["app.db", "app.platform", "app.modules", "app.api", "app.workers", "app.main", "app.model_registry"]
+
+[[tool.importlinter.contracts]]
+name = "db depends only on core"
+type = "forbidden"
+source_modules = ["app.db"]
+forbidden_modules = ["app.platform", "app.modules", "app.api", "app.workers", "app.main", "app.model_registry"]
+
+[[tool.importlinter.contracts]]
+name = "platform adapters never import domain modules, the HTTP layer or workers"
+type = "forbidden"
+source_modules = ["app.platform"]
+forbidden_modules = ["app.modules", "app.api", "app.workers", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "domain modules never import the HTTP app or worker wiring"
+type = "forbidden"
+source_modules = ["app.modules"]
+forbidden_modules = ["app.api", "app.workers", "app.main"]

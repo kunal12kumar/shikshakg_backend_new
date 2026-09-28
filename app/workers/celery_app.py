@@ -1,0 +1,70 @@
+"""Celery application: queues, reliability settings and the beat schedule.
+
+Queues are separate so AI jobs can never starve payment fulfillment (plan §6.4):
+  critical: outbox relay, payments, emails
+  default:  analytics, embeddings, platform housekeeping
+  ai:       generation and validation
+  ingest:   JSON/PDF imports, OCR
+
+There is no result backend: job state lives in PostgreSQL (plan A15). Tasks are acked late
+and must be idempotent, because the broker may deliver a message more than once.
+"""
+
+from celery import Celery
+from celery.schedules import crontab
+from celery.signals import setup_logging
+from kombu import Queue
+
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+
+settings = get_settings()
+
+celery_app = Celery(
+    "shikshag",
+    broker=settings.celery_broker_url,
+    include=["app.workers.tasks.outbox", "app.workers.tasks.system"],
+)
+
+celery_app.conf.update(
+    task_ignore_result=True,
+    result_backend=None,
+    task_serializer="json",
+    accept_content=["json"],
+    timezone="UTC",
+    enable_utc=True,
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    worker_prefetch_multiplier=1,
+    task_default_queue="default",
+    task_queues=[Queue("critical"), Queue("default"), Queue("ai"), Queue("ingest")],
+    task_routes={
+        "outbox.relay": {"queue": "critical"},
+        "outbox.purge": {"queue": "default"},
+        "system.*": {"queue": "default"},
+    },
+    task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
+    task_time_limit=settings.CELERY_TASK_TIME_LIMIT_SECONDS,
+    worker_max_tasks_per_child=settings.CELERY_WORKER_MAX_TASKS_PER_CHILD,
+    broker_transport_options={"visibility_timeout": settings.CELERY_VISIBILITY_TIMEOUT_SECONDS},
+    broker_connection_retry_on_startup=True,
+    # Publishing from the relay must fail fast instead of hanging while it holds row locks.
+    task_publish_retry_policy={"max_retries": 2, "interval_start": 0, "interval_step": 0.2},
+    worker_hijack_root_logger=False,
+    beat_schedule={
+        "outbox-relay": {
+            "task": "outbox.relay",
+            "schedule": settings.OUTBOX_RELAY_INTERVAL_SECONDS,
+            "options": {"expires": 10},  # drop stale relay ticks if workers fall behind
+        },
+        "outbox-purge": {
+            "task": "outbox.purge",
+            "schedule": crontab(hour=3, minute=15),
+        },
+    },
+)
+
+
+@setup_logging.connect
+def _use_app_logging(**_kwargs: object) -> None:
+    configure_logging(get_settings())

@@ -1,0 +1,80 @@
+# Shikshag backend
+
+Backend for Shikshag V1, a student-first platform for competitive and government exam
+preparation. It is a modular monolith: FastAPI + PostgreSQL 17 (pgvector) + Redis + Celery.
+
+- **Architecture and roadmap:** [docs/SHIKSHAG_V1_BACKEND_PLAN.md](docs/SHIKSHAG_V1_BACKEND_PLAN.md)
+- **Phase reports:** [docs/phase-reports/](docs/phase-reports/)
+
+## Quick start (Windows, macOS or Linux)
+
+Prerequisites: Python 3.13, [uv](https://docs.astral.sh/uv/) (`python -m pip install --user uv`)
+and Docker Desktop.
+
+```bash
+cp .env.example .env                      # then fill JWT_SECRET_KEY and any external credentials
+python -m uv sync                         # install locked dependencies into .venv
+docker compose up -d                      # db, redis, migrate, api, worker, beat
+```
+
+The API is at <http://localhost:8020> (OpenAPI docs at `/docs` outside production).
+
+| Service | Host port | Notes |
+|---|---|---|
+| API | 8020 | `/health/live`, `/health/ready`, `/metrics` |
+| PostgreSQL 17 + pgvector | 5442 | user/password/db `shikshag` (local only) |
+| Redis 7 | 6390 | cache, rate limits, Celery broker |
+
+These ports avoid the other local stacks that already use 5432/5433/6379/6380/8000.
+
+## Everyday commands
+
+```bash
+python -m uv run pytest                        # all tests (integration tests need: docker compose up -d db redis)
+python -m uv run pytest tests/unit             # unit tests only, nothing else needs to run
+python -m uv run ruff check . && python -m uv run ruff format --check .
+python -m uv run mypy                          # strict type check of app/
+python -m uv run lint-imports                  # module boundary contracts
+python -m uv run alembic upgrade head          # apply migrations to DATABASE_URL
+python -m uv run alembic revision --autogenerate -m "short description"   # then review by hand
+python -m uv run alembic check                 # fails if models and migrations drift
+python -m uv run python scripts/bedrock_spike.py   # re-check Bedrock access (makes real, cheap calls)
+```
+
+On Windows, run the API itself through Docker (`docker compose up -d api`): psycopg's async mode
+cannot use Windows' default event loop. The test suite already handles this.
+
+## Layout
+
+```
+app/
+  core/        config, logging, errors, ids (UUIDv7), pagination, rate limiting, redis
+  db/          declarative base + naming conventions, engine/session, transient-error retry
+  platform/    infrastructure adapters: outbox, llm (Bedrock); later storage, payments, email
+  modules/     domain modules, one per phase (identity, catalog, questions, commerce, …)
+  api/         middleware, health, metrics, /api/v1 router
+  workers/     Celery app, per-process async runner, tasks and handlers
+migrations/    Alembic (one file per change, always reviewed)
+tests/         unit/ (no infrastructure) and integration/ (real PostgreSQL + Redis)
+scripts/       operational scripts (Bedrock spike)
+```
+
+Module boundaries are enforced by import-linter (see `pyproject.toml`): `core` imports nothing
+from `app`, `db` depends only on `core`, `platform` never imports domain modules, and domain
+modules never import the HTTP app or worker wiring.
+
+## Conventions that matter
+
+- **PostgreSQL enforces invariants.** Use unique, check and foreign-key constraints, and
+  conditional `UPDATE … WHERE status = :expected RETURNING` for state transitions. Don't rely on
+  check-then-act in Python.
+- **Transactions live in services** (`async with session.begin()`) and never span external calls.
+- **Side effects go through the outbox:** `publish_event(session, …)` inside the business
+  transaction. Consumers call `claim_message(...)` in their own transaction so a redelivered
+  event is applied once.
+- **Every timestamp is UTC** (`timestamptz`, `app.core.time.utcnow()`). Money is `numeric` +
+  `Decimal`, never float.
+- **Errors use one envelope:** raise an `AppError` subclass. Validation errors never echo input
+  back, and unexpected errors never leak internals.
+- **Secrets stay in `.env` / Secrets Manager.** Deployed environments refuse to start with a weak
+  JWT secret, SQL echo or wildcard CORS.
