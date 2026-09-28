@@ -1,0 +1,162 @@
+"""Application settings, read from environment variables (and `.env` for local runs).
+
+Deployed environments refuse to start with unsafe values: a weak or placeholder JWT
+secret, SQL echo (which would log student rows), or a wildcard CORS origin.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Annotated
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    LOCAL = "local"
+    TEST = "test"
+    STAGING = "staging"
+    PRODUCTION = "production"
+
+
+class ProcessRole(StrEnum):
+    API = "api"
+    WORKER = "worker"
+    MIGRATE = "migrate"
+
+
+_PLACEHOLDER_FRAGMENTS = (
+    "change-me",
+    "changeme",
+    "change_this",
+    "placeholder",
+    "your-secret",
+    "xxxx",
+)
+_MIN_SECRET_LENGTH = 32
+
+
+class Settings(BaseSettings):
+    # env_ignore_empty: `AWS_ACCESS_KEY_ID=` means "unset", not "the empty string".
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True
+    )
+
+    # ── Application ──────────────────────────────────────────────────────────
+    ENV: Environment = Environment.LOCAL
+    APP_NAME: str = "Shikshag API"
+    APP_VERSION: str = "0.1.0"
+    PROCESS_ROLE: ProcessRole = ProcessRole.API
+    LOG_LEVEL: str = "INFO"
+    LOG_JSON: bool | None = None  # None → JSON when deployed, console text locally
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0, le=5)
+    METRICS_ENABLED: bool = True
+
+    # ── Security ─────────────────────────────────────────────────────────────
+    JWT_SECRET_KEY: SecretStr
+
+    # ── PostgreSQL ───────────────────────────────────────────────────────────
+    DATABASE_URL: SecretStr
+    DB_ECHO: bool = False
+    DB_POOL_TIMEOUT_SECONDS: float = 3.0  # fail fast with 503 instead of queueing requests
+    DB_POOL_RECYCLE_SECONDS: int = 1800
+    API_DB_POOL_SIZE: int = 5
+    API_DB_MAX_OVERFLOW: int = 5
+    WORKER_DB_POOL_SIZE: int = 2
+    WORKER_DB_MAX_OVERFLOW: int = 1
+    API_DB_STATEMENT_TIMEOUT_MS: int = 5_000
+    WORKER_DB_STATEMENT_TIMEOUT_MS: int = 120_000
+    DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: int = 30_000
+
+    # ── Redis / Celery ───────────────────────────────────────────────────────
+    REDIS_URL: SecretStr
+    CELERY_BROKER_URL: SecretStr | None = None  # defaults to REDIS_URL
+    CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: int = 300
+    CELERY_TASK_TIME_LIMIT_SECONDS: int = 360
+    CELERY_WORKER_MAX_TASKS_PER_CHILD: int = 200
+    CELERY_VISIBILITY_TIMEOUT_SECONDS: int = 3_600
+
+    # ── Transactional outbox ─────────────────────────────────────────────────
+    OUTBOX_RELAY_INTERVAL_SECONDS: float = 1.0
+    OUTBOX_RELAY_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
+    OUTBOX_MAX_ATTEMPTS: int = Field(default=10, ge=1)
+    OUTBOX_RETENTION_DAYS: int = Field(default=14, ge=1)
+
+    # ── AWS / Bedrock (plan decision D7) ─────────────────────────────────────
+    AWS_REGION: str = "ap-south-1"
+    AWS_BEDROCK_REGION: str = "ap-south-1"
+    AWS_ACCESS_KEY_ID: str | None = None  # local dev only; ECS tasks use IAM roles
+    AWS_SECRET_ACCESS_KEY: SecretStr | None = None
+    BEDROCK_READ_TIMEOUT_SECONDS: int = 60
+    BEDROCK_MAX_CONCURRENCY: int = Field(default=8, ge=1)
+    LLM_MODEL_GENERATE: str = "apac.amazon.nova-pro-v1:0"
+    LLM_MODEL_EXTRACT: str = "apac.amazon.nova-pro-v1:0"
+    LLM_MODEL_INSIGHT: str = "apac.amazon.nova-pro-v1:0"
+    LLM_MODEL_VALIDATE: str = "apac.amazon.nova-lite-v1:0"
+    LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-lite-v1:0"
+    LLM_MODEL_CLASSIFY: str = "apac.amazon.nova-lite-v1:0"
+    # D7 chose Titan V1, but the Phase 0 spike found it is not offered in ap-south-1 (neither
+    # on-demand nor via an apac. profile). Replacement pending: plan open question Q11.
+    # Nothing reads these until Phase 6.
+    EMBEDDING_MODEL_ID: str = "apac.amazon.titan-embed-text-v1"
+    EMBEDDING_DIMENSIONS: int = 1536
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _require_psycopg_driver(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().startswith("postgresql+psycopg://"):
+            raise ValueError("DATABASE_URL must use the psycopg 3 driver: postgresql+psycopg://…")
+        return value
+
+    @model_validator(mode="after")
+    def _refuse_unsafe_deployed_config(self) -> Settings:
+        if not self.is_deployed:
+            return self
+        problems: list[str] = []
+        secret = self.JWT_SECRET_KEY.get_secret_value()
+        if len(secret) < _MIN_SECRET_LENGTH:
+            problems.append(f"JWT_SECRET_KEY must be at least {_MIN_SECRET_LENGTH} characters")
+        if any(fragment in secret.lower() for fragment in _PLACEHOLDER_FRAGMENTS):
+            problems.append("JWT_SECRET_KEY is a placeholder value")
+        if self.DB_ECHO:
+            problems.append(
+                "DB_ECHO must be off when deployed (it logs every statement, student data included)"
+            )
+        if "*" in self.CORS_ORIGINS:
+            problems.append("CORS_ORIGINS must list explicit origins when deployed, not '*'")
+        if problems:
+            raise ValueError("Refusing to start: " + "; ".join(problems))
+        return self
+
+    @property
+    def is_deployed(self) -> bool:
+        return self.ENV in (Environment.STAGING, Environment.PRODUCTION)
+
+    @property
+    def log_json(self) -> bool:
+        return self.LOG_JSON if self.LOG_JSON is not None else self.is_deployed
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.ENV is not Environment.PRODUCTION
+
+    @property
+    def celery_broker_url(self) -> str:
+        broker = self.CELERY_BROKER_URL or self.REDIS_URL
+        return broker.get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    # Required fields (DATABASE_URL, REDIS_URL, JWT_SECRET_KEY) come from the environment.
+    return Settings()

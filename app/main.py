@@ -1,0 +1,76 @@
+"""Application factory. Run with `uvicorn app.main:create_app --factory`.
+
+A factory (not a module-level `app`) keeps imports free of side effects: tests build apps with
+their own settings, and importing a module never connects to anything.
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.health import router as health_router
+from app.api.metrics import metrics_endpoint
+from app.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from app.api.router import api_v1
+from app.core.config import Settings, get_settings
+from app.core.errors import install_exception_handlers
+from app.core.logging import configure_logging, get_logger
+from app.core.rate_limit import RateLimiter
+from app.core.redis import create_redis
+from app.db.session import create_engine, create_session_factory
+
+log = get_logger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = create_engine(settings)
+        redis = create_redis(settings.REDIS_URL.get_secret_value())
+        app.state.engine = engine
+        app.state.session_factory = create_session_factory(engine)
+        app.state.redis = redis
+        app.state.rate_limiter = RateLimiter(redis)
+        log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
+        try:
+            yield
+        finally:
+            await redis.aclose()
+            await engine.dispose()
+            log.info("app.shutdown")
+
+    app = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        lifespan=lifespan,
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+    )
+    app.state.settings = settings
+
+    install_exception_handlers(app)
+
+    if settings.CORS_ORIGINS:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.CORS_ORIGINS,
+            allow_credentials=False,  # Bearer tokens, not cookies
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", REQUEST_ID_HEADER],
+            expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
+            max_age=600,
+        )
+    # Added last so it is the outermost of our middleware and sees every response.
+    app.add_middleware(RequestContextMiddleware, metrics_enabled=settings.METRICS_ENABLED)
+
+    app.include_router(health_router)
+    app.include_router(api_v1)
+    if settings.METRICS_ENABLED:
+        app.add_route("/metrics", metrics_endpoint, include_in_schema=False)
+    return app

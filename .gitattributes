@@ -1,0 +1,5 @@
+# Keep LF everywhere (files run inside Linux containers and CI), regardless of local git settings.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
