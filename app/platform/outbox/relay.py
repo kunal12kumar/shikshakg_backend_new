@@ -115,14 +115,27 @@ async def purge_processed(
                 .limit(_PURGE_BATCH)
                 .scalar_subquery()
             )
-            result = await session.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(batch)))
-            deleted = int(getattr(result, "rowcount", 0) or 0)
+            # Count via RETURNING: rowcount is not reliable for every statement shape here.
+            deleted = len(
+                (
+                    await session.execute(
+                        delete(OutboxEvent)
+                        .where(OutboxEvent.id.in_(batch))
+                        .returning(OutboxEvent.id)
+                    )
+                ).all()
+            )
         purged_events += deleted
         if deleted < _PURGE_BATCH:
             break
     async with session_factory() as session, session.begin():
-        result = await session.execute(
-            delete(ProcessedMessage).where(ProcessedMessage.processed_at < cutoff)
+        purged_receipts = len(
+            (
+                await session.execute(
+                    delete(ProcessedMessage)
+                    .where(ProcessedMessage.processed_at < cutoff)
+                    .returning(ProcessedMessage.event_id)
+                )
+            ).all()
         )
-        purged_receipts = int(getattr(result, "rowcount", 0) or 0)
     return {"events": purged_events, "receipts": purged_receipts}

@@ -33,10 +33,50 @@ def test_local_env_allows_developer_defaults() -> None:
     assert settings.log_json is False
 
 
+SAFE_DEPLOYED = {
+    "JWT_SECRET_KEY": STRONG_SECRET,
+    "EMAIL_PROVIDER": "resend",
+    "RESEND_API_KEY": "re_test_key",
+    "FRONTEND_URL": "https://shikshag.example",
+}
+
+
 def test_production_defaults_to_json_logs_and_hides_docs() -> None:
-    settings = make_settings(ENV="production", JWT_SECRET_KEY=STRONG_SECRET, LOG_JSON=None)
+    settings = make_settings(ENV="production", LOG_JSON=None, **SAFE_DEPLOYED)
     assert settings.log_json is True
     assert settings.docs_enabled is False
+
+
+def test_deployed_envs_refuse_console_email() -> None:
+    # The console sender logs messages, and account emails contain sign-in links.
+    with pytest.raises(ValidationError, match="EMAIL_PROVIDER=console"):
+        make_settings(ENV="production", **{**SAFE_DEPLOYED, "EMAIL_PROVIDER": "console"})
+
+
+def test_deployed_envs_require_a_resend_key() -> None:
+    with pytest.raises(ValidationError, match="RESEND_API_KEY"):
+        make_settings(ENV="staging", **{**SAFE_DEPLOYED, "RESEND_API_KEY": None})
+
+
+def test_deployed_envs_require_https_links() -> None:
+    with pytest.raises(ValidationError, match="FRONTEND_URL must be https"):
+        make_settings(
+            ENV="production", **{**SAFE_DEPLOYED, "FRONTEND_URL": "http://shikshag.example"}
+        )
+
+
+def test_google_client_ids_parse_from_comma_separated_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "web-client.apps.googleusercontent.com, second.apps")
+    assert make_settings().GOOGLE_CLIENT_ID == [
+        "web-client.apps.googleusercontent.com",
+        "second.apps",
+    ]
+
+
+def test_frontend_url_trailing_slash_is_removed() -> None:
+    assert (
+        make_settings(FRONTEND_URL="http://localhost:3000/").FRONTEND_URL == "http://localhost:3000"
+    )
 
 
 def test_database_url_must_use_psycopg_driver() -> None:

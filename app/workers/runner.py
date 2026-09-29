@@ -6,6 +6,7 @@ the process runs.
 """
 
 import asyncio
+import sys
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import ProcessRole, Settings, get_settings
 from app.db.session import create_engine, create_session_factory
+from app.platform.email import EmailSender, create_email_sender
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +23,7 @@ class WorkerResources:
     settings: Settings
     engine: AsyncEngine
     session_factory: async_sessionmaker[AsyncSession]
+    email_sender: EmailSender
 
 
 _loop: asyncio.AbstractEventLoop | None = None
@@ -30,7 +33,9 @@ _resources: WorkerResources | None = None
 def _get_loop() -> asyncio.AbstractEventLoop:
     global _loop
     if _loop is None or _loop.is_closed():
-        _loop = asyncio.new_event_loop()
+        # psycopg's async mode needs a selector loop; Windows defaults to Proactor. Workers run
+        # on Linux in practice, but tests exercise tasks on developer machines too.
+        _loop = asyncio.SelectorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()
         asyncio.set_event_loop(_loop)
     return _loop
 
@@ -40,7 +45,9 @@ def _get_resources() -> WorkerResources:
     if _resources is None:
         settings = get_settings()
         engine = create_engine(settings, role=ProcessRole.WORKER)
-        _resources = WorkerResources(settings, engine, create_session_factory(engine))
+        _resources = WorkerResources(
+            settings, engine, create_session_factory(engine), create_email_sender(settings)
+        )
     return _resources
 
 

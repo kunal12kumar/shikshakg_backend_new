@@ -4,7 +4,7 @@ Backend for Shikshag V1, a student-first platform for competitive and government
 preparation. It is a modular monolith: FastAPI + PostgreSQL 17 (pgvector) + Redis + Celery.
 
 - **Architecture and roadmap:** [docs/SHIKSHAG_V1_BACKEND_PLAN.md](docs/SHIKSHAG_V1_BACKEND_PLAN.md)
-- **Phase summaries** (what was done, problems faced, how they were solved): `docs/phase-reports/PHASE_<n>_SUMMARY.md`, starting with [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md)
+- **Phase summaries** (what was done, problems faced, how they were solved): [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md), [Phase 1](docs/phase-reports/PHASE_1_SUMMARY.md)
 - **Phase reports** (technical detail): `docs/phase-reports/PHASE_<n>_REPORT.md`
 
 ## Quick start (Windows, macOS or Linux)
@@ -19,6 +19,15 @@ docker compose up -d                      # db, redis, migrate, api, worker, bea
 ```
 
 The API is at <http://localhost:8020> (OpenAPI docs at `/docs` outside production).
+
+First run only, load the starter catalog and create a staff account (its activation link appears
+in the worker log locally, because `EMAIL_PROVIDER=console`):
+
+```bash
+docker compose exec api python -m app.cli seed-catalog
+docker compose exec api python -m app.cli create-admin --email you@example.com --full-name "Your Name"
+docker compose logs worker | grep email.console
+```
 
 | Service | Host port | Notes |
 |---|---|---|
@@ -52,7 +61,8 @@ app/
   core/        config, logging, errors, ids (UUIDv7), pagination, rate limiting, redis
   db/          declarative base + naming conventions, engine/session, transient-error retry
   platform/    infrastructure adapters: outbox, llm (Bedrock); later storage, payments, email
-  modules/     domain modules, one per phase (identity, catalog, questions, commerce, …)
+  modules/     domain modules: identity (accounts, sessions, profile), catalog (exams, syllabus,
+               blueprints); later questions, commerce, courses, assessments, …
   api/         middleware, health, metrics, /api/v1 router
   workers/     Celery app, per-process async runner, tasks and handlers
 migrations/    Alembic (one file per change, always reviewed)

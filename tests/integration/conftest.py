@@ -4,12 +4,14 @@ is never mocked (plan §15)."""
 
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
 from asgi_lifespan import LifespanManager
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from psycopg import sql
@@ -22,6 +24,15 @@ from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.main import create_app
 from app.model_registry import Base
+from app.modules.catalog.seed import seed_catalog
+from app.modules.identity.models import Role
+from tests.helpers import (
+    GOOGLE_CLIENT_IDS,
+    Mailbox,
+    new_rsa_key,
+    register_and_activate,
+    unique_email,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 START_HINT = "Start them with: docker compose up -d db redis"
@@ -95,11 +106,52 @@ async def redis_client(settings: Settings) -> AsyncIterator[Redis]:
     await client.aclose()
 
 
+@pytest.fixture(scope="session")
+def google_key() -> rsa.RSAPrivateKey:
+    return new_rsa_key()
+
+
 @pytest.fixture
-async def app(settings: Settings, migrated_database: str) -> AsyncIterator[FastAPI]:
-    application = create_app(settings)
+def app_settings(settings: Settings) -> Settings:
+    return settings.model_copy(update={"GOOGLE_CLIENT_ID": GOOGLE_CLIENT_IDS})
+
+
+@pytest.fixture
+async def app(
+    app_settings: Settings,
+    migrated_database: str,
+    redis_client: Redis,  # flushed per test: rate limits, cooldowns and caches start empty
+    google_key: rsa.RSAPrivateKey,
+) -> AsyncIterator[FastAPI]:
+    public_key = google_key.public_key()
+    application = create_app(app_settings, google_key_resolver=lambda _token: public_key)
     async with LifespanManager(application):
         yield application
+
+
+@pytest.fixture
+def mailbox(session_factory: async_sessionmaker[AsyncSession], app_settings: Settings) -> Mailbox:
+    return Mailbox(session_factory=session_factory, settings=app_settings)
+
+
+@pytest.fixture
+async def seeded(session_factory: async_sessionmaker[AsyncSession]) -> None:
+    await seed_catalog(session_factory)
+
+
+@pytest.fixture
+async def student(client: AsyncClient, mailbox: Mailbox) -> dict[str, Any]:
+    """An activated student account: the /auth/set-password response (tokens + user)."""
+    return await register_and_activate(client, mailbox, unique_email("student"))
+
+
+@pytest.fixture
+async def staff(app: FastAPI, client: AsyncClient, mailbox: Mailbox) -> dict[str, Any]:
+    """An activated admin account."""
+    email = unique_email("admin")
+    tokens = await register_and_activate(client, mailbox, email)
+    await app.state.identity.grant_role(email, "Admin", Role.ADMIN)
+    return tokens
 
 
 @pytest.fixture

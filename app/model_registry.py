@@ -2,6 +2,48 @@
 `alembic check`. Add each new module's models here in the phase that creates them."""
 
 from app.db.base import Base
+from app.modules.catalog.models import (
+    BlueprintSection,
+    Exam,
+    ExamBlueprint,
+    ExamCategory,
+    ExamStage,
+    ExamSyllabusTopic,
+    Subject,
+    Subtopic,
+    Topic,
+)
+from app.modules.identity.models import (
+    AuthIdentity,
+    AuthSession,
+    AuthToken,
+    PasswordCredential,
+    User,
+    UserConsent,
+    UserExamGoal,
+)
+from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
-__all__ = ["Base", "OutboxEvent", "ProcessedMessage"]
+__all__ = [
+    "AdminAuditLog",
+    "AuthIdentity",
+    "AuthSession",
+    "AuthToken",
+    "Base",
+    "BlueprintSection",
+    "Exam",
+    "ExamBlueprint",
+    "ExamCategory",
+    "ExamStage",
+    "ExamSyllabusTopic",
+    "OutboxEvent",
+    "PasswordCredential",
+    "ProcessedMessage",
+    "Subject",
+    "Subtopic",
+    "Topic",
+    "User",
+    "UserConsent",
+    "UserExamGoal",
+]
