@@ -67,6 +67,8 @@ class ExamStage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("exam_id", "slug"),
         UniqueConstraint("exam_id", "sequence"),
+        # Target of composite FKs (exam papers, questions): a stage always matches its exam.
+        UniqueConstraint("id", "exam_id"),
         CheckConstraint(_SLUG_CHECK, name="slug_format"),
         CheckConstraint("sequence > 0", name="sequence_positive"),
     )
@@ -110,6 +112,8 @@ class Subtopic(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         UniqueConstraint("topic_id", "slug"),
+        # Target of the composite FK from questions: a subtopic always matches its topic.
+        UniqueConstraint("id", "topic_id"),
         CheckConstraint(_SLUG_CHECK, name="slug_format"),
     )
 

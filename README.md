@@ -4,7 +4,7 @@ Backend for Shikshag V1, a student-first platform for competitive and government
 preparation. It is a modular monolith: FastAPI + PostgreSQL 17 (pgvector) + Redis + Celery.
 
 - **Architecture and roadmap:** [docs/SHIKSHAG_V1_BACKEND_PLAN.md](docs/SHIKSHAG_V1_BACKEND_PLAN.md)
-- **Phase summaries** (what was done, problems faced, how they were solved): [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md), [Phase 1](docs/phase-reports/PHASE_1_SUMMARY.md)
+- **Phase summaries** (what was done, problems faced, how they were solved): [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md), [Phase 1](docs/phase-reports/PHASE_1_SUMMARY.md), [Phase 2a](docs/phase-reports/PHASE_2A_SUMMARY.md)
 - **Phase reports** (technical detail): `docs/phase-reports/PHASE_<n>_REPORT.md`
 
 ## Quick start (Windows, macOS or Linux)
@@ -49,7 +49,23 @@ python -m uv run alembic upgrade head          # apply migrations to DATABASE_UR
 python -m uv run alembic revision --autogenerate -m "short description"   # then review by hand
 python -m uv run alembic check                 # fails if models and migrations drift
 python -m uv run python scripts/bedrock_spike.py   # re-check Bedrock access (makes real, cheap calls)
+python -m uv run python -m scripts.explain_pyq_queries   # 210k-question EXPLAIN report (throwaway DB)
 ```
+
+### Importing questions (JSON, spec §16 format)
+
+Upload the file as the raw request body with a staff token. The worker imports it in the
+background: poll the job and read the per-record report. Uploading the same file again is safe.
+
+```bash
+curl -X POST "http://localhost:8020/api/v1/admin/question-imports?filename=pyq.json&publish=false"   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary @pyq.json
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8020/api/v1/admin/question-imports/$JOB_ID
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8020/api/v1/admin/question-imports/$JOB_ID/items?status=failed"
+```
+
+Exams must exist in the catalog; add `create_missing_taxonomy=true` to create unknown subjects
+and topics from the file's names. Imported questions wait in review unless `publish=true`, and
+a paper appears to students only after `POST /api/v1/admin/papers/{code}/publish`.
 
 On Windows, run the API itself through Docker (`docker compose up -d api`): psycopg's async mode
 cannot use Windows' default event loop. The test suite already handles this.
@@ -62,12 +78,13 @@ app/
   db/          declarative base + naming conventions, engine/session, transient-error retry
   platform/    infrastructure adapters: outbox, llm (Bedrock); later storage, payments, email
   modules/     domain modules: identity (accounts, sessions, profile), catalog (exams, syllabus,
-               blueprints); later questions, commerce, courses, assessments, …
+               blueprints), questions (PYQ papers, bank, import, review, reports); later
+               commerce, courses, assessments, …
   api/         middleware, health, metrics, /api/v1 router
   workers/     Celery app, per-process async runner, tasks and handlers
 migrations/    Alembic (one file per change, always reviewed)
 tests/         unit/ (no infrastructure) and integration/ (real PostgreSQL + Redis)
-scripts/       operational scripts (Bedrock spike)
+scripts/       operational scripts (Bedrock spike, PYQ EXPLAIN report)
 ```
 
 Module boundaries are enforced by import-linter (see `pyproject.toml`): `core` imports nothing

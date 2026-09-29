@@ -89,6 +89,16 @@ class Settings(BaseSettings):
     # ── Catalog ──────────────────────────────────────────────────────────────
     CATALOG_CACHE_TTL_SECONDS: int = Field(default=600, ge=0)
 
+    # ── Question bank ────────────────────────────────────────────────────────
+    QUESTION_IMPORT_MAX_BYTES: int = Field(default=25 * 1024 * 1024, ge=1024)
+    QUESTION_IMPORT_MAX_RECORDS: int = Field(default=20_000, ge=1)
+    QUESTION_IMPORT_BATCH_SIZE: int = Field(default=200, ge=1, le=2000)
+    QUESTION_IMPORT_LEASE_SECONDS: int = Field(default=300, ge=30)
+    # Must stay below CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: a run stops at its budget and
+    # re-queues itself instead of being killed mid-batch.
+    QUESTION_IMPORT_TIME_BUDGET_SECONDS: float = Field(default=240.0, gt=0)
+    QUESTION_REPORT_REVIEW_THRESHOLD: int = Field(default=5, ge=1)
+
     # ── PostgreSQL ───────────────────────────────────────────────────────────
     DATABASE_URL: SecretStr
     DB_ECHO: bool = False

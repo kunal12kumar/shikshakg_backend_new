@@ -28,6 +28,10 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     "identity.password_reset_requested": EventRoute(
         task="identity.send_password_reset_email", queue="critical"
     ),
+    # Question bank (Phase 2a). Imports run on the ingest queue, away from emails and payments.
+    "questions.import_requested": EventRoute(
+        task="questions.handle_import_requested", queue="ingest"
+    ),
 }
 
 

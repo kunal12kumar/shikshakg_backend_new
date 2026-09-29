@@ -16,6 +16,9 @@ from app.modules.catalog.service import CatalogService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
+from app.modules.questions.admin import QuestionAdminService
+from app.modules.questions.imports import ImportLimits
+from app.modules.questions.service import QuestionService
 
 
 @dataclass(slots=True)
@@ -27,6 +30,8 @@ class Container:
     rate_limiter: RateLimiter
     identity: IdentityService
     catalog: CatalogService
+    questions: QuestionService
+    question_admin: QuestionAdminService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -69,4 +74,14 @@ def build_container(
         rate_limiter=RateLimiter(redis),
         identity=identity,
         catalog=catalog,
+        questions=QuestionService(
+            session_factory, report_review_threshold=settings.QUESTION_REPORT_REVIEW_THRESHOLD
+        ),
+        question_admin=QuestionAdminService(
+            session_factory,
+            import_limits=ImportLimits(
+                max_bytes=settings.QUESTION_IMPORT_MAX_BYTES,
+                max_records=settings.QUESTION_IMPORT_MAX_RECORDS,
+            ),
+        ),
     )

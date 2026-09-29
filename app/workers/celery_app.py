@@ -23,7 +23,12 @@ settings = get_settings()
 celery_app = Celery(
     "shikshag",
     broker=settings.celery_broker_url,
-    include=["app.workers.tasks.outbox", "app.workers.tasks.system", "app.workers.tasks.identity"],
+    include=[
+        "app.workers.tasks.outbox",
+        "app.workers.tasks.system",
+        "app.workers.tasks.identity",
+        "app.workers.tasks.questions",
+    ],
 )
 
 celery_app.conf.update(
@@ -43,6 +48,8 @@ celery_app.conf.update(
         "outbox.purge": {"queue": "default"},
         "system.*": {"queue": "default"},
         "identity.*": {"queue": "critical"},
+        "questions.sweep_imports": {"queue": "default"},
+        "questions.*": {"queue": "ingest"},
     },
     task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
     task_time_limit=settings.CELERY_TASK_TIME_LIMIT_SECONDS,
@@ -61,6 +68,11 @@ celery_app.conf.update(
         "outbox-purge": {
             "task": "outbox.purge",
             "schedule": crontab(hour=3, minute=15),
+        },
+        "question-import-sweep": {
+            "task": "questions.sweep_imports",
+            "schedule": 300.0,
+            "options": {"expires": 240},
         },
     },
 )

@@ -22,6 +22,15 @@ from app.modules.identity.models import (
     UserConsent,
     UserExamGoal,
 )
+from app.modules.questions.models import (
+    ExamPaper,
+    Question,
+    QuestionImportItem,
+    QuestionImportJob,
+    QuestionMedia,
+    QuestionReport,
+    QuestionTranslation,
+)
 from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
@@ -35,11 +44,18 @@ __all__ = [
     "Exam",
     "ExamBlueprint",
     "ExamCategory",
+    "ExamPaper",
     "ExamStage",
     "ExamSyllabusTopic",
     "OutboxEvent",
     "PasswordCredential",
     "ProcessedMessage",
+    "Question",
+    "QuestionImportItem",
+    "QuestionImportJob",
+    "QuestionMedia",
+    "QuestionReport",
+    "QuestionTranslation",
     "Subject",
     "Subtopic",
     "Topic",
