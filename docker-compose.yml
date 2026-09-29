@@ -19,6 +19,7 @@ x-app: &app
 services:
   db:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: shikshag
       POSTGRES_PASSWORD: shikshag
@@ -42,6 +43,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6390:6379"

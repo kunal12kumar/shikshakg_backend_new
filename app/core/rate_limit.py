@@ -113,17 +113,26 @@ def rate_limit(
     """FastAPI dependency factory: `Depends(rate_limit("auth.login", RateLimitRule(10, 60)))`."""
 
     async def dependency(request: Request) -> None:
-        limiter: RateLimiter = request.app.state.rate_limiter
-        try:
-            decision = await limiter.hit(scope, key(request), rule)
-        except RedisError:
-            log.warning("rate_limit.unavailable_fail_open", scope=scope)
-            return
-        if not decision.allowed:
-            retry_after = max(1, math.ceil(decision.retry_after_seconds))
-            raise RateLimitedError(
-                details={"retry_after_seconds": retry_after},
-                headers={"Retry-After": str(retry_after)},
-            )
+        await enforce_rate_limit(request, scope, key(request), rule)
 
     return dependency
+
+
+async def enforce_rate_limit(
+    request: Request, scope: str, identity: str, rule: RateLimitRule
+) -> None:
+    """Raise RateLimitedError (429) when `identity` has used up `rule` in `scope`. For limits
+    keyed by something in the request body (e.g. the email being signed in), call this from
+    the handler after validation."""
+    limiter: RateLimiter = request.app.state.rate_limiter
+    try:
+        decision = await limiter.hit(scope, identity, rule)
+    except RedisError:
+        log.warning("rate_limit.unavailable_fail_open", scope=scope)
+        return
+    if not decision.allowed:
+        retry_after = max(1, math.ceil(decision.retry_after_seconds))
+        raise RateLimitedError(
+            details={"retry_after_seconds": retry_after},
+            headers={"Retry-After": str(retry_after)},
+        )

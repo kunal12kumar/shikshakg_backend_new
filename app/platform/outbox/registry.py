@@ -21,6 +21,13 @@ class UnknownEventTypeError(ValueError):
 EVENT_ROUTES: dict[str, EventRoute] = {
     # Platform self-test: proves publish → relay → worker → idempotent consume end to end.
     "system.ping": EventRoute(task="system.handle_ping", queue="default"),
+    # Identity (Phase 1). Emails ride the critical queue so sign-up never waits behind AI jobs.
+    "identity.verification_email_requested": EventRoute(
+        task="identity.send_verification_email", queue="critical"
+    ),
+    "identity.password_reset_requested": EventRoute(
+        task="identity.send_password_reset_email", queue="critical"
+    ),
 }
 
 

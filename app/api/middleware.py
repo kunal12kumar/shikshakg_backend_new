@@ -8,8 +8,10 @@ without leaking internals.
 
 import re
 import time
+from typing import Any
 
 import structlog
+from fastapi.routing import iter_route_contexts
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -27,6 +29,22 @@ _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 _QUIET_PREFIXES = ("/health/", "/metrics")
 
 
+def _full_route_paths(app: Any) -> dict[int, str]:
+    """Map each endpoint object to its full path template ("/api/v1/exams/{exam_slug}").
+
+    FastAPI keeps included routers as wrappers, so the route object in the request scope only
+    knows its path relative to its own router ("/exams/{exam_slug}"). This walks the app once
+    with the public helper FastAPI's OpenAPI generator uses."""
+    try:
+        return {
+            id(context.original_route): context.path_format or context.path
+            for context in iter_route_contexts(getattr(app, "routes", []))
+            if context.path
+        }
+    except Exception:  # never let metrics labelling break a request
+        return {}
+
+
 def _incoming_request_id(scope: Scope) -> str | None:
     for name, value in scope.get("headers", []):
         if name == b"x-request-id":
@@ -39,6 +57,15 @@ class RequestContextMiddleware:
     def __init__(self, app: ASGIApp, *, metrics_enabled: bool = True) -> None:
         self.app = app
         self.metrics_enabled = metrics_enabled
+        self._full_paths: dict[int, str] | None = None
+
+    def _route_label(self, scope: Scope) -> str:
+        route = scope.get("route")
+        if route is None:
+            return "unmatched"
+        if self._full_paths is None:
+            self._full_paths = _full_route_paths(scope.get("app"))
+        return self._full_paths.get(id(route)) or getattr(route, "path", None) or "unmatched"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -76,8 +103,7 @@ class RequestContextMiddleware:
             await response(scope, receive, send_with_request_id)
         finally:
             elapsed = time.perf_counter() - started
-            route = scope.get("route")
-            route_label = getattr(route, "path", None) or "unmatched"
+            route_label = self._route_label(scope)
             method = scope.get("method", "")
             if self.metrics_enabled:
                 HTTP_REQUESTS.labels(method, route_label, str(status_code)).inc()

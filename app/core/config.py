@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -56,8 +56,38 @@ class Settings(BaseSettings):
     TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0, le=5)
     METRICS_ENABLED: bool = True
 
-    # ── Security ─────────────────────────────────────────────────────────────
+    # ── Security / auth ──────────────────────────────────────────────────────
     JWT_SECRET_KEY: SecretStr
+    JWT_ISSUER: str = "shikshag"
+    JWT_AUDIENCE: str = "shikshag-api"
+    ACCESS_TOKEN_TTL_MINUTES: int = Field(default=15, ge=1, le=60)
+    REFRESH_TOKEN_TTL_DAYS: int = Field(default=30, ge=1, le=90)
+    # A refresh token that was just rotated may be used again for this long (two tabs racing)
+    # before reuse counts as theft and revokes the whole session family.
+    REFRESH_REUSE_GRACE_SECONDS: int = Field(default=30, ge=0, le=300)
+    VERIFY_EMAIL_TOKEN_TTL_HOURS: int = Field(default=48, ge=1)
+    RESET_PASSWORD_TOKEN_TTL_MINUTES: int = Field(default=60, ge=5, le=24 * 60)
+    ARGON2_TIME_COST: int = Field(default=2, ge=1)  # OWASP: m=19 MiB, t=2, p=1
+    ARGON2_MEMORY_KIB: int = Field(default=19_456, ge=8_192)
+    ARGON2_PARALLELISM: int = Field(default=1, ge=1)
+    # Google OAuth client IDs accepted as the ID-token audience (comma-separated). Both of the
+    # organisation's client IDs are allowed (plan Q1). Empty disables Google sign-in.
+    GOOGLE_CLIENT_ID: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    GOOGLE_JWKS_URL: str = "https://www.googleapis.com/oauth2/v3/certs"
+    LEGAL_TERMS_VERSION: str = "2026-09"
+    LEGAL_PRIVACY_VERSION: str = "2026-09"
+
+    # ── Email ────────────────────────────────────────────────────────────────
+    # console = log the message (local/test only; it would print account links);
+    # resend = send through the Resend API.
+    EMAIL_PROVIDER: Literal["console", "resend"] = "console"
+    RESEND_API_KEY: SecretStr | None = None
+    NOTIFICATION_FROM_EMAIL: str = "no-reply@shikshag.local"
+    NOTIFICATION_FROM_NAME: str = "Shikshag"
+    FRONTEND_URL: str = "http://localhost:3000"
+
+    # ── Catalog ──────────────────────────────────────────────────────────────
+    CATALOG_CACHE_TTL_SECONDS: int = Field(default=600, ge=0)
 
     # ── PostgreSQL ───────────────────────────────────────────────────────────
     DATABASE_URL: SecretStr
@@ -104,12 +134,17 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
     EMBEDDING_DIMENSIONS: int = 1024
 
-    @field_validator("CORS_ORIGINS", mode="before")
+    @field_validator("CORS_ORIGINS", "GOOGLE_CLIENT_ID", mode="before")
     @classmethod
-    def _split_origins(cls, value: object) -> object:
+    def _split_comma_list(cls, value: object) -> object:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @field_validator("FRONTEND_URL")
+    @classmethod
+    def _strip_trailing_slash(cls, value: str) -> str:
+        return value.rstrip("/")
 
     @field_validator("EMBEDDING_DIMENSIONS")
     @classmethod
@@ -141,6 +176,14 @@ class Settings(BaseSettings):
             )
         if "*" in self.CORS_ORIGINS:
             problems.append("CORS_ORIGINS must list explicit origins when deployed, not '*'")
+        if self.EMAIL_PROVIDER == "console":
+            problems.append(
+                "EMAIL_PROVIDER=console would write account links to logs; use resend when deployed"
+            )
+        if self.EMAIL_PROVIDER == "resend" and self.RESEND_API_KEY is None:
+            problems.append("RESEND_API_KEY is required when EMAIL_PROVIDER=resend")
+        if not self.FRONTEND_URL.startswith("https://"):
+            problems.append("FRONTEND_URL must be https when deployed (it goes into emailed links)")
         if problems:
             raise ValueError("Refusing to start: " + "; ".join(problems))
         return self

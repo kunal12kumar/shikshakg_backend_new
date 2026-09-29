@@ -14,34 +14,37 @@ from app.api.health import router as health_router
 from app.api.metrics import metrics_endpoint
 from app.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.api.router import api_v1
+from app.container import build_container
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging, get_logger
-from app.core.rate_limit import RateLimiter
-from app.core.redis import create_redis
-from app.db.session import create_engine, create_session_factory
+from app.modules.identity.google import KeyResolver
 
 log = get_logger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, google_key_resolver: KeyResolver | None = None
+) -> FastAPI:
+    """`google_key_resolver` lets tests verify Google tokens against a local test key."""
     settings = settings or get_settings()
     configure_logging(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_engine(settings)
-        redis = create_redis(settings.REDIS_URL.get_secret_value())
-        app.state.engine = engine
-        app.state.session_factory = create_session_factory(engine)
-        app.state.redis = redis
-        app.state.rate_limiter = RateLimiter(redis)
+        container = build_container(settings, google_key_resolver=google_key_resolver)
+        app.state.container = container
+        app.state.engine = container.engine
+        app.state.session_factory = container.session_factory
+        app.state.redis = container.redis
+        app.state.rate_limiter = container.rate_limiter
+        app.state.identity = container.identity
+        app.state.catalog = container.catalog
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield
         finally:
-            await redis.aclose()
-            await engine.dispose()
+            await container.close()
             log.info("app.shutdown")
 
     app = FastAPI(

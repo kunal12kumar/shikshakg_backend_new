@@ -41,10 +41,13 @@ async def test_ready_reports_503_without_leaking_details(client_without_redis: A
     assert "Connection" not in response.text
 
 
-async def test_metrics_use_route_templates(client: AsyncClient) -> None:
+async def test_metrics_use_full_route_templates(client: AsyncClient) -> None:
     await client.get("/health/live")
+    await client.get("/api/v1/exams/some-exam")  # nested router: /api/v1 + /exams/{exam_slug}
     await client.get("/no/such/route/123")
     metrics = (await client.get("/metrics")).text
     assert 'route="/health/live"' in metrics
+    assert 'route="/api/v1/exams/{exam_slug}"' in metrics
     assert 'route="unmatched"' in metrics
     assert "/no/such/route/123" not in metrics
+    assert "some-exam" not in metrics

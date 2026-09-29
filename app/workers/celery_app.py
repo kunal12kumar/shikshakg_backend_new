@@ -23,7 +23,7 @@ settings = get_settings()
 celery_app = Celery(
     "shikshag",
     broker=settings.celery_broker_url,
-    include=["app.workers.tasks.outbox", "app.workers.tasks.system"],
+    include=["app.workers.tasks.outbox", "app.workers.tasks.system", "app.workers.tasks.identity"],
 )
 
 celery_app.conf.update(
@@ -42,6 +42,7 @@ celery_app.conf.update(
         "outbox.relay": {"queue": "critical"},
         "outbox.purge": {"queue": "default"},
         "system.*": {"queue": "default"},
+        "identity.*": {"queue": "critical"},
     },
     task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
     task_time_limit=settings.CELERY_TASK_TIME_LIMIT_SECONDS,

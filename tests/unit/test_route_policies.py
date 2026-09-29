@@ -1,0 +1,76 @@
+"""Route-coverage guard (plan §9): every /api/v1 route must either require a signed-in user or
+be explicitly listed as public here, and every admin route must require a staff role. Adding a
+route without deciding its access policy fails this test instead of shipping an open endpoint."""
+
+from collections.abc import Callable, Iterator
+from typing import Any
+
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import APIRoute, iter_route_contexts
+
+from app.main import create_app
+from app.modules.identity.dependencies import get_current_user
+from tests.conftest import make_settings
+
+PUBLIC_ROUTES = {
+    ("POST", "/api/v1/auth/register"),
+    ("POST", "/api/v1/auth/resend-verification"),
+    ("POST", "/api/v1/auth/set-password"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/google"),
+    ("POST", "/api/v1/auth/refresh"),
+    ("POST", "/api/v1/auth/forgot-password"),
+    ("POST", "/api/v1/auth/reset-password"),
+    ("GET", "/api/v1/exam-categories"),
+    ("GET", "/api/v1/exams"),
+    ("GET", "/api/v1/exams/{exam_slug}"),
+    ("GET", "/api/v1/exams/{exam_slug}/syllabus"),
+    ("GET", "/api/v1/exams/{exam_slug}/pattern"),
+}
+
+
+def _calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
+    for dependency in dependant.dependencies:
+        if dependency.call is not None:
+            yield dependency.call
+        yield from _calls(dependency)
+
+
+def _api_routes() -> list[tuple[str, str, set[Callable[..., Any]]]]:
+    app = create_app(make_settings())
+    routes = []
+    # FastAPI >= 0.14x keeps included routers as wrappers instead of flattening app.routes;
+    # iter_route_contexts is the public walker its own OpenAPI generator uses.
+    for context in iter_route_contexts(app.routes):
+        path, route = context.path, context.original_route
+        if not path or not path.startswith("/api/v1") or not isinstance(route, APIRoute):
+            continue
+        calls = set(_calls(route.dependant))
+        routes.extend((method, path, calls) for method in context.methods or set())
+    assert len(routes) > 30, "found suspiciously few routes; the walker is broken"
+    return routes
+
+
+def test_every_route_declares_an_access_policy() -> None:
+    undecided = [
+        f"{method} {path}"
+        for method, path, calls in _api_routes()
+        if (method, path) not in PUBLIC_ROUTES and get_current_user not in calls
+    ]
+    assert undecided == [], "routes with no auth dependency that aren't declared public"
+
+
+def test_public_routes_do_not_quietly_require_auth_and_all_exist() -> None:
+    routes = {(method, path): calls for method, path, calls in _api_routes()}
+    assert set(routes) >= PUBLIC_ROUTES, "PUBLIC_ROUTES lists a route that no longer exists"
+    assert all(get_current_user not in routes[key] for key in PUBLIC_ROUTES)
+
+
+def test_admin_routes_require_a_staff_role() -> None:
+    missing = [
+        f"{method} {path}"
+        for method, path, calls in _api_routes()
+        if path.startswith("/api/v1/admin")
+        and not any(getattr(call, "__qualname__", "").startswith("require_roles") for call in calls)
+    ]
+    assert missing == []
