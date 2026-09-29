@@ -4,7 +4,8 @@ Backend for Shikshag V1, a student-first platform for competitive and government
 preparation. It is a modular monolith: FastAPI + PostgreSQL 17 (pgvector) + Redis + Celery.
 
 - **Architecture and roadmap:** [docs/SHIKSHAG_V1_BACKEND_PLAN.md](docs/SHIKSHAG_V1_BACKEND_PLAN.md)
-- **Phase reports:** [docs/phase-reports/](docs/phase-reports/)
+- **Phase summaries** (what was done, problems faced, how they were solved): `docs/phase-reports/PHASE_<n>_SUMMARY.md`, starting with [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md)
+- **Phase reports** (technical detail): `docs/phase-reports/PHASE_<n>_REPORT.md`
 
 ## Quick start (Windows, macOS or Linux)
 

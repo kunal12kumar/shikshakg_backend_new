@@ -899,7 +899,10 @@ ECS Fargate services (api behind ALB, worker-critical, worker-default, worker-ai
 
 ## 16. Implementation phases
 
-Each phase closes with the §117 implementation report (architecture, DB, concurrency, security, performance with EXPLAIN, AI, commerce, tests, operations, **remaining risks / not verified**) and a demo.
+Each phase closes with three things, all in `docs/phase-reports/`:
+1. `PHASE_<n>_REPORT.md`: the §117 implementation report (architecture, DB, concurrency, security, performance with EXPLAIN, AI, commerce, tests, operations, **remaining risks / not verified**).
+2. `PHASE_<n>_SUMMARY.md`: a plain-language summary of what was done, **the problems faced and how each was solved**, and what is not finished or not verified (requested by the owner, 2026-09-29).
+3. A push of the phase branch `phase/<n>-<slug>` to GitHub (no PR).
 Exit criteria are **verified**, not asserted.
 
 | Phase | Scope | Key deliverables | Exit criteria |
