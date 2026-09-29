@@ -37,7 +37,7 @@ Technical detail lives in [PHASE_1_REPORT.md](PHASE_1_REPORT.md); this file is t
 | 11 | **New deployment safety rules** (no console email, https-only links) broke an existing test that built a production config. | Updated that test with a safe config and added one test per new rule. |
 | 12 | **Wrong-password answer on "change password".** A normal 401 would make the frontend think the session expired and sign the user out. | It returns 400 "current password is incorrect" instead. |
 | 13 | **Windows quirks:** the async database driver can't use Windows' default event loop, which affects the new CLI and the Celery runner in tests. | Both use a compatible (selector) event loop on Windows; Linux containers are unaffected. |
-| 14 | **GitHub fetch failed again** with "Repository not found" (the same saved-login issue as the Phase 0 push). | Didn't block local work. The push step uses a timeout and asks you to sign in if it fails. |
+| 14 | **Pushing to GitHub kept hanging or failing** with "Repository not found", the same issue as in Phase 0. | Root-caused: Git Credential Manager on this machine holds more than one GitHub login, and the default one can't see this private repository. Passing the account name (`kunal12kumar`) on the push command made it succeed immediately. Every push now does that, and your git configuration is left unchanged. |
 | 15 | **Staging on AWS would cost money every month.** | Asked you. You chose to defer it, so everything was verified on the local Docker stack instead. |
 
 ## Not finished or not verified
@@ -46,4 +46,4 @@ Technical detail lives in [PHASE_1_REPORT.md](PHASE_1_REPORT.md); this file is t
 - **Real Google sign-in and real Resend emails** are tested with stand-ins (locally signed tokens, a mock email server), not live services. Google gets its first live test when the frontend signs in. Resend needs a verified sender domain.
 - **Account deletion (DPDP)** isn't built yet; it's planned for launch hardening.
 - **Syllabi for exams other than SSC CGL Tier 1** are for the content team to add through the admin API.
-- **CI results** still can't be seen from here (private repo). Check <https://github.com/kunal12kumar/shikshakg_backend_new/actions>.
+- **CI results** still can't be seen from here (private repo, no GitHub CLI). Check <https://github.com/kunal12kumar/shikshakg_backend_new/actions>.
