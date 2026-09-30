@@ -177,6 +177,8 @@ class Settings(BaseSettings):
     AWS_SECRET_ACCESS_KEY: SecretStr | None = None
     BEDROCK_READ_TIMEOUT_SECONDS: int = 60
     BEDROCK_MAX_CONCURRENCY: int = Field(default=8, ge=1)
+    BEDROCK_MAX_ATTEMPTS: int = Field(default=4, ge=1, le=10)
+    BEDROCK_RETRY_BASE_SECONDS: float = Field(default=0.5, gt=0)
     LLM_MODEL_GENERATE: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_EXTRACT: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_INSIGHT: str = "apac.amazon.nova-pro-v1:0"

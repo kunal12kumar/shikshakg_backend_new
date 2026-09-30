@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.files import router as files_router
+from app.modules.ai.router import admin_router as ai_admin_router
 from app.modules.assessments.router import admin_router as assessments_admin_router
 from app.modules.assessments.router import public_router as assessments_public_router
 from app.modules.assessments.router import student_router as assessments_student_router
@@ -40,4 +41,5 @@ api_v1.include_router(assessments_admin_router)
 api_v1.include_router(courses_public_router)
 api_v1.include_router(courses_student_router)
 api_v1.include_router(courses_admin_router)
+api_v1.include_router(ai_admin_router)
 api_v1.include_router(files_router)

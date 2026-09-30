@@ -11,6 +11,8 @@ from app.core.rate_limit import RateLimiter
 from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
+from app.modules.ai.policy import PolicyService
+from app.modules.ai.quota import QuotaService
 from app.modules.assessments.admin import AssessmentAdminService
 from app.modules.assessments.service import AssessmentService
 from app.modules.catalog.cache import CatalogCache
@@ -52,6 +54,8 @@ class Container:
     assessments_admin: AssessmentAdminService
     courses: CourseService
     courses_admin: CourseAdminService
+    ai_policies: PolicyService
+    ai_quota: QuotaService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -153,4 +157,6 @@ def build_container(
             complete_threshold_pct=settings.LECTURE_COMPLETE_THRESHOLD_PCT,
         ),
         courses_admin=CourseAdminService(session_factory, storage),
+        ai_policies=PolicyService(session_factory),
+        ai_quota=QuotaService(),
     )

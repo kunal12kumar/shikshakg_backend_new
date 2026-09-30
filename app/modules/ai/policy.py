@@ -1,0 +1,157 @@
+"""AI policies (plan §12.5): thresholds, quota limits and switches live in versioned rows, not
+in code. A policy is global or per-exam; the exam's active version wins, then the global active
+version, then the built-in defaults below. A change inserts a new version and deactivates the
+old one in one transaction, so there is always exactly one active version per scope.
+
+PLACEHOLDERS: the quota limits below were chosen without owner input (Phase 6.0, 2026-09-30)
+and must be confirmed. Similarity thresholds are deliberately `None` until they are calibrated
+on labelled pairs in Phase 6.1/6.2: generation refuses to auto-publish while they are unset.
+"""
+
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.errors import ConflictError, NotFoundError
+from app.db.errors import UNIQUE_VIOLATION, violation
+from app.modules.ai.models import AiPolicy
+from app.modules.catalog.models import Exam
+from app.platform.audit import record_admin_action
+
+
+class PolicyValues(BaseModel):
+    """Every field has a safe default, so an empty stored object is a valid policy. Unknown
+    fields are rejected: a typo'd threshold must not silently fall back to a default."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    # ── quotas. Unit = one AI practice-test request. PLACEHOLDERS, owner to confirm. ──────────
+    free_monthly_units: int = Field(default=3, ge=0)
+    exam_daily_units: int = Field(default=10, ge=0)
+
+    # ── generation bounds (plan §12.5; starting points, tuned on the golden set) ─────────────
+    max_repair_attempts: int = Field(default=1, ge=0, le=3)
+    max_job_output_tokens: int = Field(default=60_000, ge=1)
+    max_job_cost_usd: Decimal = Field(default=Decimal("1.00"), ge=0)
+    max_questions_per_request: int = Field(default=30, ge=1, le=200)
+
+    # ── quality gates ────────────────────────────────────────────────────────────────────────
+    solve_check_enabled: bool = True
+    # Uncalibrated until 6.2: `None` means "not measured", never "zero".
+    dup_threshold: float | None = Field(default=None, ge=0, le=1)
+    pyq_similarity_threshold: float | None = Field(default=None, ge=0, le=1)
+    paraphrase_threshold: float | None = Field(default=None, ge=0, le=1)
+
+    # ── publishing ───────────────────────────────────────────────────────────────────────────
+    auto_publish: bool = False  # off: every generated question waits in review
+    sampling_review_rate: float = Field(default=1.0, ge=0, le=1)
+
+    # ── grounding ────────────────────────────────────────────────────────────────────────────
+    grounding_provider: str = Field(default="wikipedia", pattern=r"^[a-z_]+$")
+    grounding_context_chars: int = Field(default=3500, ge=500, le=20_000)
+
+    @property
+    def thresholds_calibrated(self) -> bool:
+        return None not in (self.dup_threshold, self.pyq_similarity_threshold)
+
+
+@dataclass(frozen=True, slots=True)
+class EffectivePolicy:
+    """The policy in force for a scope. `policy_id` is None (version 0) for built-in defaults."""
+
+    policy_id: uuid.UUID | None
+    version: int
+    exam_id: uuid.UUID | None
+    source: str  # "exam" | "global" | "default"
+    values: PolicyValues
+
+    def snapshot(self) -> dict[str, Any]:
+        return self.values.model_dump(mode="json")
+
+
+class PolicyService:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._sessions = session_factory
+
+    async def get_effective(
+        self, exam_id: uuid.UUID | None, *, session: AsyncSession | None = None
+    ) -> EffectivePolicy:
+        if session is not None:
+            return await self._effective(session, exam_id)
+        async with self._sessions() as own:
+            return await self._effective(own, exam_id)
+
+    async def _effective(self, session: AsyncSession, exam_id: uuid.UUID | None) -> EffectivePolicy:
+        if exam_id is not None:
+            row = await session.scalar(
+                select(AiPolicy).where(AiPolicy.exam_id == exam_id, AiPolicy.is_active)
+            )
+            if row is not None:
+                return _effective(row, "exam")
+        row = await session.scalar(
+            select(AiPolicy).where(AiPolicy.exam_id.is_(None), AiPolicy.is_active)
+        )
+        if row is not None:
+            return _effective(row, "global")
+        return EffectivePolicy(None, 0, exam_id, "default", PolicyValues())
+
+    async def publish_version(
+        self,
+        actor: uuid.UUID,
+        *,
+        exam_id: uuid.UUID | None,
+        values: PolicyValues,
+        note: str | None = None,
+    ) -> EffectivePolicy:
+        """Insert the next version for the scope and make it the active one."""
+        try:
+            async with self._sessions() as session, session.begin():
+                if exam_id is not None and await session.get(Exam, exam_id) is None:
+                    raise NotFoundError("Exam not found.", code="exam_not_found")
+                scope = AiPolicy.exam_id == exam_id if exam_id else AiPolicy.exam_id.is_(None)
+                # Serialise concurrent publishes for the scope on the currently active row; the
+                # unique indexes are the backstop if there is none yet.
+                previous = await session.scalar(
+                    select(AiPolicy).where(scope, AiPolicy.is_active).with_for_update()
+                )
+                latest = await session.scalar(select(func.max(AiPolicy.version)).where(scope))
+                await session.execute(
+                    update(AiPolicy).where(scope, AiPolicy.is_active).values(is_active=False)
+                )
+                row = AiPolicy(
+                    exam_id=exam_id,
+                    version=(latest or 0) + 1,
+                    config=values.model_dump(mode="json"),
+                    is_active=True,
+                    note=note,
+                    created_by=actor,
+                )
+                session.add(row)
+                await session.flush()
+                await record_admin_action(
+                    session,
+                    actor_user_id=actor,
+                    action="ai_policy.publish",
+                    entity_type="ai_policy",
+                    entity_id=row.id,
+                    before=previous.config if previous else None,
+                    after=row.config,
+                )
+                return _effective(row, "exam" if exam_id else "global")
+        except IntegrityError as exc:
+            if violation(exc).sqlstate == UNIQUE_VIOLATION:
+                raise ConflictError(
+                    "Another policy change for this scope was saved first. Reload and retry.",
+                    code="policy_conflict",
+                ) from exc
+            raise
+
+
+def _effective(row: AiPolicy, source: str) -> EffectivePolicy:
+    return EffectivePolicy(row.id, row.version, row.exam_id, source, PolicyValues(**row.config))

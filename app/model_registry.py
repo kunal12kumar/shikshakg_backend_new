@@ -2,6 +2,14 @@
 `alembic check`. Add each new module's models here in the phase that creates them."""
 
 from app.db.base import Base
+from app.modules.ai.models import (
+    AiGenerationItem,
+    AiGenerationRun,
+    AiPolicy,
+    AiQuotaCounter,
+    AiQuotaLedger,
+    QuestionValidation,
+)
 from app.modules.assessments.models import (
     AttemptAnswer,
     AttemptTopicStat,
@@ -74,6 +82,11 @@ from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
 __all__ = [
     "AdminAuditLog",
+    "AiGenerationItem",
+    "AiGenerationRun",
+    "AiPolicy",
+    "AiQuotaCounter",
+    "AiQuotaLedger",
     "AttemptAnswer",
     "AttemptTopicStat",
     "AuthIdentity",
@@ -121,6 +134,7 @@ __all__ = [
     "QuestionMedia",
     "QuestionReport",
     "QuestionTranslation",
+    "QuestionValidation",
     "Refund",
     "Subject",
     "Subtopic",
