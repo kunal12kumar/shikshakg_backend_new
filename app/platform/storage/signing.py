@@ -27,8 +27,11 @@ class FileUrlSigner:
         self._key = hmac.new(secret.encode(), b"shikshag.file-urls.v1", hashlib.sha256).digest()
         self.ttl_seconds = ttl_seconds
 
-    def sign(self, storage_key: str, *, now: float | None = None) -> str:
-        expires = int((now if now is not None else time.time()) + self.ttl_seconds)
+    def sign(
+        self, storage_key: str, *, now: float | None = None, ttl_seconds: int | None = None
+    ) -> str:
+        ttl = self.ttl_seconds if ttl_seconds is None else ttl_seconds
+        expires = int((now if now is not None else time.time()) + ttl)
         payload = _b64(json.dumps({"k": storage_key, "e": expires}, separators=(",", ":")).encode())
         mac = _b64(hmac.new(self._key, payload.encode(), hashlib.sha256).digest())
         return f"{payload}.{mac}"

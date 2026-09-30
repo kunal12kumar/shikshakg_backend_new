@@ -50,6 +50,8 @@ def create_app(
         app.state.commerce_admin = container.commerce_admin
         app.state.assessments = container.assessments
         app.state.assessments_admin = container.assessments_admin
+        app.state.courses = container.courses
+        app.state.courses_admin = container.courses_admin
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

@@ -112,6 +112,15 @@ class Settings(BaseSettings):
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)
     PRACTICE_NEGATIVE_MARKS: Decimal = Field(default=Decimal("0.25"), ge=0)
 
+    # ── Courses (Phase 5) ────────────────────────────────────────────────────
+    # Uploads are buffered in memory until the S3 presigned flow exists: keep the caps modest.
+    LECTURE_VIDEO_MAX_BYTES: int = Field(default=200 * 1024 * 1024, ge=1024)
+    LECTURE_RESOURCE_MAX_BYTES: int = Field(default=25 * 1024 * 1024, ge=1024)
+    LECTURE_PLAYBACK_URL_TTL_SECONDS: int = Field(default=3600, ge=60)
+    LECTURE_DOWNLOAD_URL_TTL_SECONDS: int = Field(default=300, ge=30)
+    # A lecture counts as completed once this share of it has been watched.
+    LECTURE_COMPLETE_THRESHOLD_PCT: int = Field(default=90, ge=50, le=100)
+
     # ── Question bank ────────────────────────────────────────────────────────
     QUESTION_IMPORT_MAX_BYTES: int = Field(default=25 * 1024 * 1024, ge=1024)
     QUESTION_IMPORT_MAX_RECORDS: int = Field(default=20_000, ge=1)

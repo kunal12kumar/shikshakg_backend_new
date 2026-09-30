@@ -36,6 +36,8 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/products/{product_code}"),
     ("GET", "/api/v1/exams/{exam_slug}/test-series"),
     ("GET", "/api/v1/test-series/{series_id}"),
+    ("GET", "/api/v1/exams/{exam_slug}/courses"),
+    ("GET", "/api/v1/courses/{course_id}"),
     # Razorpay webhook: authenticated by HMAC signature over the raw body, not a bearer token.
     ("POST", "/api/v1/payments/webhooks/razorpay"),
 }

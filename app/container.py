@@ -17,6 +17,8 @@ from app.modules.catalog.cache import CatalogCache
 from app.modules.catalog.service import CatalogService
 from app.modules.commerce.admin import CommerceAdminService
 from app.modules.commerce.service import CommerceService
+from app.modules.courses.admin import CourseAdminService
+from app.modules.courses.service import CourseService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
@@ -48,6 +50,8 @@ class Container:
     commerce_admin: CommerceAdminService
     assessments: AssessmentService
     assessments_admin: AssessmentAdminService
+    courses: CourseService
+    courses_admin: CourseAdminService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -141,4 +145,12 @@ def build_container(
             media_url=media_url,
         ),
         assessments_admin=AssessmentAdminService(session_factory),
+        courses=CourseService(
+            session_factory,
+            sign_url=lambda key, ttl: f"/api/v1/files/{signer.sign(key, ttl_seconds=ttl)}",
+            playback_ttl_seconds=settings.LECTURE_PLAYBACK_URL_TTL_SECONDS,
+            download_ttl_seconds=settings.LECTURE_DOWNLOAD_URL_TTL_SECONDS,
+            complete_threshold_pct=settings.LECTURE_COMPLETE_THRESHOLD_PCT,
+        ),
+        courses_admin=CourseAdminService(session_factory, storage),
     )
