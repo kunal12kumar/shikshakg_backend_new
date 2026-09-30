@@ -16,9 +16,12 @@ from app.modules.catalog.service import CatalogService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
+from app.modules.pdf_extraction.service import PdfExtractionService
 from app.modules.questions.admin import QuestionAdminService
+from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportLimits
 from app.modules.questions.service import QuestionService
+from app.platform.storage import FileUrlSigner, LocalObjectStorage
 
 
 @dataclass(slots=True)
@@ -32,6 +35,10 @@ class Container:
     catalog: CatalogService
     questions: QuestionService
     question_admin: QuestionAdminService
+    storage: LocalObjectStorage
+    file_signer: FileUrlSigner
+    curation: CurationService
+    pdf_extraction: PdfExtractionService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -63,6 +70,18 @@ def build_container(
             redis, ttl_seconds=int(access_tokens.ttl.total_seconds()) + 60
         ),
     )
+    storage = LocalObjectStorage(settings.STORAGE_LOCAL_ROOT)
+    signer = FileUrlSigner(
+        settings.JWT_SECRET_KEY.get_secret_value(), ttl_seconds=settings.FILE_URL_TTL_SECONDS
+    )
+
+    def media_url(key: str) -> str:
+        return f"/api/v1/files/{signer.sign(key)}"
+
+    import_limits = ImportLimits(
+        max_bytes=settings.QUESTION_IMPORT_MAX_BYTES,
+        max_records=settings.QUESTION_IMPORT_MAX_RECORDS,
+    )
     catalog = CatalogService(
         session_factory, CatalogCache(redis, ttl_seconds=settings.CATALOG_CACHE_TTL_SECONDS)
     )
@@ -75,13 +94,19 @@ def build_container(
         identity=identity,
         catalog=catalog,
         questions=QuestionService(
-            session_factory, report_review_threshold=settings.QUESTION_REPORT_REVIEW_THRESHOLD
-        ),
-        question_admin=QuestionAdminService(
             session_factory,
-            import_limits=ImportLimits(
-                max_bytes=settings.QUESTION_IMPORT_MAX_BYTES,
-                max_records=settings.QUESTION_IMPORT_MAX_RECORDS,
-            ),
+            report_review_threshold=settings.QUESTION_REPORT_REVIEW_THRESHOLD,
+            media_url=media_url,
+        ),
+        question_admin=QuestionAdminService(session_factory, import_limits=import_limits),
+        storage=storage,
+        file_signer=signer,
+        curation=CurationService(session_factory, storage, media_url),
+        pdf_extraction=PdfExtractionService(
+            session_factory,
+            storage,
+            max_bytes=settings.PDF_MAX_BYTES,
+            max_pages=settings.PDF_MAX_PAGES,
+            import_limits=import_limits,
         ),
     )

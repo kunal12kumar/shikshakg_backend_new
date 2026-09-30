@@ -161,6 +161,9 @@ class ExamPaper(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     source_url: Mapped[str | None] = mapped_column(String(1024))
     source_file_key: Mapped[str | None] = mapped_column(String(512))
     is_free_preview: Mapped[bool] = mapped_column(server_default=text("false"))
+    # A paper known only through a compilation book (a few of its questions, no original
+    # numbering). The app must never present it as a complete paper (owner decision, 2b).
+    is_partial: Mapped[bool] = mapped_column(server_default=text("false"))
     status: Mapped[str] = mapped_column(String(20), server_default=text(f"'{PaperStatus.DRAFT}'"))
     published_at: Mapped[datetime | None]
     created_by: Mapped[uuid.UUID | None] = mapped_column(
@@ -176,7 +179,7 @@ class ExamPaper(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="RESTRICT",
         ),
         # Target of the composite FK from questions (keeps their denormalised columns in sync).
-        UniqueConstraint("id", "exam_id", "exam_stage_id", "year"),
+        UniqueConstraint("id", "exam_id", "exam_stage_id", "year", "is_partial"),
         CheckConstraint(f"paper_code ~ '{PAPER_CODE_PATTERN}'", name="paper_code_format"),
         CheckConstraint("year BETWEEN 1950 AND 2100", name="year_range"),
         CheckConstraint(
@@ -209,6 +212,11 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     paper_id: Mapped[uuid.UUID | None]
     question_number: Mapped[int | None]
     year: Mapped[int | None] = mapped_column(SmallInteger)
+    # Mirrors the paper's is_partial (kept in sync by the composite FK); lets the database
+    # allow a missing question number exactly when the paper is partial.
+    paper_is_partial: Mapped[bool | None]
+    # Where the question was taken from, e.g. "ALL BIHAR EXAMS BPSC 2026, History (A), Q14".
+    source_reference: Mapped[str | None] = mapped_column(String(300))
     difficulty: Mapped[str] = mapped_column(String(10))
     question_type: Mapped[str] = mapped_column(String(40))
     pattern: Mapped[str] = mapped_column(String(40))
@@ -249,14 +257,16 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="fk_questions_subtopic_topic_subtopics",
             ondelete="RESTRICT",
         ),
-        # A PYQ's exam, stage and year always equal its paper's (cascaded if the paper changes).
+        # A PYQ's exam, stage, year and partial flag always equal its paper's (cascaded if the
+        # paper changes; marking a paper complete fails while any question lacks a number).
         ForeignKeyConstraint(
-            ["paper_id", "exam_id", "exam_stage_id", "year"],
+            ["paper_id", "exam_id", "exam_stage_id", "year", "paper_is_partial"],
             [
                 "exam_papers.id",
                 "exam_papers.exam_id",
                 "exam_papers.exam_stage_id",
                 "exam_papers.year",
+                "exam_papers.is_partial",
             ],
             name="fk_questions_paper_exam_papers",
             ondelete="RESTRICT",
@@ -268,9 +278,17 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(_in("pattern", Pattern), name="pattern_valid"),
         CheckConstraint(_in("question_type", QuestionType), name="question_type_valid"),
         CheckConstraint(
-            f"source_type <> '{SourceType.PYQ}' OR (paper_id IS NOT NULL AND question_number IS "
-            "NOT NULL AND year IS NOT NULL AND exam_stage_id IS NOT NULL)",
+            f"source_type <> '{SourceType.PYQ}' OR (paper_id IS NOT NULL AND year IS NOT NULL "
+            "AND exam_stage_id IS NOT NULL)",
             name="pyq_fields",
+        ),
+        CheckConstraint(
+            "(paper_id IS NULL) = (paper_is_partial IS NULL)", name="paper_flag_with_paper"
+        ),
+        # Only questions of a partial paper may lack their original number.
+        CheckConstraint(
+            "paper_id IS NULL OR question_number IS NOT NULL OR paper_is_partial",
+            name="number_unless_partial",
         ),
         CheckConstraint(
             f"paper_id IS NULL OR source_type = '{SourceType.PYQ}'", name="paper_only_for_pyq"
@@ -505,4 +523,63 @@ class QuestionImportItem(Base):
         ),
         # Queries: "which imports touched this question" and the same-file consistency check.
         Index("ix_question_import_items_question_id", "question_id"),
+    )
+
+
+class PyqPool(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A group of exams that share previous-year questions (owner decision, Phase 2b): a student
+    browsing one member exam also sees PYQs asked in the others, each with its true source."""
+
+    __tablename__ = "pyq_pools"
+
+    slug: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(String(500))
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
+
+    __table_args__ = (CheckConstraint("slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'", name="slug_format"),)
+
+
+class PyqPoolExam(CreatedAtMixin, Base):
+    __tablename__ = "pyq_pool_exams"
+
+    pool_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("pyq_pools.id", ondelete="CASCADE"), primary_key=True
+    )
+    exam_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exams.id", ondelete="RESTRICT"), primary_key=True, index=True
+    )
+
+
+class PyqPoolSubject(CreatedAtMixin, Base):
+    """Optional subject scope of a pool (e.g. general studies only). No rows = all subjects."""
+
+    __tablename__ = "pyq_pool_subjects"
+
+    pool_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("pyq_pools.id", ondelete="CASCADE"), primary_key=True
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("subjects.id", ondelete="RESTRICT"), primary_key=True
+    )
+
+
+class ExamSourceAlias(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """Maps the start of a printed source line ("BSSC", "BPSC", "बिहार पुलिस") to the catalog
+    exam its papers belong to. Used when extracting questions from compilation books."""
+
+    __tablename__ = "exam_source_aliases"
+
+    alias: Mapped[str] = mapped_column(String(80), unique=True)
+    exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exams.id", ondelete="RESTRICT"))
+    exam_stage_id: Mapped[uuid.UUID | None]
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["exam_stage_id", "exam_id"],
+            ["exam_stages.id", "exam_stages.exam_id"],
+            name="fk_exam_source_aliases_stage_exam_exam_stages",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("length(btrim(alias)) > 0", name="alias_not_blank"),
     )

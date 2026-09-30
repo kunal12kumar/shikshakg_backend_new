@@ -284,6 +284,7 @@ class QuestionAdminService:
             title=paper.title,
             status=paper.status,
             is_free_preview=paper.is_free_preview,
+            is_partial=paper.is_partial,
             total_questions=paper.total_questions,
             duration_seconds=paper.duration_seconds,
             marking=paper.marking,
@@ -397,7 +398,8 @@ class QuestionAdminService:
                         "Publish at least one question of this paper first.",
                         code="paper_has_no_published_questions",
                     )
-                paper.total_questions = paper.total_questions or published
+                if not paper.is_partial:  # a partial paper's real size is unknown
+                    paper.total_questions = paper.total_questions or published
                 paper.published_at = func.now()
             else:
                 paper.published_at = None
@@ -653,7 +655,7 @@ class QuestionAdminService:
             )
             paper: ExamPaper | None = None
             if data.source_type == SourceType.PYQ:
-                if data.paper_code is None or data.question_number is None:
+                if data.paper_code is None:
                     raise BadRequestError(
                         "A PYQ needs its paper code and question number.", code="pyq_fields_missing"
                     )
@@ -661,6 +663,11 @@ class QuestionAdminService:
                 if paper.exam_id != exam.id or (stage and stage.id != paper.exam_stage_id):
                     raise BadRequestError(
                         "That paper belongs to another exam or stage.", code="paper_mismatch"
+                    )
+                if data.question_number is None and not paper.is_partial:
+                    raise BadRequestError(
+                        "A PYQ of a complete paper needs its question number.",
+                        code="pyq_fields_missing",
                     )
             elif data.paper_code is not None or data.question_number is not None:
                 raise BadRequestError("Only PYQs belong to a paper.", code="paper_only_for_pyq")
@@ -674,6 +681,7 @@ class QuestionAdminService:
                 subtopic_id=subtopic_id,
                 source_type=data.source_type.value,
                 paper_id=paper.id if paper else None,
+                paper_is_partial=paper.is_partial if paper else None,
                 question_number=data.question_number if paper else None,
                 year=paper.year if paper else None,
                 difficulty=data.difficulty.value,

@@ -2,7 +2,7 @@
 
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, cast
 
 from sqlalchemy import func, select, update
@@ -18,8 +18,13 @@ from app.modules.questions.access import PyqAccess, pyq_access
 from app.modules.questions.models import (
     ExamPaper,
     Language,
+    MediaPlacement,
     PaperStatus,
+    PyqPool,
+    PyqPoolExam,
+    PyqPoolSubject,
     Question,
+    QuestionMedia,
     QuestionReport,
     QuestionStatus,
     QuestionTranslation,
@@ -27,11 +32,13 @@ from app.modules.questions.models import (
 )
 from app.modules.questions.queries import (
     PyqFilter,
+    SharedScope,
     paper_list_query,
     paper_questions_query,
     pyq_questions_query,
 )
 from app.modules.questions.schemas import (
+    MediaOut,
     PaperDetailOut,
     PaperOut,
     PracticeTranslationOut,
@@ -42,6 +49,7 @@ from app.modules.questions.schemas import (
     RefOut,
     ReportCreatedOut,
     ReportCreateIn,
+    SourceOut,
     StudyTranslationOut,
 )
 from app.platform.audit import record_admin_action
@@ -64,6 +72,7 @@ def _paper_out(paper: ExamPaper, stage_slug: str, stage_name: str) -> dict[str, 
         "total_questions": paper.total_questions,
         "duration_seconds": paper.duration_seconds,
         "is_free_preview": paper.is_free_preview,
+        "is_partial": paper.is_partial,
     }
 
 
@@ -95,6 +104,14 @@ def _header(row: Any) -> dict[str, Any]:
         "paper_code": row.paper_code,
         "question_number": row.question_number,
         "year": row.year,
+        "source": SourceOut(
+            exam_slug=row.source_exam_slug,
+            exam_name=row.source_exam_name,
+            paper_code=row.paper_code,
+            paper_title=row.paper_title,
+            exam_date=row.paper_date,
+            is_partial=bool(row.paper_is_partial),
+        ),
         "subject": RefOut(slug=row.subject_slug, name=row.subject_name),
         "topic": _ref(row.topic_slug, row.topic_name),
         "subtopic": _ref(row.subtopic_slug, row.subtopic_name),
@@ -105,10 +122,13 @@ def _header(row: Any) -> dict[str, Any]:
 
 
 def _page_items(
-    rows: Sequence[Any], translations: dict[uuid.UUID, list[QuestionTranslation]], view: PyqView
+    rows: Sequence[Any],
+    translations: dict[uuid.UUID, list[QuestionTranslation]],
+    media: dict[uuid.UUID, list[MediaOut]],
+    view: PyqView,
 ) -> list[QuestionStudyOut] | list[QuestionPracticeOut]:
     """Practice items are built from a separate class that has no answer or explanation
-    fields at all, so they can't leak even by accident."""
+    fields at all, so they can't leak even by accident; explanation images are left out too."""
     if view == "practice":
         return [
             QuestionPracticeOut(
@@ -117,12 +137,16 @@ def _page_items(
                     PracticeTranslationOut(language=t.language, stem=t.stem, options=t.options)
                     for t in translations.get(row.id, [])
                 ],
+                media=[
+                    m for m in media.get(row.id, []) if m.placement != MediaPlacement.EXPLANATION
+                ],
             )
             for row in rows
         ]
     return [
         QuestionStudyOut(
             **_header(row),
+            media=media.get(row.id, []),
             correct_options=list(row.correct_options),
             translations=[
                 StudyTranslationOut(
@@ -137,10 +161,63 @@ def _page_items(
 
 class QuestionService:
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], *, report_review_threshold: int
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        report_review_threshold: int,
+        media_url: Callable[[str], str] | None = None,
     ) -> None:
         self._sessions = session_factory
         self._report_threshold = report_review_threshold
+        self._media_url = media_url or (lambda key: key)  # storage key -> signed URL
+
+    async def _media(
+        self, session: AsyncSession, question_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[MediaOut]]:
+        if not question_ids:
+            return {}
+        rows = await session.scalars(
+            select(QuestionMedia)
+            .where(QuestionMedia.question_id.in_(question_ids))
+            .order_by(QuestionMedia.question_id, QuestionMedia.position, QuestionMedia.id)
+        )
+        grouped: dict[uuid.UUID, list[MediaOut]] = defaultdict(list)
+        for m in rows:
+            grouped[m.question_id].append(
+                MediaOut(
+                    placement=m.placement,
+                    url=self._media_url(m.storage_key),
+                    alt_text=m.alt_text,
+                    width=m.width,
+                    height=m.height,
+                )
+            )
+        return grouped
+
+    @staticmethod
+    async def shared_scopes(session: AsyncSession, exam_id: uuid.UUID) -> tuple[SharedScope, ...]:
+        """The other exams whose PYQs this exam shares through active pools."""
+        pools = list(
+            await session.scalars(
+                select(PyqPool.id)
+                .join(PyqPoolExam, PyqPoolExam.pool_id == PyqPool.id)
+                .where(PyqPoolExam.exam_id == exam_id, PyqPool.is_active)
+            )
+        )
+        scopes = []
+        for pool_id in pools:
+            members = await session.scalars(
+                select(PyqPoolExam.exam_id).where(PyqPoolExam.pool_id == pool_id)
+            )
+            exams = tuple(e for e in members if e != exam_id)
+            subjects = tuple(
+                await session.scalars(
+                    select(PyqPoolSubject.subject_id).where(PyqPoolSubject.pool_id == pool_id)
+                )
+            )
+            if exams:
+                scopes.append(SharedScope(exam_ids=exams, subject_ids=subjects or None))
+        return tuple(scopes)
 
     # ── papers (public) ──────────────────────────────────────────────────────────────────────
 
@@ -183,12 +260,16 @@ class QuestionService:
         self, session: AsyncSession, exam_slug: str, paper_code: str
     ) -> tuple[Exam, ExamPaper, ExamStage]:
         exam, _ = await resolve_exam_stage(session, exam_slug, None)
+        # A pooled exam's paper opens from this exam too (its shared PYQs link to it).
+        visible = [exam.id] + [
+            e for scope in await self.shared_scopes(session, exam.id) for e in scope.exam_ids
+        ]
         row = (
             await session.execute(
                 select(ExamPaper, ExamStage)
                 .join(ExamStage, ExamStage.id == ExamPaper.exam_stage_id)
                 .where(
-                    ExamPaper.exam_id == exam.id,
+                    ExamPaper.exam_id.in_(visible),
                     ExamPaper.paper_code == paper_code.upper(),
                     ExamPaper.status == PaperStatus.PUBLISHED,
                 )
@@ -224,9 +305,11 @@ class QuestionService:
         language: Language | None,
         page: PageParams,
     ) -> PyqPageOut:
-        after = cast(int, decode_cursor(page.cursor, [int])[0]) if page.cursor else None
         async with self._sessions() as session:
             exam, paper, _ = await self._published_paper(session, exam_slug, paper_code)
+            partial = paper.is_partial
+            key_types: list[type] = [uuid.UUID] if partial else [int]
+            cursor = decode_cursor(page.cursor, key_types) if page.cursor else None
             access = await pyq_access(session, user, exam.id)
             if access == PyqAccess.FREE_PREVIEW and not paper.is_free_preview:
                 raise PermissionDeniedError(
@@ -236,15 +319,24 @@ class QuestionService:
                 )
             rows = (
                 await session.execute(
-                    paper_questions_query(paper.id, after_number=after, limit=page.limit)
+                    paper_questions_query(
+                        paper.id,
+                        partial=partial,
+                        after_number=cast(int, cursor[0]) if cursor and not partial else None,
+                        after_id=cast(uuid.UUID, cursor[0]) if cursor and partial else None,
+                        limit=page.limit,
+                    )
                 )
             ).all()
             items, next_cursor, has_more = build_page(
-                rows, limit=page.limit, cursor_key=lambda r: (r.question_number,)
+                rows,
+                limit=page.limit,
+                cursor_key=lambda r: (r.id,) if partial else (r.question_number,),
             )
             translations = await _translations(session, [r.id for r in items], language)
+            media = await self._media(session, [r.id for r in items])
         return PyqPageOut(
-            items=_page_items(items, translations, view),
+            items=_page_items(items, translations, media, view),
             next_cursor=next_cursor,
             has_more=has_more,
             view=view,
@@ -277,6 +369,7 @@ class QuestionService:
             access = await pyq_access(session, user, exam.id)
             filters = PyqFilter(
                 exam_id=exam.id,
+                shared=await self.shared_scopes(session, exam.id),
                 subject_id=subject_id,
                 topic_id=topic_id,
                 subtopic_id=subtopic_id,
@@ -290,8 +383,9 @@ class QuestionService:
                 rows, limit=page.limit, cursor_key=lambda r: (r.year, r.id)
             )
             translations = await _translations(session, [r.id for r in items], language)
+            media = await self._media(session, [r.id for r in items])
         return PyqPageOut(
-            items=_page_items(items, translations, view),
+            items=_page_items(items, translations, media, view),
             next_cursor=next_cursor,
             has_more=has_more,
             view=view,

@@ -388,7 +388,12 @@ async def _raw_update(session_factory: Sessions, sql: str, **params: Any) -> Non
             "ck_questions_single_correct_has_one_answer",
         ),
         ("UPDATE questions SET correct_options = ARRAY['Z']", "ck_questions_correct_options_valid"),
-        ("UPDATE questions SET paper_id = NULL", "ck_questions_pyq_fields"),
+        (
+            "UPDATE questions SET paper_id = NULL, paper_is_partial = NULL",
+            "ck_questions_pyq_fields",
+        ),
+        ("UPDATE questions SET paper_is_partial = NULL", "ck_questions_paper_flag_with_paper"),
+        ("UPDATE questions SET question_number = NULL", "ck_questions_number_unless_partial"),
         ("UPDATE questions SET year = 2020", "fk_questions_paper_exam_papers"),
         (
             "UPDATE questions SET exam_id = (SELECT id FROM exams WHERE slug = 'ssc-chsl')",

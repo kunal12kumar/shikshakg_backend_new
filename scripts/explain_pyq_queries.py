@@ -32,6 +32,7 @@ from app.modules.catalog.seed import seed_catalog
 from app.modules.questions.models import QuestionTranslation
 from app.modules.questions.queries import (
     PyqFilter,
+    SharedScope,
     paper_list_query,
     paper_questions_query,
     pyq_questions_query,
@@ -39,7 +40,7 @@ from app.modules.questions.queries import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PERF_DB = "shikshag_perf"
-REPORT = ROOT / "docs" / "phase-reports" / "phase-2a-explain.md"
+REPORT = ROOT / "docs" / "phase-reports" / "phase-2b-explain.md"
 
 SEED_SQL = [
     # 28 exams x 15 years x 5 papers = 2,100 papers; ~5% drafts, ~4% free previews.
@@ -66,10 +67,10 @@ SEED_SQL = [
                FROM topics),
          tc AS (SELECT count(*) AS n FROM topics)
     INSERT INTO questions (id, exam_id, exam_stage_id, subject_id, topic_id, source_type, paper_id,
-                           question_number, year, difficulty, question_type, pattern,
-                           correct_options, status, published_at)
+                           paper_is_partial, question_number, year, difficulty, question_type,
+                           pattern, correct_options, status, published_at)
     SELECT gen_random_uuid(), p.exam_id, p.exam_stage_id, t.subject_id, t.topic_id, 'PYQ', p.id,
-           q, p.year,
+           p.is_partial, q, p.year,
            (ARRAY['easy', 'medium', 'hard'])[1 + q % 3], 'direct_fact', 'single_correct_mcq',
            ARRAY[(ARRAY['A', 'B', 'C', 'D'])[1 + q % 4]]::varchar[],
            CASE WHEN q % 50 = 0 THEN 'in_review' ELSE 'published' END,
@@ -100,6 +101,10 @@ SEED_SQL = [
     FROM questions
     WHERE abs(hashtext(id::text)) % 10 < 6
     """,
+    # Phase 2b: ~5% of papers are partial (from compilation books). The composite FK's
+    # ON UPDATE CASCADE carries the flag to their questions; their numbers are then dropped.
+    "UPDATE exam_papers SET is_partial = true WHERE abs(hashtext(paper_code)) % 20 = 1",
+    "UPDATE questions SET question_number = NULL WHERE paper_is_partial",
     "ANALYZE",
 ]
 
@@ -226,6 +231,24 @@ async def run(keep: bool) -> None:
             )
 
             exam = ids.exam_id
+            # A shared pool: SSC CGL with SSC CHSL and SSC MTS (all subjects).
+            pooled = tuple(
+                (
+                    await connection.execute(
+                        text("SELECT id FROM exams WHERE slug IN ('ssc-chsl', 'ssc-mts')")
+                    )
+                ).scalars()
+            )
+            partial = (
+                await connection.execute(
+                    text(
+                        "SELECT id FROM exam_papers WHERE is_partial AND status = 'published' "
+                        "ORDER BY id LIMIT 1"
+                    )
+                )
+            ).scalar_one()
+            shared = (SharedScope(exam_ids=pooled),)
+            scoped = (SharedScope(exam_ids=pooled, subject_ids=(ids.subject_id,)),)
             cases: list[tuple[str, str, Any]] = [
                 (
                     "Paper list, first page",
@@ -312,6 +335,49 @@ async def run(keep: bool) -> None:
                     pyq_questions_query(PyqFilter(exam_id=exam), after=None, limit=20),
                 ),
                 (
+                    "Topic-wise PYQs, shared pool of 3 exams",
+                    "ix_questions_pyq_exam_topic",
+                    pyq_questions_query(
+                        PyqFilter(
+                            exam_id=exam,
+                            shared=shared,
+                            subject_id=ids.subject_id,
+                            topic_id=ids.topic_id,
+                        ),
+                        after=None,
+                        limit=20,
+                    ),
+                ),
+                (
+                    "Subject-wise PYQs, pool shared for this subject only",
+                    "ix_questions_pyq_exam_subject",
+                    pyq_questions_query(
+                        PyqFilter(exam_id=exam, shared=scoped, subject_id=ids.subject_id),
+                        after=None,
+                        limit=20,
+                    ),
+                ),
+                (
+                    "Topic-wise PYQs, shared pool, free-preview scope",
+                    "ix_questions_pyq_exam_topic",
+                    pyq_questions_query(
+                        PyqFilter(
+                            exam_id=exam,
+                            shared=shared,
+                            subject_id=ids.subject_id,
+                            topic_id=ids.topic_id,
+                            free_preview_only=True,
+                        ),
+                        after=None,
+                        limit=20,
+                    ),
+                ),
+                (
+                    "Partial paper, questions in import order",
+                    "uq_questions_paper_id_question_number",
+                    paper_questions_query(partial, partial=True, limit=20),
+                ),
+                (
                     "Translations for a page of 20",
                     "pk_question_translations",
                     select(QuestionTranslation).where(
@@ -332,7 +398,7 @@ async def run(keep: bool) -> None:
             print(f"dropped {PERF_DB}")
 
     lines = [
-        "# Phase 2a: EXPLAIN (ANALYZE, BUFFERS) for PYQ queries",
+        "# Phases 2a-2b: EXPLAIN (ANALYZE, BUFFERS) for PYQ queries",
         "",
         f"Generated by `scripts/explain_pyq_queries.py` on {datetime.now(UTC):%Y-%m-%d %H:%M} UTC.",
         "",

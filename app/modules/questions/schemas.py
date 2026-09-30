@@ -90,6 +90,8 @@ class PaperOut(BaseModel):
     total_questions: int | None
     duration_seconds: int | None
     is_free_preview: bool
+    # Known only through a compilation book: a few of its questions, not the complete paper.
+    is_partial: bool
 
 
 class PaperDetailOut(PaperOut):
@@ -110,11 +112,34 @@ class StudyTranslationOut(BaseModel):
     explanation: str | None
 
 
+class SourceOut(BaseModel):
+    """Where a PYQ was asked, e.g. "BSSC अंकेक्षण (Auditor) परीक्षा, 07.10.2012". With a shared
+    PYQ pool this may be another exam than the one being browsed."""
+
+    exam_slug: str
+    exam_name: str
+    paper_code: str | None
+    paper_title: str | None
+    exam_date: date | None
+    is_partial: bool
+
+
+class MediaOut(BaseModel):
+    """An image in the question; `url` is short-lived (signed)."""
+
+    placement: str
+    url: str
+    alt_text: str | None
+    width: int | None
+    height: int | None
+
+
 class _QuestionHeader(BaseModel):
     id: uuid.UUID
     paper_code: str | None
-    question_number: int | None
+    question_number: int | None  # None for questions of a partial paper
     year: int | None
+    source: SourceOut
     subject: RefOut
     topic: RefOut | None
     subtopic: RefOut | None
@@ -125,11 +150,13 @@ class _QuestionHeader(BaseModel):
 
 class QuestionPracticeOut(_QuestionHeader):
     translations: list[PracticeTranslationOut]
+    media: list[MediaOut]  # never the explanation's images
 
 
 class QuestionStudyOut(_QuestionHeader):
     translations: list[StudyTranslationOut]
     correct_options: list[str]
+    media: list[MediaOut]
 
 
 class PyqPageOut(BaseModel):
@@ -200,6 +227,8 @@ class PaperCreateIn(_In):
     marking: dict[str, Any] = Field(default_factory=dict)
     source_url: Annotated[str, StringConstraints(max_length=1024)] | None = None
     is_free_preview: bool = False
+    # Known only partly (e.g. from a compilation book): its PYQs may lack their number.
+    is_partial: bool = False
 
 
 class PaperUpdateIn(_In):
@@ -214,6 +243,8 @@ class PaperUpdateIn(_In):
     marking: dict[str, Any] | None = None
     source_url: Annotated[str, StringConstraints(max_length=1024)] | None = None
     is_free_preview: bool | None = None
+    # Marking a partial paper complete fails while any of its questions lacks a number.
+    is_partial: bool | None = None
 
 
 class PaperAdminOut(BaseModel):
@@ -227,6 +258,7 @@ class PaperAdminOut(BaseModel):
     title: str
     status: str
     is_free_preview: bool
+    is_partial: bool
     total_questions: int | None
     duration_seconds: int | None
     marking: dict[str, Any]
@@ -390,3 +422,69 @@ class ReportAdminOut(BaseModel):
 class ReportResolveIn(_In):
     status: Literal[ReportStatus.RESOLVED, ReportStatus.DISMISSED]
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+# ── admin: shared PYQ pools, source aliases, media (Phase 2b) ────────────────────────────────
+
+
+class PoolCreateIn(_In):
+    slug: Slug
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
+        None
+    )
+    is_active: bool = True
+
+
+class PoolUpdateIn(_In):
+    name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+        | None
+    ) = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
+        None
+    )
+    is_active: bool | None = None
+
+
+class PoolExamsIn(_In):
+    exam_slugs: list[Slug] = Field(max_length=100)
+
+
+class PoolSubjectsIn(_In):
+    """Empty list = every subject is shared."""
+
+    subject_slugs: list[Slug] = Field(max_length=100)
+
+
+class PoolOut(BaseModel):
+    slug: str
+    name: str
+    description: str | None
+    is_active: bool
+    exams: list[RefOut]
+    subjects: list[RefOut]
+
+
+class AliasCreateIn(_In):
+    alias: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    exam_slug: Slug
+    stage_slug: Slug | None = None
+
+
+class AliasOut(BaseModel):
+    id: uuid.UUID
+    alias: str
+    exam_slug: str
+    stage_slug: str | None
+
+
+class MediaAdminOut(BaseModel):
+    id: uuid.UUID
+    placement: str
+    media_type: str
+    width: int | None
+    height: int | None
+    alt_text: str | None
+    position: int
+    url: str

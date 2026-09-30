@@ -32,6 +32,8 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     "questions.import_requested": EventRoute(
         task="questions.handle_import_requested", queue="ingest"
     ),
+    # PDF extraction (Phase 2b): OCR-heavy, on the ingest queue.
+    "pdf.document_uploaded": EventRoute(task="pdf.handle_document_uploaded", queue="ingest"),
 }
 
 

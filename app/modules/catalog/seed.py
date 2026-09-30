@@ -277,7 +277,22 @@ CATEGORIES: list[tuple[str, str, str, list[tuple[str, str, str, str, list[tuple[
             ),
         ],
     ),
-    ("other", "Other Govt. Exams", "State-level and miscellaneous exams", []),
+    (
+        "other",
+        "Other Govt. Exams",
+        "State-level and miscellaneous exams",
+        [
+            # One catalog exam per recruiting body (owner decision, Phase 2b): each BSSC
+            # recruitment (Stenographer, Auditor, …) is a paper under this exam.
+            (
+                "bssc",
+                "BSSC (Bihar SSC) Exams",
+                "BSSC",
+                "Bihar Staff Selection Commission",
+                [("written", "Written Examination")],
+            ),
+        ],
+    ),
 ]
 
 # subject slug → (name, [(topic slug, topic name, [(subtopic slug, subtopic name)])])

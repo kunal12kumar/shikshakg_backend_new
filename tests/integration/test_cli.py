@@ -34,7 +34,7 @@ async def test_seed_catalog_command(
     async with session_factory() as session:
         assert (
             await session.scalar(select(func.count()).select_from(Exam))
-        ) == 28  # 9 categories, 28 exams
+        ) == 29  # 9 categories, 29 exams
 
 
 async def test_create_admin_creates_a_pending_account_and_queues_activation(

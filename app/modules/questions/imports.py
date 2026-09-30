@@ -215,6 +215,7 @@ class _Paper:
     exam_id: uuid.UUID
     exam_stage_id: uuid.UUID
     year: int
+    is_partial: bool
 
 
 @dataclass(slots=True)
@@ -345,7 +346,8 @@ class _Refs:
                     year=year,
                     exam_date=record.exam_date,
                     shift=record.shift,
-                    title=f"{exam_name} {year} ({code})",
+                    title=record.paper_title or f"{exam_name} {year} ({code})",
+                    is_partial=record.paper_is_partial,
                     created_by=self.actor,
                 )
                 .on_conflict_do_nothing(index_elements=[ExamPaper.paper_code])
@@ -358,10 +360,11 @@ class _Refs:
                         ExamPaper.exam_stage_id,
                         ExamPaper.year,
                         ExamPaper.exam_date,
+                        ExamPaper.is_partial,
                     ).where(ExamPaper.paper_code == code)
                 )
             ).one()
-            paper = _Paper(row.id, row.exam_id, row.exam_stage_id, row.year)
+            paper = _Paper(row.id, row.exam_id, row.exam_stage_id, row.year, row.is_partial)
             if record.exam_date is not None and row.exam_date not in (None, record.exam_date):
                 warnings.append({"code": "paper_date_mismatch", "paper_date": str(row.exam_date)})
             self._put(key, paper)
@@ -369,6 +372,12 @@ class _Refs:
             raise ContentError(
                 "paper_mismatch",
                 "This paper id already belongs to a different exam, stage or year.",
+                {"paper_id": code},
+            )
+        if record.question_number is None and not paper.is_partial:
+            raise ContentError(
+                "question_number_required",
+                "This paper is complete, so its questions need their number.",
                 {"paper_id": code},
             )
         return paper, warnings
@@ -385,6 +394,7 @@ _NEUTRAL_FIELDS = (
     "difficulty",
     "question_type",
     "pattern",
+    "source_reference",
 )
 _QUESTION_COLUMNS = (
     Question.id,
@@ -414,7 +424,7 @@ async def _find_question(
     session: AsyncSession, record: ParsedRecord, paper_id: uuid.UUID | None
 ) -> Any:
     query = select(*_QUESTION_COLUMNS).with_for_update()
-    if paper_id is not None:
+    if paper_id is not None and record.question_number is not None:
         query = query.where(
             Question.paper_id == paper_id, Question.question_number == record.question_number
         )
@@ -482,10 +492,11 @@ async def _apply_record(
         else None
     )
     paper_id: uuid.UUID | None = None
+    paper_partial: bool | None = None
     if is_pyq:
         assert stage_id is not None  # noqa: S101 — required above
         paper, paper_warnings = await refs.paper(record, exam_id, stage_id)
-        paper_id = paper.id
+        paper_id, paper_partial = paper.id, paper.is_partial
         warnings.extend(paper_warnings)
 
     neutral: dict[str, Any] = {
@@ -497,6 +508,7 @@ async def _apply_record(
         "difficulty": record.difficulty.value,
         "question_type": record.question_type.value,
         "pattern": record.pattern.value,
+        "source_reference": record.source_reference,
     }
     publish_now = ctx.options.publish and topic_id is not None
     if ctx.options.publish and topic_id is None:
@@ -520,6 +532,7 @@ async def _apply_record(
                 external_id=external_id,
                 source_type=record.source_type.value,
                 paper_id=paper_id,
+                paper_is_partial=paper_partial,
                 question_number=record.question_number if is_pyq else None,
                 year=record.year if is_pyq else None,
                 correct_options=record.correct_options,

@@ -142,3 +142,51 @@ async def test_the_sweeper_finds_abandoned_imports_only(
         )
     stale = await stale_job_ids(session_factory)
     assert set(stale) == {lost_message, dead_worker, fresh}
+
+
+@pytest.mark.usefixtures("worker_runtime", "seeded")
+async def test_pdf_upload_event_is_processed_by_the_ingest_task(
+    monkeypatch: pytest.MonkeyPatch,
+    client: AsyncClient,
+    staff: dict[str, Any],
+    session_factory: Sessions,
+    app_settings: Settings,
+) -> None:
+    from app.modules.pdf_extraction.models import PdfDocument
+    from app.modules.pdf_extraction.pipeline import PipelineDeps
+    from app.platform.storage import LocalObjectStorage
+    from app.workers.tasks import pdf as pdf_tasks
+    from tests.pdf_helpers import EmptyOcr, make_pdf, question_lines
+
+    # Real task wiring, fake OCR (Tesseract isn't installed on every developer machine).
+    monkeypatch.setattr(
+        pdf_tasks,
+        "build_deps",
+        lambda resources: PipelineDeps(
+            session_factory=resources.session_factory,
+            storage=LocalObjectStorage(app_settings.STORAGE_LOCAL_ROOT),
+            ocr=EmptyOcr(),
+        ),
+    )
+    lines, _ = question_lines(
+        1, 40, 80, "Who built Sanchi?", ["a", "b", "c", "d"], "(BSSC Auditor Exam, 07.10.2012)"
+    )
+    created = await client.post(
+        "/api/v1/admin/pdf-documents",
+        content=make_pdf([lines]),
+        params={"subject": "history"},
+        headers={
+            "Authorization": f"Bearer {staff['access_token']}",
+            "Content-Type": "application/pdf",
+        },
+    )
+    assert created.status_code == 202, created.text
+    async with session_factory() as session:
+        event_id = await session.scalar(
+            select(OutboxEvent.id).where(OutboxEvent.event_type == "pdf.document_uploaded")
+        )
+    assert await _run(pdf_tasks.handle_document_uploaded, str(event_id)) == "completed"
+    assert await _run(pdf_tasks.handle_document_uploaded, str(event_id)) == "skipped"  # redelivery
+    async with session_factory() as session:
+        doc = await session.get_one(PdfDocument, uuid.UUID(created.json()["id"]))
+    assert doc.status == "extracted"

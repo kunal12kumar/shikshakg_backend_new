@@ -4,7 +4,7 @@ Backend for Shikshag V1, a student-first platform for competitive and government
 preparation. It is a modular monolith: FastAPI + PostgreSQL 17 (pgvector) + Redis + Celery.
 
 - **Architecture and roadmap:** [docs/SHIKSHAG_V1_BACKEND_PLAN.md](docs/SHIKSHAG_V1_BACKEND_PLAN.md)
-- **Phase summaries** (what was done, problems faced, how they were solved): [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md), [Phase 1](docs/phase-reports/PHASE_1_SUMMARY.md), [Phase 2a](docs/phase-reports/PHASE_2A_SUMMARY.md)
+- **Phase summaries** (what was done, problems faced, how they were solved): [Phase 0](docs/phase-reports/PHASE_0_SUMMARY.md), [Phase 1](docs/phase-reports/PHASE_1_SUMMARY.md), [Phase 2a](docs/phase-reports/PHASE_2A_SUMMARY.md), [Phase 2b](docs/phase-reports/PHASE_2B_SUMMARY.md)
 - **Phase reports** (technical detail): `docs/phase-reports/PHASE_<n>_REPORT.md`
 
 ## Quick start (Windows, macOS or Linux)
@@ -49,7 +49,7 @@ python -m uv run alembic upgrade head          # apply migrations to DATABASE_UR
 python -m uv run alembic revision --autogenerate -m "short description"   # then review by hand
 python -m uv run alembic check                 # fails if models and migrations drift
 python -m uv run python scripts/bedrock_spike.py   # re-check Bedrock access (makes real, cheap calls)
-python -m uv run python -m scripts.explain_pyq_queries   # 210k-question EXPLAIN report (throwaway DB)
+python -m uv run python -m scripts.explain_pyq_queries   # 217k-question EXPLAIN report (throwaway DB)
 ```
 
 ### Importing questions (JSON, spec §16 format)
@@ -67,6 +67,25 @@ Exams must exist in the catalog; add `create_missing_taxonomy=true` to create un
 and topics from the file's names. Imported questions wait in review unless `publish=true`, and
 a paper appears to students only after `POST /api/v1/admin/papers/{code}/publish`.
 
+### Extracting questions from a PDF
+
+Upload the PDF as the raw body. The ingest worker lays it out, reads it with Tesseract (Hindi
+model, in the image) and prepares every question for review. Nothing is imported or published
+until staff approve it.
+
+```bash
+curl -X POST "http://localhost:8020/api/v1/admin/pdf-documents?subject=history&filename=book.pdf"   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/pdf" --data-binary @book.pdf
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8020/api/v1/admin/pdf-documents/$DOC_ID
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8020/api/v1/admin/pdf-documents/$DOC_ID/questions?status=pending"
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8020/api/v1/admin/pdf-documents/$DOC_ID/approve-all
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8020/api/v1/admin/pdf-documents/$DOC_ID/import
+```
+
+`mode=compilation` (the default) reads a topic-wise book where each question cites its own
+source exam; `mode=paper` reads one real paper and takes the exam, stage, code and date from the
+query. Unmapped sources are fixed by adding `POST /admin/exam-source-aliases` and then
+`POST …/resolve-sources`, which needs no re-reading.
+
 On Windows, run the API itself through Docker (`docker compose up -d api`): psycopg's async mode
 cannot use Windows' default event loop. The test suite already handles this.
 
@@ -76,10 +95,12 @@ cannot use Windows' default event loop. The test suite already handles this.
 app/
   core/        config, logging, errors, ids (UUIDv7), pagination, rate limiting, redis
   db/          declarative base + naming conventions, engine/session, transient-error retry
-  platform/    infrastructure adapters: outbox, llm (Bedrock); later storage, payments, email
+  platform/    infrastructure adapters: outbox, llm (Bedrock), storage (files + signed URLs),
+               email; later payments
   modules/     domain modules: identity (accounts, sessions, profile), catalog (exams, syllabus,
-               blueprints), questions (PYQ papers, bank, import, review, reports); later
-               commerce, courses, assessments, …
+               blueprints), questions (PYQ papers, bank, import, review, reports, sharing pools),
+               pdf_extraction (PDF → layout → OCR → review → import); later commerce, courses,
+               assessments, …
   api/         middleware, health, metrics, /api/v1 router
   workers/     Celery app, per-process async runner, tasks and handlers
 migrations/    Alembic (one file per change, always reviewed)

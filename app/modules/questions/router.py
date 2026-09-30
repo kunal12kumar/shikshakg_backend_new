@@ -5,27 +5,37 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
-from app.core.errors import AppError, BadRequestError
 from app.core.pagination import PageParams, page_params
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
+from app.core.uploads import read_limited_body, require_content_type
 from app.modules.identity.dependencies import CurrentUserDep, StaffDep
 from app.modules.questions.admin import QuestionAdminService
+from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportOptions
 from app.modules.questions.models import (
     ImportItemStatus,
     Language,
+    MediaPlacement,
     QuestionStatus,
     ReportStatus,
     SourceType,
 )
 from app.modules.questions.schemas import (
+    AliasCreateIn,
+    AliasOut,
     BulkStatusIn,
     BulkStatusOut,
     ImportJobOut,
+    MediaAdminOut,
     PaperAdminOut,
     PaperCreateIn,
     PaperDetailOut,
     PaperUpdateIn,
+    PoolCreateIn,
+    PoolExamsIn,
+    PoolOut,
+    PoolSubjectsIn,
+    PoolUpdateIn,
     PyqPageOut,
     PyqView,
     QuestionAdminOut,
@@ -154,26 +164,6 @@ async def report_question(
 admin_router = APIRouter(prefix="/admin", tags=["admin: questions"])
 
 
-class PayloadTooLargeError(AppError):
-    status_code = 413
-    code = "file_too_large"
-    default_message = "The file is too large."
-
-
-async def _read_limited_body(request: Request, max_bytes: int) -> bytes:
-    declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > max_bytes:
-        raise PayloadTooLargeError(f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
-    chunks: list[bytes] = []
-    size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > max_bytes:
-            raise PayloadTooLargeError(f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
-        chunks.append(chunk)
-    return b"".join(chunks)
-
-
 @admin_router.post(
     "/question-imports",
     status_code=status.HTTP_202_ACCEPTED,
@@ -195,11 +185,9 @@ async def create_import(
     """Upload a question file (spec §16 JSON: an array, or `{"questions": [...]}`) as the raw
     request body. Returns 202 with the job; poll it for progress and read the per-record
     report from `/items`. Uploading a file that's still importing returns that job."""
-    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if content_type != "application/json":
-        raise BadRequestError("Send the file as application/json.", code="unsupported_media_type")
+    require_content_type(request, "application/json")
     max_bytes: int = request.app.state.settings.QUESTION_IMPORT_MAX_BYTES
-    body = await _read_limited_body(request, max_bytes)
+    body = await read_limited_body(request, max_bytes)
     return await admin.create_import(
         staff.id,
         filename,
@@ -350,3 +338,108 @@ async def resolve_report(
     report_id: uuid.UUID, data: ReportResolveIn, staff: StaffDep, admin: QuestionAdminDep
 ) -> ReportAdminOut:
     return await admin.resolve_report(staff.id, report_id, data)
+
+
+# ── shared PYQ pools, source aliases, question images (Phase 2b) ─────────────────────────────
+
+
+def get_curation(request: Request) -> CurationService:
+    service: CurationService = request.app.state.curation
+    return service
+
+
+CurationDep = Annotated[CurationService, Depends(get_curation)]
+
+
+@admin_router.get("/pyq-pools")
+async def list_pools(staff: StaffDep, curation: CurationDep) -> list[PoolOut]:
+    return await curation.list_pools()
+
+
+@admin_router.post("/pyq-pools", status_code=status.HTTP_201_CREATED)
+async def create_pool(data: PoolCreateIn, staff: StaffDep, curation: CurationDep) -> PoolOut:
+    return await curation.create_pool(staff.id, data)
+
+
+@admin_router.patch("/pyq-pools/{slug}")
+async def update_pool(
+    slug: str, data: PoolUpdateIn, staff: StaffDep, curation: CurationDep
+) -> PoolOut:
+    return await curation.update_pool(staff.id, slug, data)
+
+
+@admin_router.put("/pyq-pools/{slug}/exams")
+async def set_pool_exams(
+    slug: str, data: PoolExamsIn, staff: StaffDep, curation: CurationDep
+) -> PoolOut:
+    """Students of any member exam also see PYQs asked in the other members."""
+    return await curation.set_pool_exams(staff.id, slug, data)
+
+
+@admin_router.put("/pyq-pools/{slug}/subjects")
+async def set_pool_subjects(
+    slug: str, data: PoolSubjectsIn, staff: StaffDep, curation: CurationDep
+) -> PoolOut:
+    """Limit what is shared to these subjects (an empty list shares every subject)."""
+    return await curation.set_pool_subjects(staff.id, slug, data)
+
+
+@admin_router.get("/exam-source-aliases")
+async def list_aliases(staff: StaffDep, curation: CurationDep) -> list[AliasOut]:
+    return await curation.list_aliases()
+
+
+@admin_router.post("/exam-source-aliases", status_code=status.HTTP_201_CREATED)
+async def create_alias(data: AliasCreateIn, staff: StaffDep, curation: CurationDep) -> AliasOut:
+    """Map the start of a printed source ("BSSC", "बिहार पुलिस") to a catalog exam."""
+    return await curation.create_alias(staff.id, data)
+
+
+@admin_router.delete("/exam-source-aliases/{alias_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_alias(alias_id: uuid.UUID, staff: StaffDep, curation: CurationDep) -> None:
+    await curation.delete_alias(staff.id, alias_id)
+
+
+@admin_router.get("/questions/{question_id}/media")
+async def list_media(
+    question_id: uuid.UUID, staff: StaffDep, curation: CurationDep
+) -> list[MediaAdminOut]:
+    return await curation.list_media(question_id)
+
+
+@admin_router.post(
+    "/questions/{question_id}/media",
+    status_code=status.HTTP_201_CREATED,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"image/png": {}, "image/jpeg": {}, "image/webp": {}},
+        }
+    },
+)
+async def add_media(
+    request: Request,
+    question_id: uuid.UUID,
+    staff: StaffDep,
+    curation: CurationDep,
+    placement: MediaPlacement = MediaPlacement.STEM,
+    alt_text: Annotated[str | None, Query(max_length=500)] = None,
+    position: Annotated[int, Query(ge=0, le=50)] = 0,
+) -> MediaAdminOut:
+    """Attach an image (the raw request body) to a question: a diagram in the stem, an image
+    option, or a figure in the explanation (never shown before an answer is submitted)."""
+    require_content_type(request, "image/png", "image/jpeg", "image/webp", "image/gif")
+    max_bytes: int = request.app.state.settings.QUESTION_MEDIA_MAX_BYTES
+    data = await read_limited_body(request, max_bytes)
+    return await curation.add_media(
+        staff.id, question_id, data, placement=placement, alt_text=alt_text, position=position
+    )
+
+
+@admin_router.delete(
+    "/questions/{question_id}/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_media(
+    question_id: uuid.UUID, media_id: uuid.UUID, staff: StaffDep, curation: CurationDep
+) -> None:
+    await curation.delete_media(staff.id, question_id, media_id)

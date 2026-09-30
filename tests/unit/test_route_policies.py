@@ -29,6 +29,8 @@ PUBLIC_ROUTES = {
     # PYQ paper lists are public (titles and metadata only); the questions need a sign-in.
     ("GET", "/api/v1/exams/{exam_slug}/pyq/papers"),
     ("GET", "/api/v1/exams/{exam_slug}/pyq/papers/{paper_code}"),
+    # Signed, expiring file links (question images); the token is the authorisation.
+    ("GET", "/api/v1/files/{token}"),
 }
 
 

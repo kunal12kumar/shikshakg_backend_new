@@ -98,6 +98,18 @@ class Settings(BaseSettings):
     # re-queues itself instead of being killed mid-batch.
     QUESTION_IMPORT_TIME_BUDGET_SECONDS: float = Field(default=240.0, gt=0)
     QUESTION_REPORT_REVIEW_THRESHOLD: int = Field(default=5, ge=1)
+    QUESTION_MEDIA_MAX_BYTES: int = Field(default=2 * 1024 * 1024, ge=1024)
+
+    # ── Files and PDF extraction (Phase 2b) ──────────────────────────────────
+    # Local object storage (a volume shared by api and worker); S3 once staging exists.
+    STORAGE_LOCAL_ROOT: str = "var/files"
+    FILE_URL_TTL_SECONDS: int = Field(default=900, ge=30)
+    PDF_MAX_BYTES: int = Field(default=50 * 1024 * 1024, ge=1024)
+    PDF_MAX_PAGES: int = Field(default=400, ge=1)
+    PDF_OCR_LANGUAGES: str = "hin"
+    # Guarded AI help while extracting (text fusion, topic/answer suggestions via Bedrock).
+    PDF_ASSIST_ENABLED: bool = True
+    PDF_TIME_BUDGET_SECONDS: float = Field(default=240.0, gt=0)
 
     # ── PostgreSQL ───────────────────────────────────────────────────────────
     DATABASE_URL: SecretStr

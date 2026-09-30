@@ -74,6 +74,10 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
       - run: uv sync --frozen
+      - name: Tesseract OCR with the Hindi model (PDF extraction tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin tesseract-ocr-eng
       - name: Migrations apply to an empty database
         run: uv run alembic upgrade head
       - name: No drift between ORM models and migrations

@@ -17,8 +17,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # ── runtime: minimal image, non-root, no build tools, no secrets ─────────────
 FROM ${PYTHON_IMAGE} AS runtime
+# Tesseract with the Hindi and English models reads question PDFs (ingest worker). Nova can't
+# read Devanagari from images (Phase 2b spike), so OCR runs locally.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+    && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
+    && mkdir -p /data/files && chown app:app /data/files
 ENV PATH="/opt/venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

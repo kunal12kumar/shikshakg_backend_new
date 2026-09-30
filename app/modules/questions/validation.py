@@ -191,6 +191,10 @@ class ImportMetadata(_Record):
     )
     shift: OptionalText = Field(default=None, max_length=40)
     question_number: int | None = Field(default=None, gt=0)
+    # A paper known only partly (from a compilation book): its PYQs may lack their number.
+    paper_is_partial: bool = False
+    paper_title: OptionalText = Field(default=None, max_length=200)
+    source_reference: OptionalText = Field(default=None, max_length=300)
     subject_id: str = Field(min_length=1, max_length=64)
     subject_name: OptionalText = Field(default=None, max_length=120)
     topic_id: OptionalText = Field(default=None, max_length=64)
@@ -237,6 +241,9 @@ class ParsedRecord:
     options: dict[str, str]
     correct_options: list[str]
     explanation: str | None
+    paper_is_partial: bool = False
+    paper_title: str | None = None
+    source_reference: str | None = None
     warnings: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -292,23 +299,28 @@ def parse_import_record(raw: Any) -> ParsedRecord:
             for name, value in (
                 ("metadata.paper_id", paper_code),
                 ("metadata.year", year),
-                ("metadata.question_number", meta.question_number),
+                (
+                    "metadata.question_number",
+                    meta.question_number or (0 if meta.paper_is_partial else None),
+                ),
             )
             if value is None
         ]
         if missing:
             raise ContentError(
                 "pyq_fields_missing",
-                "A PYQ needs its paper, year and question number.",
+                "A PYQ needs its paper, year and question number (the number may be left out "
+                "only when the paper is partial).",
                 details={"missing": missing},
             )
     elif paper_code is not None:
         raise ContentError("paper_only_for_pyq", "Only PYQ records can belong to a paper.")
     external_id = clean_text(record.question_id) if record.question_id else None
-    if meta.source_type != SourceType.PYQ and external_id is None:
+    if external_id is None and (meta.source_type != SourceType.PYQ or meta.question_number is None):
         raise ContentError(
             "question_id_required",
-            "Non-PYQ records need a question_id so that re-importing the file is safe.",
+            "Records without a paper and question number need a question_id, so that "
+            "re-importing the file is safe.",
         )
 
     if meta.subtopic_id and not meta.topic_id:
@@ -346,5 +358,8 @@ def parse_import_record(raw: Any) -> ParsedRecord:
         options=options,
         correct_options=correct,
         explanation=explanation,
+        paper_is_partial=meta.paper_is_partial if paper_code else False,
+        paper_title=meta.paper_title,
+        source_reference=meta.source_reference,
         warnings=warnings,
     )
