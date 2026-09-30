@@ -23,6 +23,7 @@ dependencies = [
     "httpx>=0.27",
     "pypdfium2>=4.30",
     "pillow>=11.0",
+    "pgvector>=0.5.0",
 ]
 
 [dependency-groups]

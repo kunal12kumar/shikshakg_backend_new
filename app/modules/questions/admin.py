@@ -16,6 +16,7 @@ from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor, keyset_after
 from app.core.request_context import get_request_id
 from app.db.errors import CHECK_VIOLATION, UNIQUE_VIOLATION, violation
+from app.modules.ai.events import request_reindex
 from app.modules.catalog.models import Exam, ExamStage, Subject, Subtopic, Topic
 from app.modules.catalog.service import resolve_exam_stage
 from app.modules.questions.imports import (
@@ -818,6 +819,7 @@ class QuestionAdminService:
                     "languages_removed": sorted(t.value for t in data.remove_languages),
                 },
             )
+            await request_reindex(session, [question_id])
             await session.refresh(question)
             return await self._question_out(session, question)
 
@@ -886,6 +888,7 @@ class QuestionAdminService:
                 before={"status": current},
                 after={"status": data.status.value, "note": data.note},
             )
+            await request_reindex(session, [question_id])
             question = await session.get_one(Question, question_id, populate_existing=True)
             return await self._question_out(session, question)
 
@@ -923,6 +926,7 @@ class QuestionAdminService:
                         for question_id in changed
                     ],
                 )
+            await request_reindex(session, changed)
             changed_set = set(changed)
             return BulkStatusOut(
                 changed=[i for i in ids if i in changed_set],

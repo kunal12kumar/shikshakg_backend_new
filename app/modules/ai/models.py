@@ -12,10 +12,12 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Index,
+    LargeBinary,
     Numeric,
     SmallInteger,
     String,
@@ -288,4 +290,58 @@ class QuestionValidation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         CheckConstraint(_in("verdict", CheckVerdict), name="verdict_valid"),
         Index("ix_question_validations_item_id", "item_id"),
         Index("ix_question_validations_question_id", "question_id"),
+    )
+
+
+EMBEDDING_DIMENSIONS = 1024  # Titan V2; the column type is fixed, a change is a migration
+
+
+class QuestionEmbedding(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One vector per (question, language, embedding model/text version). The filter columns
+    are denormalised copies of the question's classification, kept in sync by the indexer, so
+    an exam-scoped search is a single indexed query with no join (plan §12.4)."""
+
+    __tablename__ = "question_embeddings"
+
+    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id", ondelete="CASCADE"))
+    language: Mapped[str] = mapped_column(String(2))
+    model: Mapped[str] = mapped_column(String(120))
+    # Version of the embedding-text format (not of the AWS model): changing how the text is
+    # built re-embeds everything under a new version and leaves old rows for comparison.
+    model_version: Mapped[str] = mapped_column(String(20))
+    dimensions: Mapped[int] = mapped_column(SmallInteger)
+    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    text_hash: Mapped[bytes] = mapped_column(LargeBinary(32))
+
+    exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exams.id", ondelete="RESTRICT"))
+    exam_stage_id: Mapped[uuid.UUID | None]
+    subject_id: Mapped[uuid.UUID]
+    topic_id: Mapped[uuid.UUID | None]
+    subtopic_id: Mapped[uuid.UUID | None]
+    source_type: Mapped[str] = mapped_column(String(20))
+    difficulty: Mapped[str] = mapped_column(String(10))
+    # `is_active`: searchable by staff tools and duplicate checks (published or in review).
+    # `is_published`: visible to students. Retired/rejected/draft questions are neither.
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
+    is_published: Mapped[bool] = mapped_column(server_default=text("false"))
+
+    __table_args__ = (
+        UniqueConstraint("question_id", "language", "model", "model_version"),
+        CheckConstraint(f"dimensions = {EMBEDDING_DIMENSIONS}", name="dimensions_match_column"),
+        CheckConstraint("octet_length(text_hash) = 32", name="text_hash_length"),
+        Index(
+            "ix_question_embeddings_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        # Exact-search path for small filtered candidate sets (a topic inside one exam).
+        Index(
+            "ix_question_embeddings_exam_language_topic",
+            "exam_id",
+            "language",
+            "topic_id",
+            postgresql_where=text("is_active"),
+        ),
     )

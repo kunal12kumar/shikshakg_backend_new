@@ -189,6 +189,8 @@ class Settings(BaseSettings):
     # on-demand in-region (no apac. profile needed), normalized, 256/512/1024 dimensions.
     EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
     EMBEDDING_DIMENSIONS: int = 1024
+    EMBEDDING_CACHE_TTL_SECONDS: int = Field(default=86_400, ge=0)
+    EMBEDDING_SWEEP_BATCH: int = Field(default=200, ge=1, le=2000)
 
     @field_validator("CORS_ORIGINS", "GOOGLE_CLIENT_ID", mode="before")
     @classmethod
