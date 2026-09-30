@@ -313,3 +313,27 @@ async def commerce_client(commerce_app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=commerce_app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as http:
         yield http
+
+
+# ── test engine: the same app with a pool large enough for 20-way races ─────────────────────
+
+
+@pytest.fixture
+async def pooled_app(
+    app_settings: Settings,
+    migrated_database: str,
+    redis_client: Redis,
+    google_key: rsa.RSAPrivateKey,
+) -> AsyncIterator[FastAPI]:
+    settings = app_settings.model_copy(update={"API_DB_POOL_SIZE": 30, "API_DB_MAX_OVERFLOW": 30})
+    public_key = google_key.public_key()
+    application = create_app(settings, google_key_resolver=lambda _token: public_key)
+    async with LifespanManager(application):
+        yield application
+
+
+@pytest.fixture
+async def pooled_client(pooled_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=pooled_app, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        yield http

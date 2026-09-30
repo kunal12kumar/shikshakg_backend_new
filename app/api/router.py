@@ -3,6 +3,9 @@
 from fastapi import APIRouter
 
 from app.api.files import router as files_router
+from app.modules.assessments.router import admin_router as assessments_admin_router
+from app.modules.assessments.router import public_router as assessments_public_router
+from app.modules.assessments.router import student_router as assessments_student_router
 from app.modules.catalog.router import admin_router as catalog_admin_router
 from app.modules.catalog.router import public_router as catalog_public_router
 from app.modules.commerce.router import admin_router as commerce_admin_router
@@ -28,4 +31,7 @@ api_v1.include_router(commerce_public_router)
 api_v1.include_router(commerce_student_router)
 api_v1.include_router(commerce_payments_router)
 api_v1.include_router(commerce_admin_router)
+api_v1.include_router(assessments_public_router)
+api_v1.include_router(assessments_student_router)
+api_v1.include_router(assessments_admin_router)
 api_v1.include_router(files_router)

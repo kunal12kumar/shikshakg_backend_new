@@ -36,6 +36,11 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     "pdf.document_uploaded": EventRoute(task="pdf.handle_document_uploaded", queue="ingest"),
     # Commerce (Phase 3): order receipts ride the critical queue with everything else money.
     "commerce.order_paid": EventRoute(task="commerce.send_receipt_email", queue="critical"),
+    # Test engine (Phase 4): a submitted attempt. Analytics (Phase 7) consumes it; until then the
+    # consumer only records receipt.
+    "assessments.attempt_submitted": EventRoute(
+        task="assessments.handle_attempt_submitted", queue="default"
+    ),
 }
 
 

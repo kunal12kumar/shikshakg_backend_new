@@ -48,6 +48,8 @@ def create_app(
         app.state.pdf_extraction = container.pdf_extraction
         app.state.commerce = container.commerce
         app.state.commerce_admin = container.commerce_admin
+        app.state.assessments = container.assessments
+        app.state.assessments_admin = container.assessments_admin
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

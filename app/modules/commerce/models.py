@@ -3,9 +3,8 @@
 `Product(exam, type, validity) → ProductComponents → (on payment) Entitlements(exam, type[,
 scope], expiry)`. A COMBO is only a bundle of components — no content is ever duplicated.
 
-`course_id` / `test_series_id` columns are plain UUIDs with no foreign key yet: `courses` and
-`test_series` are built in Phases 4 and 5. A later migration adds the FK once those tables
-exist; until then the application resolves and validates those ids itself.
+`test_series_id` is a real foreign key since Phase 4. `course_id` is still a plain UUID with no
+foreign key: `courses` arrive in Phase 5, whose migration adds it.
 """
 
 import uuid
@@ -167,7 +166,9 @@ class ProductComponent(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
     entitlement_type: Mapped[str] = mapped_column(String(20))
     course_id: Mapped[uuid.UUID | None]  # Phase 5; no FK yet, see module docstring
-    test_series_id: Mapped[uuid.UUID | None]  # Phase 4; no FK yet, see module docstring
+    test_series_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("test_series.id", ondelete="RESTRICT")
+    )
 
     __table_args__ = (
         UniqueConstraint("product_id", "entitlement_type"),
@@ -396,7 +397,9 @@ class Entitlement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exams.id", ondelete="RESTRICT"))
     entitlement_type: Mapped[str] = mapped_column(String(20))
     course_id: Mapped[uuid.UUID | None]  # Phase 5; no FK yet, see module docstring
-    test_series_id: Mapped[uuid.UUID | None]  # Phase 4; no FK yet, see module docstring
+    test_series_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("test_series.id", ondelete="RESTRICT")
+    )
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="RESTRICT"))
     source_order_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT")

@@ -11,6 +11,8 @@ from app.core.rate_limit import RateLimiter
 from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
+from app.modules.assessments.admin import AssessmentAdminService
+from app.modules.assessments.service import AssessmentService
 from app.modules.catalog.cache import CatalogCache
 from app.modules.catalog.service import CatalogService
 from app.modules.commerce.admin import CommerceAdminService
@@ -44,6 +46,8 @@ class Container:
     pdf_extraction: PdfExtractionService
     commerce: CommerceService
     commerce_admin: CommerceAdminService
+    assessments: AssessmentService
+    assessments_admin: AssessmentAdminService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -128,4 +132,13 @@ def build_container(
             refund_request_window_days=settings.REFUND_REQUEST_WINDOW_DAYS,
         ),
         commerce_admin=CommerceAdminService(session_factory, gateway),
+        assessments=AssessmentService(
+            session_factory,
+            save_grace_seconds=settings.ATTEMPT_SAVE_GRACE_SECONDS,
+            practice_seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
+            practice_correct_marks=settings.PRACTICE_CORRECT_MARKS,
+            practice_negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
+            media_url=media_url,
+        ),
+        assessments_admin=AssessmentAdminService(session_factory),
     )

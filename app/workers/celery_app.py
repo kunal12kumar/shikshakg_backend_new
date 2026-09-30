@@ -30,6 +30,7 @@ celery_app = Celery(
         "app.workers.tasks.questions",
         "app.workers.tasks.pdf",
         "app.workers.tasks.commerce",
+        "app.workers.tasks.assessments",
     ],
 )
 
@@ -55,6 +56,7 @@ celery_app.conf.update(
         "pdf.sweep_documents": {"queue": "default"},
         "pdf.*": {"queue": "ingest"},
         "commerce.*": {"queue": "critical"},
+        "assessments.*": {"queue": "default"},
     },
     task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
     task_time_limit=settings.CELERY_TASK_TIME_LIMIT_SECONDS,
@@ -83,6 +85,11 @@ celery_app.conf.update(
             "task": "pdf.sweep_documents",
             "schedule": 300.0,
             "options": {"expires": 240},
+        },
+        "assessments-auto-submit": {
+            "task": "assessments.auto_submit_expired",
+            "schedule": settings.ATTEMPT_SWEEP_INTERVAL_SECONDS,
+            "options": {"expires": 50},
         },
         "commerce-reconcile-orders": {
             "task": "commerce.reconcile_orders",

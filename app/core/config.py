@@ -6,6 +6,7 @@ secret, SQL echo (which would log student rows), or a wildcard CORS origin.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Literal
@@ -101,6 +102,15 @@ class Settings(BaseSettings):
     ORDER_RECONCILE_INTERVAL_SECONDS: float = Field(default=600.0, gt=0)
     ORDER_RECONCILE_MIN_AGE_MINUTES: int = Field(default=15, ge=1)
     REFUND_REQUEST_WINDOW_DAYS: int = Field(default=14, ge=1)
+
+    # ── Test engine (Phase 4) ────────────────────────────────────────────────
+    # A save may arrive this long after the deadline (network latency); later ones are refused.
+    ATTEMPT_SAVE_GRACE_SECONDS: int = Field(default=15, ge=0, le=120)
+    ATTEMPT_SWEEP_INTERVAL_SECONDS: float = Field(default=60.0, gt=0)
+    ATTEMPT_SWEEP_BATCH: int = Field(default=200, ge=1, le=2000)
+    PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
+    PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)
+    PRACTICE_NEGATIVE_MARKS: Decimal = Field(default=Decimal("0.25"), ge=0)
 
     # ── Question bank ────────────────────────────────────────────────────────
     QUESTION_IMPORT_MAX_BYTES: int = Field(default=25 * 1024 * 1024, ge=1024)
