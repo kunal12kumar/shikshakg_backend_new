@@ -18,16 +18,19 @@ from app.core.config import ProcessRole, get_settings
 from app.core.logging import configure_logging
 from app.modules.catalog.seed import seed_catalog
 from app.modules.identity.models import Role
+from app.modules.questions.seed import seed_pyq_sharing
 
 
 async def _seed() -> int:
     container = build_container(get_settings(), role=ProcessRole.WORKER)
     try:
         report = await seed_catalog(container.session_factory)
+        sharing = await seed_pyq_sharing(container.session_factory)
         await container.catalog.invalidate_cache()
     finally:
         await container.close()
     print(f"Catalog seeded (rows inserted): {report}")
+    print(f"PYQ sharing seeded (rows inserted): {sharing}")
     return 0
 
 

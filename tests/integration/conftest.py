@@ -26,6 +26,7 @@ from app.main import create_app
 from app.model_registry import Base
 from app.modules.catalog.seed import seed_catalog
 from app.modules.identity.models import Role
+from app.modules.questions.seed import seed_pyq_sharing
 from tests.helpers import (
     GOOGLE_CLIENT_IDS,
     Mailbox,
@@ -112,8 +113,14 @@ def google_key() -> rsa.RSAPrivateKey:
 
 
 @pytest.fixture
-def app_settings(settings: Settings) -> Settings:
-    return settings.model_copy(update={"GOOGLE_CLIENT_ID": GOOGLE_CLIENT_IDS})
+def app_settings(settings: Settings, tmp_path: Path) -> Settings:
+    return settings.model_copy(
+        update={
+            "GOOGLE_CLIENT_ID": GOOGLE_CLIENT_IDS,
+            "STORAGE_LOCAL_ROOT": str(tmp_path / "files"),  # never the repository's var/
+            "PDF_ASSIST_ENABLED": False,
+        }
+    )
 
 
 @pytest.fixture
@@ -137,6 +144,7 @@ def mailbox(session_factory: async_sessionmaker[AsyncSession], app_settings: Set
 @pytest.fixture
 async def seeded(session_factory: async_sessionmaker[AsyncSession]) -> None:
     await seed_catalog(session_factory)
+    await seed_pyq_sharing(session_factory)
 
 
 @pytest.fixture

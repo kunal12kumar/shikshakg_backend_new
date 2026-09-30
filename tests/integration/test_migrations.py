@@ -86,3 +86,31 @@ async def test_updated_at_trigger_maintains_the_column(engine: AsyncEngine) -> N
     finally:
         async with engine.begin() as connection:
             await connection.execute(text("DROP TABLE trigger_probe"))
+
+
+async def test_every_updated_at_column_has_its_trigger(engine: AsyncEngine) -> None:
+    """A table with updated_at but no trigger would silently keep stale timestamps."""
+    async with engine.connect() as connection:
+        tables = set(
+            (
+                await connection.execute(
+                    text(
+                        "SELECT table_name FROM information_schema.columns "
+                        "WHERE table_schema = 'public' AND column_name = 'updated_at'"
+                    )
+                )
+            ).scalars()
+        )
+        triggered = set(
+            (
+                await connection.execute(
+                    text(
+                        "SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
+                        "WHERE NOT t.tgisinternal AND t.tgname = 'trg_' || c.relname || "
+                        "'_set_updated_at'"
+                    )
+                )
+            ).scalars()
+        )
+    assert "questions" in tables
+    assert tables == triggered

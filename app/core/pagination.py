@@ -16,6 +16,7 @@ from uuid import UUID
 from fastapi import Query
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, bindparam, tuple_
+from sqlalchemy.orm import QueryableAttribute
 
 from app.core.errors import InvalidCursorError
 
@@ -114,7 +115,7 @@ class Page[T](BaseModel):
 
 
 def keyset_after(
-    columns: Sequence[ColumnElement[Any]],
+    columns: Sequence[ColumnElement[Any] | QueryableAttribute[Any]],
     values: Sequence[CursorValue],
     *,
     descending: bool = True,
@@ -122,6 +123,7 @@ def keyset_after(
     """Row-value comparison `(c1, c2, …) < (v1, v2, …)` that PostgreSQL can answer from an index."""
     if len(columns) != len(values):
         raise ValueError("columns and values must have the same length")
+    columns = [c.expression if isinstance(c, QueryableAttribute) else c for c in columns]
     bound = [
         bindparam(None, value, type_=col.type) for col, value in zip(columns, values, strict=True)
     ]

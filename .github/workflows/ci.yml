@@ -74,6 +74,10 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
       - run: uv sync --frozen
+      - name: Tesseract OCR with the Hindi model (PDF extraction tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin tesseract-ocr-eng
       - name: Migrations apply to an empty database
         run: uv run alembic upgrade head
       - name: No drift between ORM models and migrations
@@ -103,7 +107,7 @@ jobs:
           uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/requirements.txt
           uv run --with pip-audit pip-audit -r /tmp/requirements.txt --strict
       - name: Scan git history for committed secrets
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --source /repo --no-banner --redact
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --source /repo --no-banner --redact --config /repo/.gitleaks.toml
 
   docker:
     name: Docker image build and scan

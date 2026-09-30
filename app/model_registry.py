@@ -22,6 +22,20 @@ from app.modules.identity.models import (
     UserConsent,
     UserExamGoal,
 )
+from app.modules.pdf_extraction.models import PdfDocument, PdfPage, PdfQuestion
+from app.modules.questions.models import (
+    ExamPaper,
+    ExamSourceAlias,
+    PyqPool,
+    PyqPoolExam,
+    PyqPoolSubject,
+    Question,
+    QuestionImportItem,
+    QuestionImportJob,
+    QuestionMedia,
+    QuestionReport,
+    QuestionTranslation,
+)
 from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
@@ -35,11 +49,25 @@ __all__ = [
     "Exam",
     "ExamBlueprint",
     "ExamCategory",
+    "ExamPaper",
+    "ExamSourceAlias",
     "ExamStage",
     "ExamSyllabusTopic",
     "OutboxEvent",
     "PasswordCredential",
+    "PdfDocument",
+    "PdfPage",
+    "PdfQuestion",
     "ProcessedMessage",
+    "PyqPool",
+    "PyqPoolExam",
+    "PyqPoolSubject",
+    "Question",
+    "QuestionImportItem",
+    "QuestionImportJob",
+    "QuestionMedia",
+    "QuestionReport",
+    "QuestionTranslation",
     "Subject",
     "Subtopic",
     "Topic",

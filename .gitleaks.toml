@@ -1,0 +1,16 @@
+# Extends gitleaks' default ruleset (https://github.com/gitleaks/gitleaks) and only narrows it
+# for generated files we've verified are not secrets. Never add a broad allowlist here to silence
+# a finding without checking it first (plan: never commit real secrets).
+title = "shikshag gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated PostgreSQL EXPLAIN ANALYZE reports"
+# scripts/explain_pyq_queries.py writes these from a throwaway seeded database. Their
+# "key: value"-shaped plan lines (e.g. "Buffers: shared hit=84", "Memory: 25kB") coincidentally
+# match the generic-api-key rule; verified by hand (2026-09-30) that no leak is present.
+paths = [
+  '''docs/phase-reports/phase-.*-explain\.md''',
+]

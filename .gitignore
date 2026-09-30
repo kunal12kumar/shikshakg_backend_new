@@ -32,3 +32,6 @@ celerybeat-schedule*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local object storage (uploaded PDFs, page images, question media)
+var/

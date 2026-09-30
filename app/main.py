@@ -40,6 +40,12 @@ def create_app(
         app.state.rate_limiter = container.rate_limiter
         app.state.identity = container.identity
         app.state.catalog = container.catalog
+        app.state.questions = container.questions
+        app.state.question_admin = container.question_admin
+        app.state.storage = container.storage
+        app.state.file_signer = container.file_signer
+        app.state.curation = container.curation
+        app.state.pdf_extraction = container.pdf_extraction
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

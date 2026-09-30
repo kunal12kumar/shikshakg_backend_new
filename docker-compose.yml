@@ -5,6 +5,7 @@ name: shikshag
 x-app-env: &app-env
   DATABASE_URL: postgresql+psycopg://shikshag:shikshag@db:5432/shikshag
   REDIS_URL: redis://redis:6379/0
+  STORAGE_LOCAL_ROOT: /data/files
 
 x-app: &app
   build:
@@ -75,6 +76,8 @@ services:
       PROCESS_ROLE: api
     ports:
       - "8020:8000"
+    volumes:
+      - files:/data/files
     depends_on:
       db:
         condition: service_healthy
@@ -99,6 +102,8 @@ services:
     environment:
       <<: *app-env
       PROCESS_ROLE: worker
+    volumes:
+      - files:/data/files
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 > /dev/null"]
       interval: 30s
@@ -138,3 +143,5 @@ services:
 volumes:
   pgdata:
   redisdata:
+  # Uploaded PDFs, page images and question media (local object storage; S3 when deployed).
+  files:
