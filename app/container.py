@@ -13,6 +13,8 @@ from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.catalog.cache import CatalogCache
 from app.modules.catalog.service import CatalogService
+from app.modules.commerce.admin import CommerceAdminService
+from app.modules.commerce.service import CommerceService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
@@ -21,6 +23,7 @@ from app.modules.questions.admin import QuestionAdminService
 from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportLimits
 from app.modules.questions.service import QuestionService
+from app.platform.payments import RazorpayGateway
 from app.platform.storage import FileUrlSigner, LocalObjectStorage
 
 
@@ -39,6 +42,8 @@ class Container:
     file_signer: FileUrlSigner
     curation: CurationService
     pdf_extraction: PdfExtractionService
+    commerce: CommerceService
+    commerce_admin: CommerceAdminService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -85,6 +90,11 @@ def build_container(
     catalog = CatalogService(
         session_factory, CatalogCache(redis, ttl_seconds=settings.CATALOG_CACHE_TTL_SECONDS)
     )
+    gateway = RazorpayGateway(settings)
+    razorpay_key_id = settings.RAZORPAY_KEY_ID or ""
+    razorpay_key_secret = (
+        settings.RAZORPAY_KEY_SECRET.get_secret_value() if settings.RAZORPAY_KEY_SECRET else ""
+    )
     return Container(
         settings=settings,
         engine=engine,
@@ -109,4 +119,13 @@ def build_container(
             max_pages=settings.PDF_MAX_PAGES,
             import_limits=import_limits,
         ),
+        commerce=CommerceService(
+            session_factory,
+            gateway,
+            razorpay_key_id=razorpay_key_id,
+            razorpay_key_secret=razorpay_key_secret,
+            order_pending_ttl_minutes=settings.ORDER_PENDING_TTL_MINUTES,
+            refund_request_window_days=settings.REFUND_REQUEST_WINDOW_DAYS,
+        ),
+        commerce_admin=CommerceAdminService(session_factory, gateway),
     )

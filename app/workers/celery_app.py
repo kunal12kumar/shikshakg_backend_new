@@ -29,6 +29,7 @@ celery_app = Celery(
         "app.workers.tasks.identity",
         "app.workers.tasks.questions",
         "app.workers.tasks.pdf",
+        "app.workers.tasks.commerce",
     ],
 )
 
@@ -53,6 +54,7 @@ celery_app.conf.update(
         "questions.*": {"queue": "ingest"},
         "pdf.sweep_documents": {"queue": "default"},
         "pdf.*": {"queue": "ingest"},
+        "commerce.*": {"queue": "critical"},
     },
     task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
     task_time_limit=settings.CELERY_TASK_TIME_LIMIT_SECONDS,
@@ -80,6 +82,11 @@ celery_app.conf.update(
         "pdf-document-sweep": {
             "task": "pdf.sweep_documents",
             "schedule": 300.0,
+            "options": {"expires": 240},
+        },
+        "commerce-reconcile-orders": {
+            "task": "commerce.reconcile_orders",
+            "schedule": settings.ORDER_RECONCILE_INTERVAL_SECONDS,
             "options": {"expires": 240},
         },
     },

@@ -46,6 +46,8 @@ def create_app(
         app.state.file_signer = container.file_signer
         app.state.curation = container.curation
         app.state.pdf_extraction = container.pdf_extraction
+        app.state.commerce = container.commerce
+        app.state.commerce_admin = container.commerce_admin
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

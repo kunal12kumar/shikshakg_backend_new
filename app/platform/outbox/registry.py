@@ -34,6 +34,8 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     ),
     # PDF extraction (Phase 2b): OCR-heavy, on the ingest queue.
     "pdf.document_uploaded": EventRoute(task="pdf.handle_document_uploaded", queue="ingest"),
+    # Commerce (Phase 3): order receipts ride the critical queue with everything else money.
+    "commerce.order_paid": EventRoute(task="commerce.send_receipt_email", queue="critical"),
 }
 
 

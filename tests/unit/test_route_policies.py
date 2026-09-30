@@ -31,6 +31,11 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/exams/{exam_slug}/pyq/papers/{paper_code}"),
     # Signed, expiring file links (question images); the token is the authorisation.
     ("GET", "/api/v1/files/{token}"),
+    # Commerce catalog is public; a purchase requires sign-in.
+    ("GET", "/api/v1/exams/{exam_slug}/products"),
+    ("GET", "/api/v1/products/{product_code}"),
+    # Razorpay webhook: authenticated by HMAC signature over the raw body, not a bearer token.
+    ("POST", "/api/v1/payments/webhooks/razorpay"),
 }
 
 

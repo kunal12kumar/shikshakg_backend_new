@@ -89,6 +89,19 @@ class Settings(BaseSettings):
     # ── Catalog ──────────────────────────────────────────────────────────────
     CATALOG_CACHE_TTL_SECONDS: int = Field(default=600, ge=0)
 
+    # ── Commerce (Phase 3) ────────────────────────────────────────────────────
+    # RAZORPAY_KEY_ID is not sensitive on its own (the frontend gets it back in every order
+    # response to open Checkout); RAZORPAY_KEY_SECRET and the webhook secret are.
+    RAZORPAY_KEY_ID: str | None = None
+    RAZORPAY_KEY_SECRET: SecretStr | None = None
+    RAZORPAY_WEBHOOK_SECRET: SecretStr | None = None
+    # A created-but-unpaid Razorpay order is left open this long before the reconciliation
+    # sweep (below) gives up on it and expires ours.
+    ORDER_PENDING_TTL_MINUTES: int = Field(default=30, ge=5)
+    ORDER_RECONCILE_INTERVAL_SECONDS: float = Field(default=600.0, gt=0)
+    ORDER_RECONCILE_MIN_AGE_MINUTES: int = Field(default=15, ge=1)
+    REFUND_REQUEST_WINDOW_DAYS: int = Field(default=14, ge=1)
+
     # ── Question bank ────────────────────────────────────────────────────────
     QUESTION_IMPORT_MAX_BYTES: int = Field(default=25 * 1024 * 1024, ge=1024)
     QUESTION_IMPORT_MAX_RECORDS: int = Field(default=20_000, ge=1)
