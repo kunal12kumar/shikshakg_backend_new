@@ -48,3 +48,5 @@ Gates: ruff, format, mypy (155 app files), import-linter (4 kept), `alembic chec
 - If the AI question bank for a topic is empty (the normal state until staff publish generated questions) tests are PYQ-only, so the product is effectively "PYQ practice with a quota" until review catches up.
 - Bank-fill from this trigger was tested with a stand-in pipeline; the live pipeline was exercised in 6.2.
 - The 6.2 open items still apply to anything generated: thresholds provisional, Wikipedia contact placeholder, human review required.
+
+Full suite: 665 passed, 1 skipped (tesseract not installed) in 870 s.
