@@ -340,6 +340,15 @@ class TestAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         # Query: a user's history per exam, newest first.
         Index("ix_test_attempts_user_id_exam_id_id", "user_id", "exam_id", text("id DESC")),
+        # Query: the analytics sweep (closed attempts still waiting for analytics).
+        Index(
+            "ix_test_attempts_submitted_at_analytics_pending",
+            "submitted_at",
+            postgresql_where=text(
+                f"analytics_status = '{AnalyticsStatus.PENDING}' "
+                f"AND status <> '{AttemptStatus.IN_PROGRESS}'"
+            ),
+        ),
         # Query: the auto-submit sweeper.
         Index(
             "ix_test_attempts_deadline_in_progress",
@@ -377,6 +386,9 @@ class AttemptAnswer(Base):
             f"selected_options IS NULL OR selected_options <@ ARRAY[{_OPTION_KEYS}]::varchar[]",
             name="selected_options_valid",
         ),
+        # Query: per-question statistics (nightly). question_id never changes after insert, so this
+        # index does not break the HOT updates the fillfactor is there for.
+        Index("ix_attempt_answers_question_id", "question_id"),
         {"postgresql_with": {"fillfactor": 90}},
     )
 

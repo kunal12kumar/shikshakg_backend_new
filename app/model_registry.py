@@ -16,6 +16,7 @@ from app.modules.analytics.models import (
     AttemptAnswerSignal,
     MistakeBookEntry,
     QuestionStat,
+    QuestionStatsDirty,
     UserTopicMastery,
 )
 from app.modules.assessments.models import (
@@ -146,6 +147,7 @@ __all__ = [
     "QuestionMedia",
     "QuestionReport",
     "QuestionStat",
+    "QuestionStatsDirty",
     "QuestionTranslation",
     "QuestionValidation",
     "Refund",

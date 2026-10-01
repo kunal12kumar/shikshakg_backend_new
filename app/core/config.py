@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     ANALYTICS_MASTERY_PRIOR_WRONG: float = Field(default=2.0, gt=0)
     ANALYTICS_MASTERY_CONFIDENCE_K: float = Field(default=5.0, gt=0)
     ANALYTICS_MASTERY_AI_WEIGHT: float = Field(default=0.7, gt=0, le=1)
+    # Safety net for attempts whose analytics event was lost or that predate analytics.
+    ANALYTICS_SWEEP_GRACE_MINUTES: int = Field(default=5, ge=1, le=240)
+    ANALYTICS_SWEEP_BATCH: int = Field(default=500, ge=1, le=1000)
     ANALYTICS_STATS_BATCH: int = Field(default=500, ge=10, le=5000)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)

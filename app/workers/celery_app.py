@@ -101,6 +101,11 @@ celery_app.conf.update(
             "schedule": crontab(hour=21, minute=0),  # 02:30 IST, the quietest hour
             "options": {"expires": 3600},
         },
+        "analytics-pending-sweep": {
+            "task": "analytics.sweep_pending",
+            "schedule": 300.0,
+            "options": {"expires": 240},
+        },
         "ai-practice-sweep": {
             "task": "ai.sweep_practice_jobs",
             "schedule": 60.0,

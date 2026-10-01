@@ -198,3 +198,15 @@ class UserTopicMastery(TimestampMixin, Base):
         CheckConstraint("weighted_right <= weighted_total", name="right_le_total"),
         CheckConstraint("weighted_right >= 0", name="right_non_negative"),
     )
+
+
+class QuestionStatsDirty(Base):
+    """Questions whose statistics need refreshing, filled when an attempt's analytics run and
+    drained by the nightly pass (see `stats`)."""
+
+    __tablename__ = "question_stats_dirty"
+
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), primary_key=True
+    )
+    marked_at: Mapped[datetime] = mapped_column(server_default=text("now()"))

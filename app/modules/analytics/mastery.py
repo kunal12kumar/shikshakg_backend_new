@@ -183,7 +183,7 @@ async def apply_attempt(session: AsyncSession, attempt_id: uuid.UUID, params: Ma
         subject_of[topic_id] = subject_id
         by_topic[topic_id].append(Answer(at, bool(is_correct), difficulty, source_type))
     written = 0
-    for topic_id, answers in by_topic.items():
+    for topic_id, answers in sorted(by_topic.items(), key=lambda kv: str(kv[0])):
         evidence = fold_topic(answers, params)
         if evidence is None:
             continue

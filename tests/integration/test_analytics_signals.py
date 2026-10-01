@@ -1,7 +1,6 @@
 """Time quadrants and nightly question stats against real PostgreSQL."""
 
 import uuid
-from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -10,10 +9,9 @@ from httpx import AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.time import utcnow
 from app.modules.analytics import signals
-from app.modules.analytics.models import AttemptAnswerSignal, QuestionStat
-from app.modules.analytics.stats import refresh_question_stats, stale_question_ids
+from app.modules.analytics.models import AttemptAnswerSignal, QuestionStat, QuestionStatsDirty
+from app.modules.analytics.stats import claim_dirty, mark_dirty, refresh_question_stats
 from app.modules.assessments.models import AttemptAnswer
 from tests.assessment_helpers import CORRECT, answers, build_test, give_test_series_access, start
 from tests.helpers import bearer
@@ -145,27 +143,29 @@ async def test_the_population_median_is_the_benchmark_once_there_is_enough_data(
 async def test_question_stats_are_recomputed_idempotently_and_flag_hard_questions(
     client: AsyncClient, scene: dict[str, Any], session_factory: Sessions
 ) -> None:
-    ids = []
+    attempts = []
     for picks in ({1: "A", 2: CORRECT}, {1: "B", 2: CORRECT}, {1: CORRECT, 2: "A"}):
         attempt_id, q = await submit(client, scene["student"], scene["test_id"], picks)
         await set_times(session_factory, attempt_id, {q[1]: 4_000, q[2]: 2_000})
-        ids.append(q)
-    q1, q2 = ids[0][1], ids[0][2]
-
-    async with session_factory() as session:
-        assert {q1, q2} <= set(await stale_question_ids(session, limit=100))
-    later = utcnow() + timedelta(hours=1)  # past the overlap window
+        attempts.append((attempt_id, q))
+    q1, q2 = attempts[0][1][1], attempts[0][1][2]
     kw = {
         "min_attempts": 3,
         "suspicious_min_attempts": 3,
         "suspicious_max_correct_rate": Decimal("0.5"),
-        "now": later,
     }
+
     for _ in range(2):  # twice: the second pass must land on the same rows
+        for attempt_id, _q in attempts:  # the analytics consumer marks what it graded
+            async with session_factory() as session, session.begin():
+                await mark_dirty(session, attempt_id)
         async with session_factory() as session, session.begin():
-            await refresh_question_stats(session, [q1, q2], **kw)
+            claimed = await claim_dirty(session, limit=100)
+            assert {q1, q2} <= set(claimed)
+            await refresh_question_stats(session, claimed, **kw)
         async with session_factory() as session:
             stats = {s.question_id: s for s in await session.scalars(select(QuestionStat))}
+            assert not (await session.scalars(select(QuestionStatsDirty))).all()  # drained
         assert (stats[q1].attempts, stats[q1].correct, stats[q1].correct_rate) == (
             3,
             1,
@@ -176,8 +176,34 @@ async def test_question_stats_are_recomputed_idempotently_and_flag_hard_question
         assert stats[q1].suspicious  # 1 of 3 is under the 0.5 bar used here
         assert (stats[q2].correct, stats[q2].suspicious) == (2, False)
 
+
+async def test_a_failed_pass_puts_its_claimed_questions_back_and_workers_do_not_overlap(
+    client: AsyncClient, scene: dict[str, Any], session_factory: Sessions
+) -> None:
+    attempt_id, q = await submit(client, scene["student"], scene["test_id"], {1: CORRECT, 2: "A"})
+    async with session_factory() as session, session.begin():
+        assert await mark_dirty(session, attempt_id) == 2
+        assert await mark_dirty(session, attempt_id) == 0  # idempotent
+
+    async def crashing_pass() -> None:
+        async with session_factory() as session, session.begin():
+            assert len(await claim_dirty(session, limit=10)) == 2
+            raise RuntimeError("crash mid-pass")
+
+    with pytest.raises(RuntimeError, match="crash"):
+        await crashing_pass()
     async with session_factory() as session:
-        assert not ({q1, q2} & set(await stale_question_ids(session, limit=100)))
+        assert len((await session.scalars(select(QuestionStatsDirty))).all()) == 2
+
+    # Two workers claiming at once split the work: SKIP LOCKED means no id goes to both.
+    async with session_factory() as first, first.begin():
+        mine = await claim_dirty(first, limit=1)
+        async with session_factory() as second, second.begin():
+            theirs = await claim_dirty(second, limit=10)
+    assert len(mine) == 1
+    assert len(theirs) == 1
+    assert set(mine).isdisjoint(theirs)
+    assert set(mine) | set(theirs) == {q[1], q[2]}
 
 
 async def test_signals_endpoint_is_private_and_waits_for_a_submitted_attempt(

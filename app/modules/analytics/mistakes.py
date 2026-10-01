@@ -149,7 +149,7 @@ async def apply_attempt(
     )
     topics = dict(topic_rows.all())
     written = 0
-    for question_id, items in history.items():
+    for question_id, items in sorted(history.items(), key=lambda kv: str(kv[0])):
         state = fold_history(items, ladder_days=ladder_days, resolve_streak=resolve_streak)
         if state is None:
             continue
