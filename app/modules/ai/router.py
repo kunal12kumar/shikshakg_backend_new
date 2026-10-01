@@ -10,6 +10,7 @@ from starlette.requests import Request
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
 from app.modules.ai.explanations import ExplanationOut, ExplanationService
+from app.modules.ai.insights import InsightOut, InsightService
 from app.modules.ai.policy import EffectivePolicy, PolicyService, PolicyValues
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
@@ -154,3 +155,33 @@ async def explain_question(
     await enforce_rate_limit(request, "ai.explain", str(current.id), EXPLAIN_RULE)
     response.headers["Cache-Control"] = "private, no-store"
     return await explanations.explain(current.user, attempt_id, question_id, language)
+
+
+# ── insights ─────────────────────────────────────────────────────────────────────────────────
+
+insight_router = APIRouter(prefix="/ai", tags=["ai"])
+INSIGHT_RULE = RateLimitRule(limit=10, period_seconds=60)
+
+
+def get_insights(request: Request) -> InsightService:
+    service: InsightService = request.app.state.ai_insights
+    return service
+
+
+InsightsDep = Annotated[InsightService, Depends(get_insights)]
+
+
+@insight_router.get("/insights")
+async def get_performance_insights(
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    insights: InsightsDep,
+    exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
+    language: Annotated[Literal["hi", "en"] | None, Query()] = None,
+) -> InsightOut:
+    """A short coaching note based on the student's recent test performance on this exam.
+    Computed from topic stats, verbalised by AI, falls back to a template."""
+    await enforce_rate_limit(request, "ai.insight", str(current.id), INSIGHT_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await insights.get_insights(current.user, exam_slug, language)

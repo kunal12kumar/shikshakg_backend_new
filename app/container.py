@@ -12,6 +12,7 @@ from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.ai.explanations import ExplanationService
+from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
@@ -62,6 +63,7 @@ class Container:
     ai_quota: QuotaService
     ai_practice: PracticeService
     ai_explanations: ExplanationService
+    ai_insights: InsightService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -174,6 +176,15 @@ def build_container(
             redis=redis,
             policies=ai_policies,
             quota=ai_quota,
+            semaphore=DistributedSemaphore(
+                redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
+            ),
+        ),
+        ai_insights=InsightService(
+            session_factory,
+            bedrock=BedrockClient(settings),
+            model_id=settings.LLM_MODEL_INSIGHT,
+            redis=redis,
             semaphore=DistributedSemaphore(
                 redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
             ),
