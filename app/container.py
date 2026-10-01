@@ -16,6 +16,7 @@ from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
+from app.modules.analytics.adaptive import AdaptivePracticeService
 from app.modules.analytics.mastery import MasteryParams
 from app.modules.analytics.practice import MistakePracticeService
 from app.modules.analytics.service import AnalyticsService
@@ -69,6 +70,7 @@ class Container:
     ai_insights: InsightService
     analytics: AnalyticsService
     mistake_practice: MistakePracticeService
+    adaptive_practice: AdaptivePracticeService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -206,6 +208,21 @@ def build_container(
         ),
         mistake_practice=MistakePracticeService(
             session_factory,
+            seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
+            correct_marks=settings.PRACTICE_CORRECT_MARKS,
+            negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
+        ),
+        adaptive_practice=AdaptivePracticeService(
+            session_factory,
+            policies=ai_policies,
+            quota=ai_quota,
+            mastery_params=MasteryParams(
+                half_life_days=settings.ANALYTICS_MASTERY_HALF_LIFE_DAYS,
+                prior_right=settings.ANALYTICS_MASTERY_PRIOR_RIGHT,
+                prior_wrong=settings.ANALYTICS_MASTERY_PRIOR_WRONG,
+                confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
+                ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
+            ),
             seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
             correct_marks=settings.PRACTICE_CORRECT_MARKS,
             negative_marks=settings.PRACTICE_NEGATIVE_MARKS,

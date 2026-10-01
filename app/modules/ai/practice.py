@@ -329,12 +329,12 @@ async def _assemble(
     policy = await policies.get_effective(exam_id, session=session)
     rng = random.Random(run_id.int)  # noqa: S311 - a reproducible shuffle, not a secret
 
-    seen = await _recently_seen(session, user.id, policy.values.practice_recent_days)
-    ai_ids = await _published_ai(session, exam_id, topic_id, language, run_id, seen)
+    seen = await recently_seen(session, user.id, policy.values.practice_recent_days)
+    ai_ids = await published_ai(session, exam_id, topic_id, language, run_id, seen)
     picked = ai_ids[: run.requested_count]
     pyq_fill: list[uuid.UUID] = []
     if len(picked) < run.requested_count:
-        pyq_ids = await _pyq_pool(session, user, exam_id, topic_id, language, seen | set(picked))
+        pyq_ids = await pyq_pool(session, user, exam_id, topic_id, language, seen | set(picked))
         pyq_fill = pyq_ids[: run.requested_count - len(picked)]
     selected = picked + pyq_fill
     gap = run.requested_count - len(selected)
@@ -444,7 +444,7 @@ async def _fail(
         await _mark_failed(session, run, test, quota, code)
 
 
-async def _recently_seen(session: AsyncSession, user_id: uuid.UUID, days: int) -> set[uuid.UUID]:
+async def recently_seen(session: AsyncSession, user_id: uuid.UUID, days: int) -> set[uuid.UUID]:
     rows = await session.scalars(
         select(TestQuestion.question_id)
         .join(Test, Test.id == TestQuestion.test_id)
@@ -453,7 +453,7 @@ async def _recently_seen(session: AsyncSession, user_id: uuid.UUID, days: int) -
     return set(rows)
 
 
-def _has_language(language: str) -> Any:
+def has_language(language: str) -> Any:
     if language == "bilingual":
         return True
     return (
@@ -466,7 +466,7 @@ def _has_language(language: str) -> Any:
     )
 
 
-async def _published_ai(
+async def published_ai(
     session: AsyncSession,
     exam_id: uuid.UUID,
     topic_id: uuid.UUID,
@@ -481,7 +481,7 @@ async def _published_ai(
             Question.topic_id == topic_id,
             Question.source_type == SourceType.AI_GENERATED,
             Question.status == QuestionStatus.PUBLISHED,
-            _has_language(language),
+            has_language(language),
         )
         .order_by(func.md5(cast(Question.id, String) + str(run_id)))
         .limit(_POOL_CAP)
@@ -489,7 +489,7 @@ async def _published_ai(
     return [q for q in await session.scalars(stmt) if q not in seen]
 
 
-async def _pyq_pool(
+async def pyq_pool(
     session: AsyncSession,
     user: User,
     exam_id: uuid.UUID,

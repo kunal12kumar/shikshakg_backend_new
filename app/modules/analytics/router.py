@@ -9,6 +9,7 @@ from starlette.requests import Request
 
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
+from app.modules.analytics.adaptive import AdaptivePracticeOut, AdaptivePracticeService
 from app.modules.analytics.models import MistakeStatus
 from app.modules.analytics.practice import (
     MAX_QUESTIONS,
@@ -46,6 +47,22 @@ def get_mistake_practice(request: Request) -> MistakePracticeService:
 
 
 MistakePracticeDep = Annotated[MistakePracticeService, Depends(get_mistake_practice)]
+
+
+class AdaptivePracticeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    exam_slug: str = Field(min_length=1, max_length=64)
+    count: int = Field(default=20, ge=1, le=100)
+    language: Language = "hi"
+
+
+def get_adaptive_practice(request: Request) -> AdaptivePracticeService:
+    service: AdaptivePracticeService = request.app.state.adaptive_practice
+    return service
+
+
+AdaptivePracticeDep = Annotated[AdaptivePracticeService, Depends(get_adaptive_practice)]
 
 
 def get_analytics(request: Request) -> AnalyticsService:
@@ -99,6 +116,37 @@ async def practise_my_mistakes(
         count=data.count,
         language=data.language,
         topic_slug=data.topic_slug,
+        idempotency_key=idempotency_key.strip(),
+    )
+    if result.reused:
+        response.status_code = status.HTTP_200_OK
+    return result
+
+
+@router.post("/practice/adaptive", status_code=status.HTTP_201_CREATED)
+async def adaptive_practice(
+    request: Request,
+    response: Response,
+    data: AdaptivePracticeIn,
+    current: CurrentUserDep,
+    practice: AdaptivePracticeDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
+) -> AdaptivePracticeOut:
+    """An AI practice test aimed at the caller's weakest, most examined topics, plus overdue
+    mistakes. Uses the same quota unit as an AI practice request. Needs an `Idempotency-Key`
+    header; a retry returns the same test and charges nothing more."""
+    if not idempotency_key or not idempotency_key.strip():
+        raise BadRequestError(
+            "Send an Idempotency-Key header so a retry never uses your quota twice.",
+            code="idempotency_key_required",
+        )
+    await enforce_rate_limit(request, "analytics.practice", str(current.id), PRACTICE_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    result = await practice.create(
+        current.user,
+        exam_slug=data.exam_slug,
+        count=data.count,
+        language=data.language,
         idempotency_key=idempotency_key.strip(),
     )
     if result.reused:
