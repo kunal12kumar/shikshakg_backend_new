@@ -36,7 +36,7 @@ from app.core.time import utcnow
 from app.db.errors import UNIQUE_VIOLATION, violation
 from app.modules.ai.models import AiGenerationRun, RunMode, RunStatus
 from app.modules.ai.policy import EffectivePolicy, PolicyService
-from app.modules.ai.quota import QuotaService, QuotaStatus, charges_for
+from app.modules.ai.quota import QuotaService, QuotaStatus, charges_for, explain_charge
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
 from app.modules.assessments.models import (
     Test,
@@ -194,13 +194,27 @@ class PracticeService:
                 raise NotFoundError("Job not found.", code="job_not_found")
             return await _job_out(session, run)
 
-    async def quota_status(self, user: User, exam_slug: str) -> QuotaOut:
+    async def quota_status(self, user: User, exam_slug: str, kind: str = "practice") -> QuotaOut:
         async with self._sessions() as session:
             exam = await exam_by_slug(session, exam_slug)
             policy = await self._policies.get_effective(exam.id, session=session)
             has_access = user.role in _STAFF or await has_active_entitlement(
                 session, user.id, exam.id, EntitlementType.TEST_SERIES_ACCESS
             )
+            if kind == "explanations":
+                charge = explain_charge(policy.values, has_exam_access=has_access)
+                if charge is None:
+                    return QuotaOut(
+                        quota="explain_daily", used=0, limit=None, remaining=None, resets_at=None
+                    )
+                [status] = await self._quota.status(session, user.id, [charge])
+                return QuotaOut(
+                    quota="explain_daily",
+                    used=status.used,
+                    limit=status.limit,
+                    remaining=status.remaining,
+                    resets_at=status.resets_at,
+                )
             charges = charges_for(policy.values, exam.id, has_exam_access=has_access)
             [status] = await self._quota.status(session, user.id, charges)
             return _quota_out(status, has_access)

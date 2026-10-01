@@ -1,14 +1,15 @@
 """Staff endpoints for AI policies. Students get AI endpoints in Phase 6.3."""
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Header, Query, status
+from fastapi import APIRouter, Depends, Header, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
+from app.modules.ai.explanations import ExplanationOut, ExplanationService
 from app.modules.ai.policy import EffectivePolicy, PolicyService, PolicyValues
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
@@ -119,5 +120,37 @@ async def get_quota(
     current: CurrentUserDep,
     practice: PracticeDep,
     exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
+    kind: Annotated[Literal["practice", "explanations"], Query()] = "practice",
 ) -> QuotaOut:
-    return await practice.quota_status(current.user, exam_slug)
+    return await practice.quota_status(current.user, exam_slug, kind)
+
+
+# ── explanations ─────────────────────────────────────────────────────────────────────────────
+
+explain_router = APIRouter(tags=["ai"])
+EXPLAIN_RULE = RateLimitRule(limit=30, period_seconds=60)
+
+
+def get_explanations(request: Request) -> ExplanationService:
+    service: ExplanationService = request.app.state.ai_explanations
+    return service
+
+
+ExplanationsDep = Annotated[ExplanationService, Depends(get_explanations)]
+
+
+@explain_router.get("/attempts/{attempt_id}/questions/{question_id}/explanation")
+async def explain_question(
+    request: Request,
+    response: Response,
+    attempt_id: uuid.UUID,
+    question_id: uuid.UUID,
+    current: CurrentUserDep,
+    explanations: ExplanationsDep,
+    language: Annotated[Literal["hi", "en"] | None, Query()] = None,
+) -> ExplanationOut:
+    """Why the student's choice on this question was wrong (or why the key is right). Only for a
+    submitted attempt of the caller's own. Shared, cached; falls back to the staff explanation."""
+    await enforce_rate_limit(request, "ai.explain", str(current.id), EXPLAIN_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await explanations.explain(current.user, attempt_id, question_id, language)

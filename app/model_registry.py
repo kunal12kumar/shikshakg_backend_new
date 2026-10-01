@@ -9,6 +9,7 @@ from app.modules.ai.models import (
     AiQuotaCounter,
     AiQuotaLedger,
     QuestionEmbedding,
+    QuestionExplanation,
     QuestionValidation,
 )
 from app.modules.assessments.models import (
@@ -131,6 +132,7 @@ __all__ = [
     "PyqPoolSubject",
     "Question",
     "QuestionEmbedding",
+    "QuestionExplanation",
     "QuestionImportItem",
     "QuestionImportJob",
     "QuestionMedia",

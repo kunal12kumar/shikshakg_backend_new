@@ -31,8 +31,11 @@ class PracticeJobOut(BaseModel):
 
 
 class QuotaOut(BaseModel):
-    quota: Literal["free_monthly", "exam_daily"]
+    """`limit`, `remaining` and `resets_at` are null when the quota is unlimited for this student
+    (explanations for students who bought the exam)."""
+
+    quota: Literal["free_monthly", "exam_daily", "explain_daily"]
     used: int
-    limit: int
-    remaining: int
-    resets_at: datetime
+    limit: int | None
+    remaining: int | None
+    resets_at: datetime | None

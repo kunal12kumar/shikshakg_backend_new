@@ -31,6 +31,7 @@ from app.modules.ai.policy import PolicyValues
 IST = timezone(timedelta(hours=5, minutes=30))
 
 FREE_MONTHLY_KEY = "free_monthly"
+EXPLAIN_DAILY_KEY = "explain_daily"
 
 
 def exam_daily_key(exam_id: uuid.UUID) -> str:
@@ -88,6 +89,13 @@ def charges_for(
     if has_exam_access:
         return [QuotaCharge(exam_daily_key(exam_id), policy.exam_daily_units, Period.DAILY)]
     return [QuotaCharge(FREE_MONTHLY_KEY, policy.free_monthly_units, Period.MONTHLY)]
+
+
+def explain_charge(policy: PolicyValues, *, has_exam_access: bool) -> QuotaCharge | None:
+    """Free students get a daily cap on explanations; students with the product are uncapped."""
+    if has_exam_access:
+        return None
+    return QuotaCharge(EXPLAIN_DAILY_KEY, policy.free_explanations_daily, Period.DAILY)
 
 
 _DEBIT_COUNTER = text(

@@ -186,7 +186,10 @@ class Settings(BaseSettings):
     # The grounded critic compares two questions across Hindi and English text; Nova Lite
     # conflated them in the Phase 6.2 eval, so it defaults to Nova Pro.
     LLM_MODEL_CRITIC: str = "apac.amazon.nova-pro-v1:0"
-    LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-lite-v1:0"
+    # Phase 6.4 eval (10 real PYQs): Nova Lite ignored the "no outside facts" rules or returned
+    # unusable output (1 of 10 usable) while Nova Pro gave 10 of 10, so explanations use Pro. They
+    # are cached and shared, so the cost is a one-off per question and wrong choice.
+    LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_CLASSIFY: str = "apac.amazon.nova-lite-v1:0"
     # Titan V2 (Q11, 2026-09-29): Titan V1 from D7 is not offered in ap-south-1. V2 runs
     # on-demand in-region (no apac. profile needed), normalized, 256/512/1024 dimensions.

@@ -21,6 +21,7 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -344,4 +345,29 @@ class QuestionEmbedding(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "topic_id",
             postgresql_where=text("is_active"),
         ),
+    )
+
+
+class QuestionExplanation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A wrong-answer explanation written once and shared by every student who makes the same
+    choice (plan §12.6). `basis_hash` fingerprints the stem, options, key and staff explanation
+    it was written against, so editing the question orphans the old row instead of serving it."""
+
+    __tablename__ = "question_explanations"
+
+    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id", ondelete="CASCADE"))
+    language: Mapped[str] = mapped_column(String(2))
+    # The chosen option letters joined in order ("B", "AC"); empty when the student skipped it.
+    chosen: Mapped[str] = mapped_column(String(8), server_default=text("''"))
+    prompt_version: Mapped[str] = mapped_column(String(40))
+    basis_hash: Mapped[bytes] = mapped_column(LargeBinary(32))
+    why_wrong: Mapped[str | None] = mapped_column(Text)
+    why_right: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(120))
+    input_tokens: Mapped[int] = mapped_column(server_default=text("0"))
+    output_tokens: Mapped[int] = mapped_column(server_default=text("0"))
+
+    __table_args__ = (
+        UniqueConstraint("question_id", "language", "chosen", "prompt_version", "basis_hash"),
+        CheckConstraint("octet_length(basis_hash) = 32", name="basis_hash_length"),
     )

@@ -35,6 +35,9 @@ class PolicyValues(BaseModel):
     # ── quotas. Unit = one AI practice-test request. PLACEHOLDERS, owner to confirm. ──────────
     free_monthly_units: int = Field(default=3, ge=0)
     exam_daily_units: int = Field(default=10, ge=0)
+    # Explanations delivered per day to students WITHOUT the exam's product. PLACEHOLDER (owner
+    # confirmed the cap exists, 2026-10-01, but not the number). Entitled students are uncapped.
+    free_explanations_daily: int = Field(default=5, ge=0)
 
     # ── generation bounds (plan §12.5; starting points, tuned on the golden set) ─────────────
     max_repair_attempts: int = Field(default=1, ge=0, le=3)

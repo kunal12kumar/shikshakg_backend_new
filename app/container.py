@@ -11,6 +11,7 @@ from app.core.rate_limit import RateLimiter
 from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
+from app.modules.ai.explanations import ExplanationService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
@@ -30,6 +31,8 @@ from app.modules.questions.admin import QuestionAdminService
 from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportLimits
 from app.modules.questions.service import QuestionService
+from app.platform.llm.bedrock import BedrockClient
+from app.platform.llm.semaphore import DistributedSemaphore
 from app.platform.payments import RazorpayGateway
 from app.platform.storage import FileUrlSigner, LocalObjectStorage
 
@@ -58,6 +61,7 @@ class Container:
     ai_policies: PolicyService
     ai_quota: QuotaService
     ai_practice: PracticeService
+    ai_explanations: ExplanationService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -163,6 +167,17 @@ def build_container(
         courses_admin=CourseAdminService(session_factory, storage),
         ai_policies=ai_policies,
         ai_quota=ai_quota,
+        ai_explanations=ExplanationService(
+            session_factory,
+            bedrock=BedrockClient(settings),
+            model_id=settings.LLM_MODEL_EXPLAIN,
+            redis=redis,
+            policies=ai_policies,
+            quota=ai_quota,
+            semaphore=DistributedSemaphore(
+                redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
+            ),
+        ),
         ai_practice=PracticeService(
             session_factory,
             policies=ai_policies,
