@@ -1,7 +1,9 @@
 """Builds the recommendation list for one student and exam, and logs what was served.
 
-Read-only over existing state (the mistake book, topic mastery, and from 8.1 the course and test
-catalogue and the student's entitlements); the only thing it writes is the impression log.
+Read-only over existing state (the mistake book, topic mastery, the course and test catalogue, the
+student's progress and entitlements, and the products on sale); the only thing it writes is the
+impression log. The number of queries is a small constant, not a function of how much content
+exists (a test asserts it).
 """
 
 import hashlib
@@ -20,20 +22,23 @@ from app.modules.analytics.mastery import MasteryParams, score_stored
 from app.modules.analytics.models import MistakeBookEntry, MistakeStatus, UserTopicMastery
 from app.modules.assessments.service import exam_by_slug
 from app.modules.catalog.models import Topic
-from app.modules.identity.models import User
-from app.modules.recommendations import rules
+from app.modules.identity.models import Role, User
+from app.modules.recommendations import content, rules
 from app.modules.recommendations.models import RecommendationImpression
 
 DEDUPE_WINDOW = timedelta(minutes=30)
-_ENDPOINTS = {
+_STAFF = {Role.ADMIN.value, Role.CONTENT_EDITOR.value}
+_PRACTICE = {
     "practice_mistakes": "/api/v1/analytics/practice/mistakes",
     "practice_adaptive": "/api/v1/analytics/practice/adaptive",
+    "practice_topic": "/api/v1/ai/practice-tests",
 }
 
 
 class ActionOut(BaseModel):
-    """What the client should do when the student taps the item. `body` is ready to send; the two
-    practice endpoints also need an `Idempotency-Key` header."""
+    """What the client should do when the student taps the item. `body` is ready to send; the
+    practice endpoints also need an `Idempotency-Key` header. A locked item's action is always
+    `purchase`: it never carries the id or path of the locked content."""
 
     kind: str
     method: str
@@ -42,14 +47,24 @@ class ActionOut(BaseModel):
     requires_idempotency_key: bool = False
 
 
+class CtaOut(BaseModel):
+    product_code: str
+    title: str
+    amount: Decimal
+    currency: str
+    path: str  # the public product page; the order quote and checkout start from it
+
+
 class RecommendationOut(BaseModel):
     key: str
     reason_code: str
     score: Decimal
+    access: str  # "open" or "locked"
     title: str
     reason: str
     facts: dict[str, Any]
     action: ActionOut
+    cta: CtaOut | None = None  # only on locked items
 
 
 class RecommendationsOut(BaseModel):
@@ -62,10 +77,15 @@ class RecommendationsOut(BaseModel):
 
 class RecommendationService:
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], mastery_params: MasteryParams
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        mastery_params: MasteryParams,
+        *,
+        purchase_prompts: bool = True,
     ) -> None:
         self._sessions = session_factory
         self._params = mastery_params
+        self._prompts = purchase_prompts
 
     async def recommend(
         self, user: User, exam_slug: str, *, limit: int = rules.DEFAULT_LIMIT
@@ -110,45 +130,139 @@ class RecommendationService:
 
         rows = (
             await session.execute(
-                select(UserTopicMastery, Topic.name)
+                select(UserTopicMastery, Topic.name, Topic.slug)
                 .join(Topic, Topic.id == UserTopicMastery.topic_id)
                 .where(UserTopicMastery.user_id == user.id, UserTopicMastery.exam_id == exam_id)
             )
         ).all()
-        facts = []
-        for row, name in rows:
+        topics = []
+        for row, name, slug in rows:
             result = score_stored(row, now, self._params)
-            facts.append(
+            topics.append(
                 rules.TopicFact(
                     topic_id=str(row.topic_id),
                     topic_name=name,
                     mastery_pct=result.mastery_pct,
                     confidence_pct=result.confidence_pct,
                     attempted=row.attempted,
+                    topic_slug=slug,
                 )
             )
-        out.extend(rules.weak_topic_candidates(facts))
+        out.extend(rules.weak_topic_candidates(topics))
+
+        # Content: what the student holds and what can be bought, once, then every candidate is
+        # resolved against it.
+        held = await content.entitlement_types(session, user.id, exam_id)
+        ctas = await content.cheapest_products(session, exam_id, now)
+        is_staff = user.role in _STAFF
+
+        def resolve(offer: rules.Offer) -> rules.Resolved | None:
+            return rules.resolve_access(
+                offer, held=held, is_staff=is_staff, ctas=ctas, prompts=self._prompts
+            )
+
+        weak = rules.weak_topics(topics)[: rules.MAX_LECTURE_TOPICS]
+        offers = await content.lectures_for_topics(
+            session, user.id, exam_id, [uuid.UUID(t.topic_id) for t in weak]
+        )
+        out.extend(
+            rules.lecture_for_weak_topic_candidates(
+                weak, offers, {tid: resolve(offer) for tid, offer in offers.items()}
+            )
+        )
+
+        resume = await content.continue_course(session, user.id, exam_id)
+        if resume is not None:
+            candidate = rules.continue_course_candidate(
+                resume.course_id,
+                resume.course_title,
+                resume.progress_pct,
+                resume.offer,
+                resolve(resume.offer),
+            )
+            if candidate is not None:
+                out.append(candidate)
+
+        for done in await content.recent_completions(session, user.id, exam_id, now):
+            out.append(
+                rules.practice_after_lecture_candidate(
+                    done.lecture_id,
+                    done.lecture_title,
+                    done.topic_id,
+                    done.topic_name,
+                    done.topic_slug,
+                )
+            )
+
+        upcoming = await content.next_test(session, user.id, exam_id)
+        if upcoming is not None:
+            offer, series_title = upcoming
+            candidate = rules.next_test_candidate(offer, series_title, resolve(offer))
+            if candidate is not None:
+                out.append(candidate)
+
+        if not await content.has_attempts(session, user.id, exam_id):
+            starts = await content.first_steps(session, exam_id)
+            out.extend(rules.start_here_candidates(starts, [resolve(o) for o in starts]))
         return out
+
+    # ── presentation ─────────────────────────────────────────────────────────────────────────
 
     @staticmethod
     def _item(candidate: rules.Candidate, exam_slug: str, language: str) -> RecommendationOut:
-        title, reason = rules.wording(candidate.reason_code, language, candidate.facts)
-        body = {"exam_slug": exam_slug, "language": language, **candidate.action_params}
-        action = ActionOut(
-            kind=candidate.action_kind,
-            method="POST",
-            path=_ENDPOINTS[candidate.action_kind],
-            body=body,
-            requires_idempotency_key=True,
+        resolved = candidate.resolved
+        locked = resolved is not None and resolved.access == "locked"
+        cta = resolved.cta if resolved is not None else None
+        title, reason = rules.wording(
+            candidate.reason_code,
+            language,
+            candidate.facts,
+            product_title=cta.title if cta is not None else None,
         )
+        if locked and cta is not None:
+            # No content id, no content path: only the way to buy it.
+            action = ActionOut(
+                kind="purchase", method="GET", path=f"/api/v1/products/{cta.product_code}"
+            )
+        elif resolved is not None and resolved.target is not None:
+            kind, target_id = resolved.target["kind"], resolved.target["id"]
+            if kind == "lecture":
+                action = ActionOut(
+                    kind="lecture", method="GET", path=f"/api/v1/lectures/{target_id}"
+                )
+            else:
+                action = ActionOut(
+                    kind="test", method="POST", path=f"/api/v1/tests/{target_id}/attempts"
+                )
+        else:
+            body = {"exam_slug": exam_slug, "language": language, **candidate.action_params}
+            action = ActionOut(
+                kind=candidate.action_kind,
+                method="POST",
+                path=_PRACTICE[candidate.action_kind],
+                body=body,
+                requires_idempotency_key=True,
+            )
         return RecommendationOut(
             key=candidate.key,
             reason_code=candidate.reason_code.value,
             score=candidate.score,
+            access="locked" if locked else "open",
             title=title,
             reason=reason,
             facts=candidate.facts,
             action=action,
+            cta=(
+                CtaOut(
+                    product_code=cta.product_code,
+                    title=cta.title,
+                    amount=cta.amount,
+                    currency=cta.currency,
+                    path=f"/api/v1/products/{cta.product_code}",
+                )
+                if locked and cta is not None
+                else None
+            ),
         )
 
     # ── impressions ──────────────────────────────────────────────────────────────────────────
@@ -199,7 +313,11 @@ class RecommendationService:
                     rec_key=item.key,
                     reason_code=item.reason_code,
                     score=item.score,
-                    payload={"facts": item.facts, "action": item.action.model_dump(mode="json")},
+                    payload={
+                        "access": item.access,
+                        "facts": item.facts,
+                        "action": item.action.model_dump(mode="json"),
+                    },
                     algorithm_version=rules.ALGORITHM_VERSION,
                     served_at=now,
                 )

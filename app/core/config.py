@@ -125,6 +125,8 @@ class Settings(BaseSettings):
     # Safety net for attempts whose analytics event was lost or that predate analytics.
     ANALYTICS_SWEEP_GRACE_MINUTES: int = Field(default=5, ge=1, le=240)
     ANALYTICS_SWEEP_BATCH: int = Field(default=500, ge=1, le=1000)
+    # Recommendations may show a purchase call-to-action in place of locked content.
+    RECOMMENDATION_PURCHASE_PROMPTS: bool = True
     ANALYTICS_STATS_BATCH: int = Field(default=500, ge=10, le=5000)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)

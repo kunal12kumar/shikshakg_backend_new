@@ -238,6 +238,7 @@ def build_container(
                 confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
                 ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
             ),
+            purchase_prompts=settings.RECOMMENDATION_PURCHASE_PROMPTS,
         ),
         ai_practice=PracticeService(
             session_factory,

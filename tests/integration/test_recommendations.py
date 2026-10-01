@@ -99,13 +99,15 @@ async def test_it_needs_login_a_known_exam_and_a_sane_limit(
     assert (await client.get(URL + "&limit=21", headers=bearer(student))).status_code == 422
 
 
-async def test_a_student_with_no_history_gets_an_empty_list_and_nothing_is_logged(
+async def test_a_student_with_no_history_is_pointed_at_where_to_start(
     client: AsyncClient, scene: dict[str, Any], session_factory: Sessions
 ) -> None:
     body = (await client.get(URL, headers=bearer(scene["student"]))).json()
-    assert body["items"] == []
-    assert body["algorithm_version"] == 1
-    assert await impressions(session_factory) == 0
+    assert body["algorithm_version"] == 2
+    codes = {i["reason_code"] for i in body["items"]}
+    assert codes <= {"START_HERE", "NEXT_TEST"}  # no practice advice without any practice
+    assert codes
+    assert await impressions(session_factory) == len(body["items"])
 
 
 async def test_revision_comes_first_then_the_weak_topic_each_with_a_usable_action(
@@ -116,7 +118,7 @@ async def test_revision_comes_first_then_the_weak_topic_each_with_a_usable_actio
     await make_due_mistake(client, scene, session_factory)
 
     body = (await client.get(URL, headers=bearer(student))).json()
-    first, second = body["items"]
+    first, second = body["items"][:2]  # content items (next test) rank below these two
     assert (first["reason_code"], second["reason_code"]) == ("REVISION_DUE", "LOW_MASTERY")
     assert Decimal(first["score"]) > Decimal(second["score"])
     assert first["facts"]["due_count"] == 2
@@ -125,7 +127,7 @@ async def test_revision_comes_first_then_the_weak_topic_each_with_a_usable_actio
 
     for item, path in (
         (first, "/analytics/practice/mistakes"),
-        (second, "/analytics/practice/adaptive"),
+        (second, "/ai/practice-tests"),
     ):
         action = item["action"]
         assert (action["method"], action["path"]) == ("POST", "/api/v1" + path)
@@ -161,7 +163,11 @@ async def test_recommendations_are_private(
 ) -> None:
     await make_weak(session_factory, scene)
     await make_due_mistake(client, scene, session_factory)
-    assert (await client.get(URL, headers=bearer(scene["staff"]))).json()["items"] == []
+    codes = {
+        i["reason_code"]
+        for i in (await client.get(URL, headers=bearer(scene["staff"]))).json()["items"]
+    }
+    assert not codes & {"REVISION_DUE", "LOW_MASTERY"}  # none of the student's own advice
 
 
 async def test_the_same_list_is_logged_once_and_a_changed_list_gets_a_new_batch(
@@ -170,28 +176,29 @@ async def test_the_same_list_is_logged_once_and_a_changed_list_gets_a_new_batch(
     student = scene["student"]
     await make_weak(session_factory, scene)
     first = (await client.get(URL, headers=bearer(student))).json()
-    assert len(first["items"]) == 1
-    assert await impressions(session_factory) == 1
+    n_first = len(first["items"])
+    assert n_first >= 2
+    assert await impressions(session_factory) == n_first
 
     again = (await client.get(URL, headers=bearer(student))).json()
     assert again["batch_id"] == first["batch_id"]
-    assert await impressions(session_factory) == 1  # unchanged list: not logged again
+    assert await impressions(session_factory) == n_first  # unchanged list: not logged again
 
-    await make_due_mistake(client, scene, session_factory)  # the list now has two items
+    # Taking the test adds a revision item and retires the "start here" and "next test" items.
+    await make_due_mistake(client, scene, session_factory)
     changed = (await client.get(URL, headers=bearer(student))).json()
     assert changed["batch_id"] != first["batch_id"]
-    assert await impressions(session_factory) == 3
+    assert [i["reason_code"] for i in changed["items"]] == ["REVISION_DUE", "LOW_MASTERY"]
+    assert await impressions(session_factory) == n_first + len(changed["items"])
 
     async with session_factory() as session:
         rows = (
             await session.scalars(
-                select(RecommendationImpression).where(
-                    RecommendationImpression.batch_id == uuid.UUID(changed["batch_id"])
-                )
+                select(RecommendationImpression)
+                .where(RecommendationImpression.batch_id == uuid.UUID(changed["batch_id"]))
+                .order_by(RecommendationImpression.position)
             )
         ).all()
-    assert sorted((r.position, r.reason_code) for r in rows) == [
-        (0, "REVISION_DUE"),
-        (1, "LOW_MASTERY"),
-    ]
-    assert all(r.outcome is None and r.algorithm_version == 1 for r in rows)
+    assert [r.reason_code for r in rows][:2] == ["REVISION_DUE", "LOW_MASTERY"]
+    assert [r.position for r in rows] == list(range(len(rows)))
+    assert all(r.outcome is None and r.algorithm_version == 2 for r in rows)
