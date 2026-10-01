@@ -12,6 +12,7 @@ from app.modules.ai.models import (
     QuestionExplanation,
     QuestionValidation,
 )
+from app.modules.analytics.models import MistakeBookEntry
 from app.modules.assessments.models import (
     AttemptAnswer,
     AttemptTopicStat,
@@ -114,6 +115,7 @@ __all__ = [
     "LectureProgress",
     "LectureResource",
     "LectureTopic",
+    "MistakeBookEntry",
     "Order",
     "OrderItem",
     "OutboxEvent",

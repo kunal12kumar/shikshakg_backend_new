@@ -6,16 +6,19 @@ The sweeper closes attempts left open past deadline + grace, oldest first. It ca
 
 import uuid
 
+from sqlalchemy import update
+
 from app.core.logging import get_logger
-from app.modules.assessments.models import SubmitSource
+from app.modules.analytics import mistakes
+from app.modules.assessments.models import AnalyticsStatus, SubmitSource, TestAttempt
 from app.modules.assessments.submission import expired_attempt_ids, finalize_attempt
-from app.platform.outbox import claim_message
+from app.platform.outbox import claim_message, load_event
 from app.workers.celery_app import celery_app
 from app.workers.runner import WorkerResources, run_async
 
 log = get_logger(__name__)
 
-_CONSUMER = "assessments.attempt_submitted_noop"
+_CONSUMER = "analytics.attempt_submitted"
 
 
 @celery_app.task(name="assessments.auto_submit_expired", ignore_result=True)
@@ -49,12 +52,33 @@ def auto_submit_expired() -> dict[str, int]:
     max_retries=8,
 )
 def handle_attempt_submitted(event_id: str) -> str:
-    """Analytics (Phase 7) will build on this event. Until then it just records receipt, so the
-    outbox row is marked delivered and the route is exercised end to end."""
+    """Per-attempt analytics. Everything it writes is refolded from the answer history, so a
+    redelivery, a replay or a race with another attempt of the same user lands on the same state;
+    the receipt only saves the work."""
 
     async def job(resources: WorkerResources) -> str:
+        async with resources.session_factory() as session:
+            event = await load_event(session, uuid.UUID(event_id))
+        if event is None:
+            log.warning("analytics.attempt_event_missing", event_id=event_id)
+            return "missing"
+        attempt_id = uuid.UUID(str(event.payload["attempt_id"]))
+        settings = resources.settings
         async with resources.session_factory() as session, session.begin():
-            claimed = await claim_message(session, consumer=_CONSUMER, event_id=uuid.UUID(event_id))
-        return "recorded" if claimed else "duplicate"
+            if not await claim_message(session, consumer=_CONSUMER, event_id=uuid.UUID(event_id)):
+                return "duplicate"
+            written = await mistakes.apply_attempt(
+                session,
+                attempt_id,
+                ladder_days=settings.analytics_ladder_days,
+                resolve_streak=settings.ANALYTICS_RESOLVE_STREAK,
+            )
+            await session.execute(
+                update(TestAttempt)
+                .where(TestAttempt.id == attempt_id)
+                .values(analytics_status=AnalyticsStatus.DONE)
+            )
+        log.info("analytics.attempt_applied", attempt_id=str(attempt_id), mistakes=written)
+        return "applied"
 
     return run_async(job)

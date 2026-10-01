@@ -2,6 +2,7 @@
 auto-submit sweeper and the attempt-submitted outbox consumer."""
 
 import asyncio
+import uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -11,7 +12,9 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
-from app.modules.assessments.models import AttemptStatus, TestAttempt
+from app.modules.analytics.mistakes import apply_attempt
+from app.modules.analytics.models import MistakeBookEntry
+from app.modules.assessments.models import AnalyticsStatus, AttemptStatus, TestAttempt
 from app.platform.outbox.models import OutboxEvent
 from app.workers import runner
 from app.workers.tasks.assessments import auto_submit_expired, handle_attempt_submitted
@@ -86,5 +89,99 @@ async def test_the_attempt_submitted_consumer_is_idempotent(
             select(OutboxEvent.id).where(OutboxEvent.event_type == "assessments.attempt_submitted")
         )
     assert event_id is not None
-    assert await _run(handle_attempt_submitted, str(event_id)) == "recorded"
+    assert await _run(handle_attempt_submitted, str(event_id)) == "applied"
     assert await _run(handle_attempt_submitted, str(event_id)) == "duplicate"
+
+
+async def _submit(
+    client: AsyncClient, user: dict[str, Any], test_id: str, picks: dict[int, str]
+) -> str:
+    started = await start(client, user, test_id)
+    await client.put(
+        f"/api/v1/attempts/{started['attempt_id']}/answers",
+        headers=bearer(user),
+        json=answers(started, picks),
+    )
+    done = await client.post(
+        f"/api/v1/attempts/{started['attempt_id']}/submit", headers=bearer(user)
+    )
+    assert done.status_code == 200, done.text
+    return str(started["attempt_id"])
+
+
+async def _event_for(session_factory: Sessions, attempt_id: str) -> str:
+    async with session_factory() as session:
+        event_id = await session.scalar(
+            select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "assessments.attempt_submitted",
+                OutboxEvent.aggregate_id == attempt_id,
+            )
+        )
+    assert event_id is not None
+    return str(event_id)
+
+
+async def _mistakes(session_factory: Sessions) -> dict[str, tuple[Any, ...]]:
+    async with session_factory() as session:
+        rows = (await session.scalars(select(MistakeBookEntry))).all()
+    return {
+        str(r.question_id): (r.status, r.wrong_count, r.correct_streak, r.step, r.next_review_at)
+        for r in rows
+    }
+
+
+@pytest.mark.usefixtures("worker_runtime")
+async def test_wrong_answers_enter_the_mistake_book_and_revision_advances(
+    client: AsyncClient,
+    staff: dict[str, Any],
+    student: dict[str, Any],
+    session_factory: Sessions,
+) -> None:
+    await give_test_series_access(client, staff, student)
+    test = await build_test(client, staff, session_factory)
+    first = await _submit(client, student, test["id"], {1: CORRECT, 2: "A", 3: ""})
+    assert (
+        await _run(handle_attempt_submitted, await _event_for(session_factory, first)) == "applied"
+    )
+
+    book = await _mistakes(session_factory)
+    assert len(book) == 1  # only the wrong answer; the correct and the skipped are not mistakes
+    ((status, wrong, streak, step, due),) = book.values()
+    assert (status, wrong, streak, step) == ("open", 1, 0, 0)
+    assert due is not None
+    async with session_factory() as session:
+        attempt = await session.get(TestAttempt, uuid.UUID(first))
+    assert attempt is not None
+    assert attempt.analytics_status == AnalyticsStatus.DONE
+
+    second = await _submit(client, student, test["id"], {1: CORRECT, 2: CORRECT})
+    await _run(handle_attempt_submitted, await _event_for(session_factory, second))
+    ((status, wrong, streak, step, _),) = (await _mistakes(session_factory)).values()
+    assert (status, wrong, streak, step) == ("open", 1, 1, 1)
+
+
+@pytest.mark.usefixtures("worker_runtime")
+async def test_replaying_analytics_in_any_order_gives_identical_state(
+    client: AsyncClient,
+    staff: dict[str, Any],
+    student: dict[str, Any],
+    session_factory: Sessions,
+) -> None:
+    await give_test_series_access(client, staff, student)
+    test = await build_test(client, staff, session_factory)
+    attempts = [
+        await _submit(client, student, test["id"], {1: "A", 2: "A"}),
+        await _submit(client, student, test["id"], {1: CORRECT, 2: "A"}),
+        await _submit(client, student, test["id"], {1: CORRECT, 2: CORRECT}),
+    ]
+    for attempt_id in attempts:
+        await _run(handle_attempt_submitted, await _event_for(session_factory, attempt_id))
+    before = await _mistakes(session_factory)
+    assert len(before) == 2
+
+    async with session_factory() as session, session.begin():
+        await session.execute(text("DELETE FROM mistake_book"))
+    for attempt_id in reversed(attempts):  # rebuilt from nothing, newest event first
+        async with session_factory() as session, session.begin():
+            await apply_attempt(session, uuid.UUID(attempt_id))
+    assert await _mistakes(session_factory) == before

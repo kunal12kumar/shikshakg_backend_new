@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     ATTEMPT_SAVE_GRACE_SECONDS: int = Field(default=15, ge=0, le=120)
     ATTEMPT_SWEEP_INTERVAL_SECONDS: float = Field(default=60.0, gt=0)
     ATTEMPT_SWEEP_BATCH: int = Field(default=200, ge=1, le=2000)
+    # Mistake book / spaced revision (placeholders until real learner data says otherwise).
+    ANALYTICS_REVISION_LADDER_DAYS: str = "1,3,7,21"
+    ANALYTICS_RESOLVE_STREAK: int = Field(default=3, ge=1, le=10)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)
     PRACTICE_NEGATIVE_MARKS: Decimal = Field(default=Decimal("0.25"), ge=0)
@@ -268,6 +271,15 @@ class Settings(BaseSettings):
     @property
     def docs_enabled(self) -> bool:
         return self.ENV is not Environment.PRODUCTION
+
+    @property
+    def analytics_ladder_days(self) -> tuple[int, ...]:
+        days = tuple(
+            int(part) for part in self.ANALYTICS_REVISION_LADDER_DAYS.split(",") if part.strip()
+        )
+        if not days or any(d < 1 for d in days) or list(days) != sorted(days):
+            raise ValueError("ANALYTICS_REVISION_LADDER_DAYS must be ascending positive integers")
+        return days
 
     @property
     def celery_broker_url(self) -> str:

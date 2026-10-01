@@ -16,6 +16,7 @@ from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
+from app.modules.analytics.service import AnalyticsService
 from app.modules.assessments.admin import AssessmentAdminService
 from app.modules.assessments.service import AssessmentService
 from app.modules.catalog.cache import CatalogCache
@@ -64,6 +65,7 @@ class Container:
     ai_practice: PracticeService
     ai_explanations: ExplanationService
     ai_insights: InsightService
+    analytics: AnalyticsService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -189,6 +191,7 @@ def build_container(
                 redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
             ),
         ),
+        analytics=AnalyticsService(session_factory),
         ai_practice=PracticeService(
             session_factory,
             policies=ai_policies,

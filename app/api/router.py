@@ -7,6 +7,7 @@ from app.modules.ai.router import admin_router as ai_admin_router
 from app.modules.ai.router import explain_router as ai_explain_router
 from app.modules.ai.router import insight_router as ai_insight_router
 from app.modules.ai.router import student_router as ai_student_router
+from app.modules.analytics.router import router as analytics_router
 from app.modules.assessments.router import admin_router as assessments_admin_router
 from app.modules.assessments.router import public_router as assessments_public_router
 from app.modules.assessments.router import student_router as assessments_student_router
@@ -48,4 +49,5 @@ api_v1.include_router(ai_admin_router)
 api_v1.include_router(ai_student_router)
 api_v1.include_router(ai_explain_router)
 api_v1.include_router(ai_insight_router)
+api_v1.include_router(analytics_router)
 api_v1.include_router(files_router)
