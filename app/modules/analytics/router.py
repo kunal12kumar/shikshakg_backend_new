@@ -3,11 +3,19 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response, status
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 
+from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
 from app.modules.analytics.models import MistakeStatus
+from app.modules.analytics.practice import (
+    MAX_QUESTIONS,
+    Language,
+    MistakePracticeOut,
+    MistakePracticeService,
+)
 from app.modules.analytics.service import (
     AnalyticsService,
     AttemptSignalsOut,
@@ -20,6 +28,24 @@ from app.modules.identity.dependencies import AdminDep, CurrentUserDep
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 admin_router = APIRouter(prefix="/admin/analytics", tags=["analytics-admin"])
 READ_RULE = RateLimitRule(limit=60, period_seconds=60)
+PRACTICE_RULE = RateLimitRule(limit=10, period_seconds=60)
+
+
+class MistakePracticeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    exam_slug: str = Field(min_length=1, max_length=64)
+    count: int = Field(default=20, ge=1, le=MAX_QUESTIONS)
+    language: Language = "hi"
+    topic_slug: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+def get_mistake_practice(request: Request) -> MistakePracticeService:
+    service: MistakePracticeService = request.app.state.mistake_practice
+    return service
+
+
+MistakePracticeDep = Annotated[MistakePracticeService, Depends(get_mistake_practice)]
 
 
 def get_analytics(request: Request) -> AnalyticsService:
@@ -47,6 +73,37 @@ async def mistake_book(
     return await analytics.mistake_book(
         current.id, exam_slug, status=status, due_only=due_only, limit=limit
     )
+
+
+@router.post("/practice/mistakes", status_code=status.HTTP_201_CREATED)
+async def practise_my_mistakes(
+    request: Request,
+    response: Response,
+    data: MistakePracticeIn,
+    current: CurrentUserDep,
+    practice: MistakePracticeDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
+) -> MistakePracticeOut:
+    """Build a test from the caller's open mistakes (due first). Needs an `Idempotency-Key`
+    header; a retry returns the same test. Attempt it with `POST /tests/{test_id}/attempts`."""
+    if not idempotency_key or not idempotency_key.strip():
+        raise BadRequestError(
+            "Send an Idempotency-Key header so a retry never makes a second test.",
+            code="idempotency_key_required",
+        )
+    await enforce_rate_limit(request, "analytics.practice", str(current.id), PRACTICE_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    result = await practice.create(
+        current.user,
+        exam_slug=data.exam_slug,
+        count=data.count,
+        language=data.language,
+        topic_slug=data.topic_slug,
+        idempotency_key=idempotency_key.strip(),
+    )
+    if result.reused:
+        response.status_code = status.HTTP_200_OK
+    return result
 
 
 @router.get("/mastery")

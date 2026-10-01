@@ -1,7 +1,8 @@
 """Read side of the analytics tables (the write side is `mistakes`, `signals` and `stats`)."""
 
 import uuid
-from datetime import datetime
+from datetime import date as date_type
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -10,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import ConflictError, NotFoundError
 from app.core.time import utcnow
+from app.modules.ai.quota import IST
 from app.modules.analytics.mastery import ALGORITHM_VERSION, Evidence, MasteryParams, score
 from app.modules.analytics.models import (
     AttemptAnswerSignal,
+    ErrorClass,
     MistakeBookEntry,
     MistakeStatus,
     QuestionStat,
@@ -67,17 +70,25 @@ class MistakeOut(BaseModel):
     due: bool
 
 
+class ScheduleDay(BaseModel):
+    date: date_type  # an IST calendar day
+    count: int
+
+
 class MistakeBookOut(BaseModel):
     exam_slug: str
     open_count: int
     due_count: int
     resolved_count: int
+    # Revisions falling due on each of the next 7 IST days (today is counted in due_count).
+    upcoming: list[ScheduleDay]
     items: list[MistakeOut]
 
 
 class SignalOut(BaseModel):
     question_id: uuid.UUID
     signal: str
+    error_class: str | None  # wrong answers only; a hint, not a diagnosis
     time_spent_ms: int
     benchmark_ms: int
     benchmark_source: str
@@ -87,6 +98,7 @@ class AttemptSignalsOut(BaseModel):
     attempt_id: uuid.UUID
     ready: bool  # false until the analytics consumer has processed the attempt
     counts: dict[str, int]
+    error_counts: dict[str, int]
     items: list[SignalOut]
 
 
@@ -134,6 +146,22 @@ class AnalyticsService:
                     ).where(*mine)
                 )
             ).one()
+            local_day = func.date(func.timezone("Asia/Kolkata", MistakeBookEntry.next_review_at))
+            today = now.astimezone(IST).date()
+            horizon = today + timedelta(days=7)
+            upcoming_rows = (
+                await session.execute(
+                    select(local_day.label("day"), func.count())
+                    .where(
+                        *mine,
+                        MistakeBookEntry.status == MistakeStatus.OPEN,
+                        local_day > today,
+                        local_day <= horizon,
+                    )
+                    .group_by(local_day)
+                    .order_by(local_day)
+                )
+            ).all()
             query = (
                 select(MistakeBookEntry, Topic.name)
                 .join(Topic, Topic.id == MistakeBookEntry.topic_id, isouter=True)
@@ -155,6 +183,7 @@ class AnalyticsService:
             open_count=counts[0],
             due_count=counts[1],
             resolved_count=counts[2],
+            upcoming=[ScheduleDay(date=day, count=n) for day, n in upcoming_rows],
             items=[
                 MistakeOut(
                     question_id=e.question_id,
@@ -194,16 +223,21 @@ class AnalyticsService:
             ).all()
             ready = attempt.analytics_status == AnalyticsStatus.DONE
         counts = {signal.value: 0 for signal in TimeSignal}
+        error_counts = {error.value: 0 for error in ErrorClass}
         for row in rows:
             counts[row.signal] += 1
+            if row.error_class:
+                error_counts[row.error_class] += 1
         return AttemptSignalsOut(
             attempt_id=attempt_id,
             ready=ready,
             counts=counts,
+            error_counts=error_counts,
             items=[
                 SignalOut(
                     question_id=r.question_id,
                     signal=r.signal,
+                    error_class=r.error_class,
                     time_spent_ms=r.time_spent_ms,
                     benchmark_ms=r.benchmark_ms,
                     benchmark_source=r.benchmark_source,

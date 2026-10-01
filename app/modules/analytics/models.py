@@ -85,6 +85,17 @@ class TimeSignal(StrEnum):
     SLOW_WRONG = "slow_wrong"  # priority weakness
 
 
+class ErrorClass(StrEnum):
+    """Why a wrong answer was probably wrong, from rules over time, answer changes and difficulty.
+    A hint with a version, never a diagnosis: the student may have simply guessed."""
+
+    CHANGED_MIND = "changed_mind"  # switched answers more than once, then was wrong
+    CARELESS = "careless"  # fast and wrong on an easy or medium question
+    LIKELY_GUESS = "likely_guess"  # fast and wrong on a hard question
+    HARD_QUESTION = "hard_question"  # slow and wrong on a hard question: not a red flag
+    KNOWLEDGE_GAP = "knowledge_gap"  # slow and wrong on an easy or medium question
+
+
 class BenchmarkSource(StrEnum):
     POPULATION = "population"  # median time of everyone who answered it
     BLUEPRINT = "blueprint"  # the test's seconds per question, until enough attempts exist
@@ -107,6 +118,9 @@ class AttemptAnswerSignal(Base):
     benchmark_ms: Mapped[int]
     benchmark_source: Mapped[str] = mapped_column(String(12))
     algorithm_version: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
+    # Wrong answers only (NULL for right ones), with the rule-set version that produced it.
+    error_class: Mapped[str | None] = mapped_column(String(14))
+    classifier_version: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
     __table_args__ = (
@@ -115,6 +129,14 @@ class AttemptAnswerSignal(Base):
             name="signal_valid",
         ),
         CheckConstraint("benchmark_source IN ('population', 'blueprint')", name="source_valid"),
+        CheckConstraint(
+            "error_class IS NULL OR error_class IN ('changed_mind', 'careless', 'likely_guess', "
+            "'hard_question', 'knowledge_gap')",
+            name="error_class_valid",
+        ),
+        CheckConstraint(
+            "(error_class IS NULL) = (classifier_version IS NULL)", name="classifier_consistent"
+        ),
     )
 
 
