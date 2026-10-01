@@ -31,7 +31,7 @@ from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import has_language, published_ai, pyq_pool, recently_seen
 from app.modules.ai.quota import QuotaService, charges_for
 from app.modules.analytics import adaptive_plan as plan
-from app.modules.analytics.mastery import Evidence, MasteryParams, score
+from app.modules.analytics.mastery import MasteryParams, score_stored
 from app.modules.analytics.models import MistakeBookEntry, MistakeStatus, UserTopicMastery
 from app.modules.assessments.models import Test, TestQuestion, TestSection, TestStatus, TestType
 from app.modules.assessments.service import exam_by_slug
@@ -323,23 +323,7 @@ class AdaptivePracticeService:
                 UserTopicMastery.user_id == user_id, UserTopicMastery.exam_id == exam_id
             )
         ):
-            mastery[row.topic_id] = score(
-                Evidence(
-                    row.weighted_right,
-                    row.weighted_total,
-                    row.attempted,
-                    row.correct,
-                    row.last_answered_at,
-                ),
-                now,
-                MasteryParams(
-                    half_life_days=float(row.half_life_days),
-                    prior_right=self._params.prior_right,
-                    prior_wrong=self._params.prior_wrong,
-                    confidence_k=self._params.confidence_k,
-                    ai_weight=self._params.ai_weight,
-                ),
-            ).mastery_pct
+            mastery[row.topic_id] = score_stored(row, now, self._params).mastery_pct
         topic_ids = set(weights) | set(mastery)
         names = dict(
             (

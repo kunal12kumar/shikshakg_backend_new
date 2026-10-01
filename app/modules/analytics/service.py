@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import ConflictError, NotFoundError
 from app.core.time import utcnow
 from app.modules.ai.quota import IST
-from app.modules.analytics.mastery import ALGORITHM_VERSION, Evidence, MasteryParams, score
+from app.modules.analytics.mastery import ALGORITHM_VERSION, MasteryParams, score_stored
 from app.modules.analytics.models import (
     AttemptAnswerSignal,
     ErrorClass,
@@ -290,24 +290,7 @@ class AnalyticsService:
             ).all()
         items = []
         for row, topic_name, subject_name in rows:
-            # Decay with the half-life the evidence was folded with, not today's setting.
-            result = score(
-                Evidence(
-                    row.weighted_right,
-                    row.weighted_total,
-                    row.attempted,
-                    row.correct,
-                    row.last_answered_at,
-                ),
-                now,
-                MasteryParams(
-                    half_life_days=float(row.half_life_days),
-                    prior_right=params.prior_right,
-                    prior_wrong=params.prior_wrong,
-                    confidence_k=params.confidence_k,
-                    ai_weight=params.ai_weight,
-                ),
-            )
+            result = score_stored(row, now, params)
             items.append(
                 TopicMasteryOut(
                     topic_id=row.topic_id,

@@ -26,6 +26,7 @@ from app.modules.pdf_extraction.router import admin_router as pdf_admin_router
 from app.modules.questions.router import admin_router as questions_admin_router
 from app.modules.questions.router import public_router as pyq_public_router
 from app.modules.questions.router import student_router as pyq_student_router
+from app.modules.recommendations.router import router as recommendations_router
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
@@ -52,4 +53,5 @@ api_v1.include_router(ai_explain_router)
 api_v1.include_router(ai_insight_router)
 api_v1.include_router(analytics_router)
 api_v1.include_router(analytics_admin_router)
+api_v1.include_router(recommendations_router)
 api_v1.include_router(files_router)

@@ -122,6 +122,28 @@ def score(evidence: Evidence, now: datetime, params: MasteryParams) -> Score:
     )
 
 
+def score_stored(row: UserTopicMastery, now: datetime, params: MasteryParams) -> Score:
+    """Score a stored evidence row as of `now`. The decay uses the half-life the row was folded
+    with (not today's setting); the prior and confidence constants come from `params`."""
+    return score(
+        Evidence(
+            row.weighted_right,
+            row.weighted_total,
+            row.attempted,
+            row.correct,
+            row.last_answered_at,
+        ),
+        now,
+        MasteryParams(
+            half_life_days=float(row.half_life_days),
+            prior_right=params.prior_right,
+            prior_wrong=params.prior_wrong,
+            confidence_k=params.confidence_k,
+            ai_weight=params.ai_weight,
+        ),
+    )
+
+
 async def apply_attempt(session: AsyncSession, attempt_id: uuid.UUID, params: MasteryParams) -> int:
     """Refold the evidence of every topic this attempt touched from the user's full (windowed)
     history in that topic. Returns the number of rows written."""
