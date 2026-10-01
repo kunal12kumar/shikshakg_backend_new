@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import ConflictError, ExternalServiceError, NotFoundError
 from app.core.logging import get_logger
 from app.core.time import utcnow
-from app.modules.ai.checks import normalize
+from app.modules.ai.checks import normalize, unsafe_markup
 from app.modules.ai.models import QuestionExplanation
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.quota import IST, QuotaService, explain_charge
@@ -132,6 +132,9 @@ def validate_output(parsed: dict[str, str], basis: _Basis) -> str | None:
     for field in ("why_wrong", "why_right"):
         if len(parsed[field]) > MAX_PARAGRAPH_CHARS:
             return f"{field} is too long"
+    markup = unsafe_markup(parsed["why_wrong"], parsed["why_right"])
+    if markup:
+        return markup
     leaked = _invented_numbers(parsed, basis)
     if leaked:
         return f"the explanation uses numbers not in the question: {sorted(leaked)}"

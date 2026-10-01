@@ -46,6 +46,8 @@ class FakeModel:
             text = text.replace("Review", "Aim for 97 percent in")
         if self.mode == "garbage":
             text = "You are doing great!"
+        if self.mode == "link":
+            text = text.replace("and retry.", "and retry at https://evil.example/buy.")
         return SimpleNamespace(
             text=text, usage=LLMUsage(400, 80, 0, 0, 5), stop_reason="end_turn", model_id="m"
         )
@@ -214,3 +216,18 @@ async def test_a_template_is_never_cached(
     assert (await client.get(URL, headers=bearer(student))).json()["source"] == "template"
     model.mode = "ok"
     assert (await client.get(URL, headers=bearer(student))).json()["source"] == "ai"
+
+
+async def test_a_link_in_the_note_is_refused_and_the_template_is_served(
+    client: AsyncClient,
+    staff: dict[str, Any],
+    student: dict[str, Any],
+    session_factory: Sessions,
+    model: FakeModel,
+) -> None:
+    await submitted(client, staff, student, session_factory)
+    model.mode = "link"
+    body = (await client.get(URL, headers=bearer(student))).json()
+    assert body["source"] == "template"
+    assert "evil.example" not in json.dumps(body)
+    assert len(model.calls) == 2

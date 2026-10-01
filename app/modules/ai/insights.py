@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import NotFoundError
 from app.core.logging import get_logger
+from app.modules.ai.checks import unsafe_markup
 from app.modules.assessments.models import AttemptStatus, AttemptTopicStat, TestAttempt
 from app.modules.catalog.models import Subject, Topic
 from app.modules.identity.models import User
@@ -134,6 +135,9 @@ def validate_insight(parsed: dict[str, str], facts: InsightFacts) -> str | None:
             return f"{tag} is empty"
         if len(parsed[tag]) > _MAX_SECTION_CHARS:
             return f"{tag} is too long"
+    markup = unsafe_markup(*parsed.values())
+    if markup:
+        return markup
     # Every number in the output must come from the facts.
     fact_nums = facts.all_numbers()
     output_text = " ".join(parsed.values())

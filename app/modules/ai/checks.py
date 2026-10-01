@@ -56,6 +56,23 @@ def jaccard(a: str, b: str) -> float:
     return len(wa & wb) / len(wa | wb)
 
 
+_MARKUP = re.compile(
+    r"https?://|(?<!\w)www\.|(?<!\w)javascript:|(?<!\w)data:text|</?[a-zA-Z!][^>]*>|\]\(|(?<!\w)mailto:",
+    re.I,
+)
+
+
+def unsafe_markup(*texts: str) -> str | None:
+    """A reason when model output carries a link, HTML or a markdown link, else None. Output
+    is shown to students and may be injected by hostile context; none of these has a place in a
+    short explanation, so they are refused rather than escaped."""
+    for text in texts:
+        found = _MARKUP.search(text)
+        if found:
+            return f"output contains a link or markup ({found.group(0)[:20]!r})"
+    return None
+
+
 def content_rules(draft: GeneratedDraft, language: str) -> list[CheckResult]:
     results: list[CheckResult] = []
     options = draft.options_dict()
@@ -83,6 +100,9 @@ def content_rules(draft: GeneratedDraft, language: str) -> list[CheckResult]:
         )
     else:
         results.append(CheckResult("script", CheckVerdict.PASS))
+    markup = unsafe_markup(draft.question, draft.explanation, *options.values())
+    if markup:
+        results.append(CheckResult("markup", CheckVerdict.FAIL, markup))
     if normalize(draft.explanation) == normalize(draft.question):
         results.append(
             CheckResult("explanation", CheckVerdict.FAIL, "explanation repeats the stem")

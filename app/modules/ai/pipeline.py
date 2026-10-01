@@ -840,6 +840,24 @@ class GenerationPipeline:
 
     async def _finish_run(self, run_id: uuid.UUID, result: RunResult, unpriced: bool) -> None:
         cost = None if unpriced else result.cost_usd
+        statuses: dict[str, int] = {}
+        for item in result.items:
+            statuses[item.status.value] = statuses.get(item.status.value, 0) + 1
+        # One line per run; prompts and generated text are deliberately not logged. The run row
+        # holds exam, policy and prompt versions, so the id is the join key.
+        log.info(
+            "ai.run",
+            run_id=str(run_id),
+            status=result.status.value,
+            items=len(result.items),
+            accepted=len(result.accepted),
+            item_statuses=statuses,
+            llm_calls=result.llm_calls,
+            input_tokens=sum(i.input_tokens for i in result.items),
+            output_tokens=sum(i.output_tokens for i in result.items),
+            cost_usd=None if cost is None else str(cost),
+            latency_ms=result.latency_ms,
+        )
         async with self._sessions() as session, session.begin():
             await session.execute(
                 update(AiGenerationRun)

@@ -10,6 +10,7 @@ is evidence the key is right and the question unambiguous (plan §12.5 step 3).
 """
 
 import asyncio
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
@@ -140,6 +141,9 @@ class QuestionGenerator:
             return await asyncio.to_thread(call)
 
 
+_FENCE = re.compile(r"</?\s*context\s*>", re.I)
+
+
 def build_user_prompt(
     source: SourceQuestion,
     grounding: GroundingContext | None,
@@ -158,7 +162,7 @@ def build_user_prompt(
     ]
     if grounding is not None and grounding.ok:
         parts.append(
-            f"GROUNDING CONTEXT (page: {grounding.title}):\n<context>\n{grounding.text}\n</context>"
+            f"GROUNDING CONTEXT (page: {grounding.title}):\n<context>\n{_FENCE.sub('', grounding.text)}\n</context>"
         )
     else:
         parts.append("GROUNDING CONTEXT: none supplied.")
@@ -237,7 +241,7 @@ class DraftCritic:
         options = "\n".join(f"{k}. {v}" for k, v in draft.options_dict().items())
         text = (
             f"SOURCE QUESTION:\n{source.stem}\n{source_options}\n\n"
-            f"GROUNDING CONTEXT (page: {grounding.title}):\n<context>\n{grounding.text}\n</context>\n\n"
+            f"GROUNDING CONTEXT (page: {grounding.title}):\n<context>\n{_FENCE.sub('', grounding.text)}\n</context>\n\n"
             f"NEW QUESTION:\n{draft.question}\n{options}\nKEY: {draft.answer}\n"
             f"EVIDENCE CITED: {draft.evidence}\n\n"
             "EXISTING QUESTIONS:\n" + ("\n---\n".join(neighbors) if neighbors else "(none)")
