@@ -197,6 +197,11 @@ class GenerationPipeline:
         self._grounding = grounding
         self._indexer = indexer
 
+    async def aclose(self) -> None:
+        close = getattr(self._grounding, "aclose", None)
+        if close is not None:
+            await close()
+
     # ── public ───────────────────────────────────────────────────────────────────────────────
 
     async def run(

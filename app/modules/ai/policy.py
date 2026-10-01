@@ -42,6 +42,15 @@ class PolicyValues(BaseModel):
     max_job_cost_usd: Decimal = Field(default=Decimal("1.00"), ge=0)
     max_questions_per_request: int = Field(default=30, ge=1, le=200)
 
+    # ── practice tests ───────────────────────────────────────────────────────────────────────
+    practice_recent_days: int = Field(
+        default=30, ge=0, le=365
+    )  # do not repeat questions seen lately
+    # Background generation into the review queue when a practice request found too few
+    # published questions. Off by default: it spends money without a student waiting for it.
+    bank_fill_enabled: bool = False
+    bank_fill_cooldown_hours: int = Field(default=6, ge=0, le=720)
+
     # ── generation parameters (starting points; tuned on the golden set) ───────────────────────
     generation_temperature: float = Field(default=0.4, ge=0, le=1)
     generation_max_tokens: int = Field(default=2048, ge=256, le=8192)

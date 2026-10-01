@@ -12,6 +12,7 @@ from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.ai.policy import PolicyService
+from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
 from app.modules.assessments.admin import AssessmentAdminService
 from app.modules.assessments.service import AssessmentService
@@ -56,6 +57,7 @@ class Container:
     courses_admin: CourseAdminService
     ai_policies: PolicyService
     ai_quota: QuotaService
+    ai_practice: PracticeService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -107,6 +109,8 @@ def build_container(
     razorpay_key_secret = (
         settings.RAZORPAY_KEY_SECRET.get_secret_value() if settings.RAZORPAY_KEY_SECRET else ""
     )
+    ai_policies = PolicyService(session_factory)
+    ai_quota = QuotaService()
     return Container(
         settings=settings,
         engine=engine,
@@ -157,6 +161,14 @@ def build_container(
             complete_threshold_pct=settings.LECTURE_COMPLETE_THRESHOLD_PCT,
         ),
         courses_admin=CourseAdminService(session_factory, storage),
-        ai_policies=PolicyService(session_factory),
-        ai_quota=QuotaService(),
+        ai_policies=ai_policies,
+        ai_quota=ai_quota,
+        ai_practice=PracticeService(
+            session_factory,
+            policies=ai_policies,
+            quota=ai_quota,
+            seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
+            correct_marks=settings.PRACTICE_CORRECT_MARKS,
+            negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
+        ),
     )

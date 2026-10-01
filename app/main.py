@@ -54,6 +54,7 @@ def create_app(
         app.state.courses_admin = container.courses_admin
         app.state.ai_policies = container.ai_policies
         app.state.ai_quota = container.ai_quota
+        app.state.ai_practice = container.ai_practice
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

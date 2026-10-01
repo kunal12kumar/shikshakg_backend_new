@@ -59,6 +59,7 @@ celery_app.conf.update(
         "commerce.*": {"queue": "critical"},
         "assessments.*": {"queue": "default"},
         "ai.sweep_embeddings": {"queue": "default"},
+        "ai.sweep_practice_jobs": {"queue": "default"},
         "ai.*": {"queue": "ai"},
     },
     task_soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT_SECONDS,
@@ -93,6 +94,11 @@ celery_app.conf.update(
             "task": "assessments.auto_submit_expired",
             "schedule": settings.ATTEMPT_SWEEP_INTERVAL_SECONDS,
             "options": {"expires": 50},
+        },
+        "ai-practice-sweep": {
+            "task": "ai.sweep_practice_jobs",
+            "schedule": 60.0,
+            "options": {"expires": 55},
         },
         "ai-embedding-sweep": {
             "task": "ai.sweep_embeddings",

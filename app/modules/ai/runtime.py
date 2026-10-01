@@ -21,6 +21,7 @@ from app.platform.llm.semaphore import DistributedSemaphore
 class AiRuntime:
     embedder: EmbeddingService
     indexer: EmbeddingIndexer
+    redis: Redis | None = None
 
 
 def build_ai_runtime(
@@ -47,6 +48,7 @@ def build_ai_runtime(
     return AiRuntime(
         embedder,
         EmbeddingIndexer(session_factory, embedder, concurrency=settings.BEDROCK_MAX_CONCURRENCY),
+        redis,
     )
 
 

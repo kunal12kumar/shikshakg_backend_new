@@ -38,6 +38,8 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     "commerce.order_paid": EventRoute(task="commerce.send_receipt_email", queue="critical"),
     # AI (Phase 6.1): questions whose embedding must be (re)built. AI queue: Bedrock-bound.
     "ai.questions_changed": EventRoute(task="ai.handle_questions_changed", queue="ai"),
+    "ai.practice_requested": EventRoute(task="ai.handle_practice_requested", queue="ai"),
+    "ai.bank_fill_requested": EventRoute(task="ai.handle_bank_fill_requested", queue="ai"),
     # Test engine (Phase 4): a submitted attempt. Analytics (Phase 7) consumes it; until then the
     # consumer only records receipt.
     "assessments.attempt_submitted": EventRoute(
