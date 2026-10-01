@@ -1,0 +1,765 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha India",
+      "status": "success",
+      "title": "History of Buddhism in India",
+      "url": "https://en.wikipedia.org/wiki/History_of_Buddhism_in_India",
+      "from_cache": true,
+      "chars": 3493,
+      "error": null
+    },
+    "draft": {
+      "question": "गौतम बुद्ध के उपदेशों में किस तत्व को मध्यम मार्ग के रूप में प्रचारित किया गया था?",
+      "options": {
+        "A": "आत्म-त्याग और एकाग्रता-ध्यान",
+        "B": "आत्म-संयम और करुणा",
+        "C": "आत्म-संतुष्टि और आत्म-विनाश",
+        "D": "आत्म-साधना और आत्म-अनुशासन"
+      },
+      "answer": "B",
+      "evidence": "He employed sramana practices in a specific way, denouncing extreme asceticism and sole concentration-meditation, which were sramanic practices. Instead, he propagated a Middle Way between the extremes of self-indulgence and self-mortification, in which self-restraint and compassion are central elements.",
+      "explanation": "गौतम बुद्ध ने अपने उपदेशों में आत्म-संयम और करुणा को मध्यम मार्ग के रूप में प्रचारित किया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6598,
+      "jaccard_to_source": 0.105,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2067,
+      "out": 238
+    },
+    "cost_usd": "0.001955",
+    "latency_ms": 2283
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation India",
+      "status": "success",
+      "title": "Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "from_cache": true,
+      "chars": 3499,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के बारे में निम्नलिखित में से कौन सा कथन असत्य है?",
+      "options": {
+        "A": "सिन्धु घाटी सभ्यता का विस्तार पाकिस्तान, उत्तर-पश्चिमी भारत और उत्तर-पूर्व अफगानिस्तान तक था।",
+        "B": "सिन्धु घाटी सभ्यता का समय 3300 ईसा पूर्व से 1300 ईसा पूर्व तक था।",
+        "C": "सिन्धु घाटी सभ्यता का नामकरण सिन्धु नदी के नाम पर किया गया है।",
+        "D": "सिन्धु घाटी सभ्यता के केवल दो प्रमुख शहरों की खुदाई की गई है।"
+      },
+      "answer": "D",
+      "evidence": "Although over a thousand Mature Harappan sites have been reported and nearly a hundred excavated, there are only five major urban centres",
+      "explanation": "सिन्धु घाटी सभ्यता के पांच प्रमुख शहरों की खुदाई की गई है, न कि केवल दो की।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.8295,
+      "jaccard_to_source": 0.786,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2128,
+      "out": 254
+    },
+    "cost_usd": "0.002004",
+    "latency_ms": 1382
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names India",
+      "status": "success",
+      "title": "Names of India",
+      "url": "https://en.wikipedia.org/wiki/Names_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "उदयगिरि गुफाएँ किस स्थान के निकट स्थित हैं?",
+      "options": {
+        "A": "भुवनेश्वर",
+        "B": "उज्जैन",
+        "C": "वाराणसी",
+        "D": "नासिक"
+      },
+      "answer": "A",
+      "evidence": "\"The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.\"",
+      "explanation": "उदयगिरि गुफाएँ भुवनेश्वर के निकट स्थित हैं।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.5058,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2015,
+      "out": 166
+    },
+    "cost_usd": "0.001709",
+    "latency_ms": 1345
+  },
+  {
+    "position": 4,
+    "source_external_id": "bihar2026_history_a_007",
+    "topic": "Gupta Empire",
+    "source_stem": "भारतीय संस्कृति का 'स्वर्ण युग' कहा जाता है–",
+    "source_options": {
+      "A": "राजपूत काल को",
+      "B": "गुप्त काल को",
+      "C": "चोल काल को",
+      "D": "मौर्य काल को"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Gupta Empire India",
+      "status": "success",
+      "title": "Gupta Empire",
+      "url": "https://en.wikipedia.org/wiki/Gupta_Empire",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "गुप्त साम्राज्य की राजधानी कहाँ स्थित थी?",
+      "options": {
+        "A": "मगध",
+        "B": "पाटलिपुत्र",
+        "C": "वाराणसी",
+        "D": "उज्जैन"
+      },
+      "answer": "B",
+      "evidence": "Proponents of this theory note that Magadha is location of the dynasty's reputed capital, Pataliputra.",
+      "explanation": "गुप्त साम्राज्य की राजधानी पाटलिपुत्र में स्थित थी।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.3857,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1957,
+      "out": 138
+    },
+    "cost_usd": "0.001576",
+    "latency_ms": 1495
+  },
+  {
+    "position": 5,
+    "source_external_id": "bihar2026_history_a_008",
+    "topic": "Ancient Art and Architecture",
+    "source_stem": "कोणार्क मंदिर के देवता हैं–",
+    "source_options": {
+      "A": "सूर्य",
+      "B": "शिव",
+      "C": "कृष्णा",
+      "D": "ब्रह्मा"
+    },
+    "status": "invalid_output",
+    "reason": "output was not a valid question: missing tags: B, C",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Art and Architecture India",
+      "status": "success",
+      "title": "Indian architecture",
+      "url": "https://en.wikipedia.org/wiki/Indian_architecture",
+      "from_cache": true,
+      "chars": 3495,
+      "error": null
+    },
+    "draft": null,
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {},
+    "tokens": {
+      "in": 0,
+      "out": 0
+    },
+    "cost_usd": "0",
+    "latency_ms": 1963
+  },
+  {
+    "position": 6,
+    "source_external_id": "bihar2026_history_a_009",
+    "topic": "Eras and Calendars",
+    "source_stem": "भारत सरकार द्वारा प्रयोग में आने वाला शक संवत् किसने प्रारंभ किया था?",
+    "source_options": {
+      "A": "कनिष्ठ",
+      "B": "विक्रमादित्य",
+      "C": "अशोक",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Eras and Calendars India",
+      "status": "success",
+      "title": "Hindu calendar",
+      "url": "https://en.wikipedia.org/wiki/Hindu_calendar",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "हिंदू कैलेंडर में विक्रम संवत् किसके द्वारा प्रारंभ किया गया था?",
+      "options": {
+        "A": "विक्रमादित्य",
+        "B": "समुद्रगुप्त",
+        "C": "कनिष्ठ",
+        "D": "अशोक"
+      },
+      "answer": "A",
+      "evidence": "Of the various regional calendars, the most studied and known Hindu calendars are the Shalivahana Shaka (associated with the King Shalivahana and basis for the Indian national calendar) found in the Deccan region of Southern India and the Vikram Samvat (Bikrami) found in Nepal and the North and Central regions of India – both of which emphasize the lunar cycle.",
+      "explanation": "विक्रम संवत् हिंदू कैलेंडर में एक प्रमुख पंचांग है जिसे विक्रमादित्य द्वारा प्रारंभ किया गया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6102,
+      "jaccard_to_source": 0.333,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1924,
+      "out": 200
+    },
+    "cost_usd": "0.001747",
+    "latency_ms": 1613
+  },
+  {
+    "position": 7,
+    "source_external_id": "bihar2026_history_a_010",
+    "topic": "Harshavardhana and the Post-Gupta Period",
+    "source_stem": "हर्षवर्धन के शासन काल में भारत में कौन आया था?",
+    "source_options": {
+      "A": "फ़ाहियान",
+      "B": "ह्वेनसांग",
+      "C": "लॉर्ड डलहौजी",
+      "D": "हिटलर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Harshavardhana and the Post-Gupta Period India",
+      "status": "success",
+      "title": "Harsha",
+      "url": "https://en.wikipedia.org/wiki/Harsha",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "हर्षवर्धन के शासन काल में किस चीनी यात्री ने भारत का दौरा किया था?",
+      "options": {
+        "A": "फ़ाहियान",
+        "B": "ह्वेनसांग",
+        "C": "मार्को पोलो",
+        "D": "इब्न बतूता"
+      },
+      "answer": "B",
+      "evidence": "The Chinese traveller Xuanzang visited the imperial court of Harsha and wrote a very favourable account of him (as Shiladitya), praising his justice and generosity.",
+      "explanation": "हर्षवर्धन के शासन काल में चीनी यात्री ह्वेनसांग ने भारत का दौरा किया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.7661,
+      "jaccard_to_source": 0.438,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2093,
+      "out": 163
+    },
+    "cost_usd": "0.001757",
+    "latency_ms": 987
+  },
+  {
+    "position": 8,
+    "source_external_id": "bihar2026_history_a_011",
+    "topic": "Mauryan Empire",
+    "source_stem": "सारनाथ में किस सम्राट का स्तंभ है?",
+    "source_options": {
+      "A": "अकबर",
+      "B": "अशोक",
+      "C": "शेरशाह",
+      "D": "शाहजहाँ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mauryan Empire Ashoka and Dhamma India",
+      "status": "success",
+      "title": "Maurya Empire",
+      "url": "https://en.wikipedia.org/wiki/Maurya_Empire",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "मौर्य साम्राज्य के किस सम्राट ने बौद्ध धर्म को अपनाया और उसे प्रोत्साहित किया?",
+      "options": {
+        "A": "चंद्रगुप्त मौर्य",
+        "B": "बिंदुसार",
+        "C": "अशोक",
+        "D": "समुद्रगुप्त"
+      },
+      "answer": "C",
+      "evidence": "After the Kalinga War in which Ashoka's troops visited much violence on the region, he embraced Buddhism and promoted its tenets in edicts scattered around South Asia, most commonly in clusters along the well-traveled road networks.",
+      "explanation": "अशोक ने कलिंग युद्ध के बाद बौद्ध धर्म को अपनाया और उसे प्रोत्साहित किया।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6089,
+      "jaccard_to_source": 0.105,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1941,
+      "out": 179
+    },
+    "cost_usd": "0.001687",
+    "latency_ms": 1243
+  },
+  {
+    "position": 9,
+    "source_external_id": "bihar2026_history_a_013",
+    "topic": "Mahajanapadas and Magadha",
+    "source_stem": "निम्नलिखित में कौन-सा एक अन्य तीनों के समसामयिक नहीं था?",
+    "source_options": {
+      "A": "बिम्बिसार",
+      "B": "गौतम बुद्ध",
+      "C": "मिलिंद",
+      "D": "प्रसेनजित"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mahajanapadas and Magadha India",
+      "status": "success",
+      "title": "Mahajanapadas",
+      "url": "https://en.wikipedia.org/wiki/Mahajanapadas",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "महाजनपदों की सूची में कौन-सा जनपद उत्तरापथ से सम्बन्धित नहीं था?",
+      "options": {
+        "A": "अंग",
+        "B": "मगध",
+        "C": "कम्बोज",
+        "D": "गन्धार"
+      },
+      "answer": "A",
+      "evidence": "Another Buddhist text, the Digha Nikaya, mentions twelve Mahajanapadas from the above list and omits four of them (Assaka, Avanti, Gandhara, and Kamboja).",
+      "explanation": "अंग उत्तरापथ से सम्बन्धित नहीं था, जबकि कम्बोज और गन्धार उत्तरापथ से सम्बन्धित थे।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6603,
+      "jaccard_to_source": 0.278,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 2050,
+      "out": 175
+    },
+    "cost_usd": "0.001765",
+    "latency_ms": 1426
+  },
+  {
+    "position": 10,
+    "source_external_id": "bihar2026_history_a_014",
+    "topic": "Vedic Age",
+    "source_stem": "निम्नलिखित चार वेदों में से किस एक में जादुई माया और वशीकरण का वर्णन है?",
+    "source_options": {
+      "A": "ऋग्वेद",
+      "B": "यजुर्वेद",
+      "C": "सामवेद",
+      "D": "अथर्ववेद"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Vedic Age India",
+      "status": "success",
+      "title": "Vedic period",
+      "url": "https://en.wikipedia.org/wiki/Vedic_period",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "वैदिक काल में, किस संस्कृति को इण्डो-आर्यन भौतिक संस्कृति के साथ पहचाना गया है?",
+      "options": {
+        "A": "ओचर रंगीन पॉटरी संस्कृति",
+        "B": "गंधरा कब्र संस्कृति",
+        "C": "ब्लैक एंड रेड वेयर संस्कृति",
+        "D": "पेंटेड ग्रे वेयर संस्कृति"
+      },
+      "answer": "A",
+      "evidence": "Archaeological cultures identified with phases of Indo-Aryan material culture include the Ochre Coloured Pottery culture (OCP), the Gandhara grave culture, the Black and Red ware culture (BRW) and the Painted Grey Ware culture (PGW).",
+      "explanation": "ओचर रंगीन पॉटरी संस्कृति वैदिक काल में इण्डो-आर्यन भौतिक संस्कृति के साथ पहचानी गई संस्कृतियों में से एक है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.497,
+      "jaccard_to_source": 0.12,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 2024,
+      "out": 229
+    },
+    "cost_usd": "0.001892",
+    "latency_ms": 1497
+  },
+  {
+    "position": 11,
+    "source_external_id": "bihar2026_history_a_016",
+    "topic": "Ancient Literature",
+    "source_stem": "सर्वप्राचीन विधि ग्रन्थ कौन है?",
+    "source_options": {
+      "A": "मनुस्मृति",
+      "B": "कामसूत्र",
+      "C": "पाणिनीय",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Literature India",
+      "status": "success",
+      "title": "Sanskrit literature",
+      "url": "https://en.wikipedia.org/wiki/Sanskrit_literature",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय धर्मग्रंथों में से किस ग्रंथ को सबसे पहले लिखा गया था?",
+      "options": {
+        "A": "महाभारत",
+        "B": "रामायण",
+        "C": "ऋग्वेद",
+        "D": "अथर्ववेद"
+      },
+      "answer": "C",
+      "evidence": "Literature in the older language begins during the Vedic period with the composition of the Rigveda between about 1500 and 1000 BCE",
+      "explanation": "ऋग्वेद को सबसे पहले लिखा गया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6517,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1905,
+      "out": 143
+    },
+    "cost_usd": "0.001546",
+    "latency_ms": 1131
+  },
+  {
+    "position": 12,
+    "source_external_id": "bihar2026_history_a_021",
+    "topic": "Sources of Ancient History",
+    "source_stem": "पुरातन अवशेषों के कालक्रम का निर्धारण किस पद्धति से होता है?",
+    "source_options": {
+      "A": "चालन",
+      "B": "C₁₄",
+      "C": "कार्बनथान",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Sources of Ancient History India",
+      "status": "success",
+      "title": "Historiography of India",
+      "url": "https://en.wikipedia.org/wiki/Historiography_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय इतिहास के बारे में विदेशी विवरणों का एक महत्वपूर्ण स्रोत कौन सा है?",
+      "options": {
+        "A": "इंडिका (मेगस्थनीज़)",
+        "B": "विचारश्रेणी",
+        "C": "अकबरनामा",
+        "D": "पृथ्वीराज रासो"
+      },
+      "answer": "A",
+      "evidence": "\"Indica (Megasthenes) by Megasthenes\"",
+      "explanation": "मेगस्थनीज़ द्वारा लिखित इंडिका प्राचीन भारतीय इतिहास के बारे में एक महत्वपूर्ण विदेशी विवरण है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.4621,
+      "jaccard_to_source": 0.13,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2067,
+      "out": 151
+    },
+    "cost_usd": "0.001694",
+    "latency_ms": 1090
+  },
+  {
+    "position": 13,
+    "source_external_id": "bihar2026_history_a_034",
+    "topic": "Jainism",
+    "source_stem": "जैनियों के अनुसार, जैन धर्म के संस्थापक कौन हैं?",
+    "source_options": {
+      "A": "ऋषभ",
+      "B": "महावीर",
+      "C": "अरिष्टनेमी",
+      "D": "पार्श्वनाथ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Jainism India",
+      "status": "success",
+      "title": "Jainism",
+      "url": "https://en.wikipedia.org/wiki/Jainism",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "जैन धर्म के अनुसार, 23वें तीर्थंकर कौन थे?",
+      "options": {
+        "A": "ऋषभनाथ",
+        "B": "अरिष्टनेमी",
+        "C": "पार्श्वनाथ",
+        "D": "महावीर"
+      },
+      "answer": "C",
+      "evidence": "The 23rd tirthankara, Pārśvanātha, is dated by historians to the c. 8th or 7th century BCE, making him likely the tradtion's earliest historical figure.",
+      "explanation": "जैन धर्म के अनुसार, 23वें तीर्थंकर पार्श्वनाथ थे।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6284,
+      "jaccard_to_source": 0.455,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2011,
+      "out": 166
+    },
+    "cost_usd": "0.001705",
+    "latency_ms": 998
+  },
+  {
+    "position": 14,
+    "source_external_id": "bihar2026_history_a_038",
+    "topic": "Ancient Centres of Learning",
+    "source_stem": "निम्न में से कौन-सा प्राचीनतम गुरुकुल है?",
+    "source_options": {
+      "A": "उज्जैन",
+      "B": "नालंदा",
+      "C": "विक्रमशिला",
+      "D": "तक्षशिला"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Centres of Learning India",
+      "status": "success",
+      "title": "Ancient institutions of learning in the Indian subcontinent",
+      "url": "https://en.wikipedia.org/wiki/Ancient_institutions_of_learning_in_the_Indian_subcontinent",
+      "from_cache": true,
+      "chars": 3498,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय उपमहाद्वीप में स्थित सोमपुर महाविहार कहाँ स्थित है?",
+      "options": {
+        "A": "तक्षशिला",
+        "B": "पाकिस्तान",
+        "C": "बांग्लादेश",
+        "D": "श्रीलंका"
+      },
+      "answer": "C",
+      "evidence": "Somapura Mahavihara in Paharpur, Badalgachhi Upazila, Naogaon District, Bangladesh is among the best known viharas, monasteries, in the Indian subcontinent and is one of the most important archaeological sites in the country.",
+      "explanation": "सोमपुर महाविहार बांग्लादेश में स्थित है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.5248,
+      "jaccard_to_source": 0.133,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2006,
+      "out": 170
+    },
+    "cost_usd": "0.001713",
+    "latency_ms": 1197
+  },
+  {
+    "position": 15,
+    "source_external_id": "bihar2026_history_a_043",
+    "topic": "South Indian Kingdoms",
+    "source_stem": "चोल प्रशासन की मुख्य विशेषता क्या थी?",
+    "source_options": {
+      "A": "सैनिक संगठन",
+      "B": "ग्रामीण स्वायत्तता",
+      "C": "शहरी प्रशासन",
+      "D": "केन्द्रीय शासन"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History South Indian Kingdoms India",
+      "status": "success",
+      "title": "History of South India",
+      "url": "https://en.wikipedia.org/wiki/History_of_South_India",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन दक्षिण भारत में तीन तमिल राजवंशों में से एक पांड्य राजवंश की राजधानी क्या थी?",
+      "options": {
+        "A": "मदुरै",
+        "B": "कोरके",
+        "C": "तिरुनेलवेली",
+        "D": "अदिचनल्लूर"
+      },
+      "answer": "B",
+      "evidence": "Pandyas are mentioned in Sangam literature (c. 400 BCE – 300 CE) as well as by Greek and Roman sources during this period.",
+      "explanation": "प्राचीन पांड्य राजवंश का उल्लेख संगम साहित्य में किया गया है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.3472,
+      "jaccard_to_source": 0.158,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 2068,
+      "out": 171
+    },
+    "cost_usd": "0.001757",
+    "latency_ms": 1175
+  }
+]

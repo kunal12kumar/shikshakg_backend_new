@@ -16,7 +16,6 @@ from alembic import op
 
 from app.db.migration_helpers import create_updated_at_trigger_sql, drop_updated_at_trigger_sql
 
-
 revision: str = "2c3a586f8109"
 down_revision: str | None = "27527ff5efff"
 branch_labels: str | Sequence[str] | None = None

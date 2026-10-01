@@ -1,0 +1,1640 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha India",
+      "status": "success",
+      "title": "History of Buddhism in India",
+      "url": "https://en.wikipedia.org/wiki/History_of_Buddhism_in_India",
+      "from_cache": true,
+      "chars": 3493,
+      "error": null
+    },
+    "draft": {
+      "question": "गौतम बुद्ध के पिता कौन थे?",
+      "options": {
+        "A": "बिंबिसार",
+        "B": "अजातशत्रु",
+        "C": "सुदोधना",
+        "D": "प्रसेनजित्"
+      },
+      "answer": "C",
+      "evidence": "The Buddha was born to a Kapilavastu head of the Shakya republic named Suddhodana.",
+      "explanation": "गौतम बुद्ध के पिता का नाम सुदोधना था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.2
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5673
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.7179
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.7179
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5673,
+      "nearest_bank": 0.7179,
+      "nearest_pyq": 0.7179
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5673,
+      "jaccard_to_source": 0.2,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2027,
+      "out": 132
+    },
+    "cost_usd": "0.001614",
+    "latency_ms": 1945
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation India",
+      "status": "success",
+      "title": "Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "from_cache": true,
+      "chars": 3499,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के पतन का प्रमुख कारण क्या माना जाता है?",
+      "options": {
+        "A": "मरुस्थलीकरण",
+        "B": "विदेशी आक्रमण",
+        "C": "आंतरिक विद्रोह",
+        "D": "जलवायु परिवर्तन"
+      },
+      "answer": "D",
+      "evidence": "A gradual drying of the region during the 3rd millennium BCE may have been the initial stimulus for its urbanisation.",
+      "explanation": "सिन्धु घाटी सभ्यता के पतन का एक प्रमुख कारण जलवायु परिवर्तन और क्षेत्र में सूखे की स्थिति का बढ़ना माना जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.2
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6826
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6194
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6194
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6826,
+      "nearest_bank": 0.6194,
+      "nearest_pyq": 0.6194
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6826,
+      "jaccard_to_source": 0.2,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2031,
+      "out": 163
+    },
+    "cost_usd": "0.001708",
+    "latency_ms": 1654
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names India",
+      "status": "success",
+      "title": "Names of India",
+      "url": "https://en.wikipedia.org/wiki/Names_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "ओडिशा के उदयगिरि गुफाओं के पास किस राजा का हाथीगुम्फा शिलालेख पाया गया है?",
+      "options": {
+        "A": "अशोक",
+        "B": "खरवेल",
+        "C": "चंद्रगुप्त मौर्य",
+        "D": "समुद्रगुप्त"
+      },
+      "answer": "B",
+      "evidence": "The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.",
+      "explanation": "उदयगिरि गुफाओं के पास हाथीगुम्फा शिलालेख में उल्लिखित राजा खरवेल है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.056
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4353
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4538
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4538
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4353,
+      "nearest_bank": 0.4538,
+      "nearest_pyq": 0.4538
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4353,
+      "jaccard_to_source": 0.056,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2025,
+      "out": 193
+    },
+    "cost_usd": "0.001797",
+    "latency_ms": 2011
+  },
+  {
+    "position": 4,
+    "source_external_id": "bihar2026_history_a_007",
+    "topic": "Gupta Empire",
+    "source_stem": "भारतीय संस्कृति का 'स्वर्ण युग' कहा जाता है–",
+    "source_options": {
+      "A": "राजपूत काल को",
+      "B": "गुप्त काल को",
+      "C": "चोल काल को",
+      "D": "मौर्य काल को"
+    },
+    "status": "validation_failed",
+    "reason": "the evidence quote does not appear word for word in the supplied context; quote a sentence exactly as written there",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Gupta Empire India",
+      "status": "success",
+      "title": "Gupta Empire",
+      "url": "https://en.wikipedia.org/wiki/Gupta_Empire",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "गुप्त साम्राज्य की राजधानी कहाँ स्थित थी?",
+      "options": {
+        "A": "पाटलिपुत्र",
+        "B": "वाराणसी",
+        "C": "मथुरा",
+        "D": "उज्जैन"
+      },
+      "answer": "A",
+      "evidence": "Proponents of this theory note that Magadha is location of the dynasty's reputed capital, Pataliputra.",
+      "explanation": "गुप्त साम्राज्य की राजधानी पाटलिपुत्र में स्थित थी।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "fail",
+        "message": "the evidence quote does not appear word for word in the supplied context; quote a sentence exactly as written there",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.3941,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1958,
+      "out": 139
+    },
+    "cost_usd": "0.001579",
+    "latency_ms": 1237
+  },
+  {
+    "position": 5,
+    "source_external_id": "bihar2026_history_a_008",
+    "topic": "Ancient Art and Architecture",
+    "source_stem": "कोणार्क मंदिर के देवता हैं–",
+    "source_options": {
+      "A": "सूर्य",
+      "B": "शिव",
+      "C": "कृष्णा",
+      "D": "ब्रह्मा"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Art and Architecture India",
+      "status": "success",
+      "title": "Indian architecture",
+      "url": "https://en.wikipedia.org/wiki/Indian_architecture",
+      "from_cache": true,
+      "chars": 3495,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय वास्तुकला में निम्नलिखित में से कौन-सी शैली दक्षिण भारत में विकसित हुई?",
+      "options": {
+        "A": "नागर शैली",
+        "B": "द्रविड़ शैली",
+        "C": "कलिंग शैली",
+        "D": "वेसर शैली"
+      },
+      "answer": "B",
+      "evidence": "Hindu temple architecture is traditionally divided into two main architectural styles: the Dravidian style of southern India and Nagara style of northern India, with several regional variations that combine elements of both.",
+      "explanation": "प्राचीन भारतीय वास्तुकला में द्रविड़ शैली दक्षिण भारत में विकसित हुई।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.2972
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4398
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4398
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.2972,
+      "nearest_bank": 0.4398,
+      "nearest_pyq": 0.4398
+    },
+    "diagnostics": {
+      "cos_to_source": 0.2972,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1895,
+      "out": 171
+    },
+    "cost_usd": "0.001619",
+    "latency_ms": 1293
+  },
+  {
+    "position": 6,
+    "source_external_id": "bihar2026_history_a_009",
+    "topic": "Eras and Calendars",
+    "source_stem": "भारत सरकार द्वारा प्रयोग में आने वाला शक संवत् किसने प्रारंभ किया था?",
+    "source_options": {
+      "A": "कनिष्ठ",
+      "B": "विक्रमादित्य",
+      "C": "अशोक",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Eras and Calendars India",
+      "status": "success",
+      "title": "Hindu calendar",
+      "url": "https://en.wikipedia.org/wiki/Hindu_calendar",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "हिंदू कैलेंडर में, विक्रम संवत् का उपयोग मुख्य रूप से किस क्षेत्र में किया जाता है?",
+      "options": {
+        "A": "दक्षिण भारत",
+        "B": "उत्तर और मध्य भारत",
+        "C": "पूर्वी भारत",
+        "D": "पश्चिमी भारत"
+      },
+      "answer": "B",
+      "evidence": "Of the various regional calendars, the most studied and known Hindu calendars are the Shalivahana Shaka (associated with the King Shalivahana and basis for the Indian national calendar) found in the Deccan region of Southern India and the Vikram Samvat (Bikrami) found in Nepal and the North and Central regions of India – both of which emphasize the lunar cycle.",
+      "explanation": "विक्रम संवत् का उपयोग मुख्य रूप से उत्तर और मध्य भारत में किया जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.12
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5321
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5334
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5334
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5321,
+      "nearest_bank": 0.5334,
+      "nearest_pyq": 0.5334
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5321,
+      "jaccard_to_source": 0.12,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1931,
+      "out": 201
+    },
+    "cost_usd": "0.001750",
+    "latency_ms": 1323
+  },
+  {
+    "position": 7,
+    "source_external_id": "bihar2026_history_a_010",
+    "topic": "Harshavardhana and the Post-Gupta Period",
+    "source_stem": "हर्षवर्धन के शासन काल में भारत में कौन आया था?",
+    "source_options": {
+      "A": "फ़ाहियान",
+      "B": "ह्वेनसांग",
+      "C": "लॉर्ड डलहौजी",
+      "D": "हिटलर"
+    },
+    "status": "validation_failed",
+    "reason": "the stem shares most of its words with the source question",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Harshavardhana and the Post-Gupta Period India",
+      "status": "success",
+      "title": "Harsha",
+      "url": "https://en.wikipedia.org/wiki/Harsha",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "हर्षवर्धन के शासन काल में किस चीनी यात्री ने भारत का दौरा किया था?",
+      "options": {
+        "A": "फ़ाहियान",
+        "B": "मार्को पोलो",
+        "C": "ज़ेंग हे",
+        "D": "ह्वेनसांग"
+      },
+      "answer": "D",
+      "evidence": "The Chinese traveller Xuanzang visited the imperial court of Harsha and wrote a very favourable account of him (as Shiladitya), praising his justice and generosity.",
+      "explanation": "हर्षवर्धन के शासन काल में ह्वेनसांग ने भारत का दौरा किया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.438,
+          "threshold": 0.35
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.7621,
+      "jaccard_to_source": 0.438,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2092,
+      "out": 158
+    },
+    "cost_usd": "0.001741",
+    "latency_ms": 1003
+  },
+  {
+    "position": 8,
+    "source_external_id": "bihar2026_history_a_011",
+    "topic": "Mauryan Empire",
+    "source_stem": "सारनाथ में किस सम्राट का स्तंभ है?",
+    "source_options": {
+      "A": "अकबर",
+      "B": "अशोक",
+      "C": "शेरशाह",
+      "D": "शाहजहाँ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mauryan Empire Ashoka and Dhamma India",
+      "status": "success",
+      "title": "Maurya Empire",
+      "url": "https://en.wikipedia.org/wiki/Maurya_Empire",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "मौर्य साम्राज्य के किस सम्राट ने बौद्ध धर्म अपनाया और उसके उपदेशों को फैलाने के लिए स्तंभों और शिलालेखों का उपयोग किया?",
+      "options": {
+        "A": "चंद्रगुप्त",
+        "B": "बिंदुसार",
+        "C": "अशोक",
+        "D": "समुद्रगुप्त"
+      },
+      "answer": "C",
+      "evidence": "After the Kalinga War in which Ashoka's troops visited much violence on the region, he embraced Buddhism and promoted its tenets in edicts scattered around South Asia, most commonly in clusters along the well-traveled road networks.",
+      "explanation": "अशोक ने कलिंग युद्ध के बाद बौद्ध धर्म अपनाया और अपने उपदेशों को फैलाने के लिए स्तंभों और शिलालेखों का उपयोग किया।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.125
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6971
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6654
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6654
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6971,
+      "nearest_bank": 0.6654,
+      "nearest_pyq": 0.6654
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6971,
+      "jaccard_to_source": 0.125,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1953,
+      "out": 205
+    },
+    "cost_usd": "0.001770",
+    "latency_ms": 1486
+  },
+  {
+    "position": 9,
+    "source_external_id": "bihar2026_history_a_013",
+    "topic": "Mahajanapadas and Magadha",
+    "source_stem": "निम्नलिखित में कौन-सा एक अन्य तीनों के समसामयिक नहीं था?",
+    "source_options": {
+      "A": "बिम्बिसार",
+      "B": "गौतम बुद्ध",
+      "C": "मिलिंद",
+      "D": "प्रसेनजित"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mahajanapadas and Magadha India",
+      "status": "success",
+      "title": "Mahajanapadas",
+      "url": "https://en.wikipedia.org/wiki/Mahajanapadas",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "महाजनपदों की सूची में कितने गणतंत्र शामिल थे?",
+      "options": {
+        "A": "दो",
+        "B": "तीन",
+        "C": "चार",
+        "D": "पांच"
+      },
+      "answer": "A",
+      "evidence": "Two of the Mahājanapadas were most probably gaṇasaṅghas (aristocratic republics), and others had forms of monarchy.",
+      "explanation": "महाजनपदों में से दो गणतंत्र थे, जबकि अन्य में राजतंत्र थे।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.056
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5238
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4775
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4775
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5238,
+      "nearest_bank": 0.4775,
+      "nearest_pyq": 0.4775
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5238,
+      "jaccard_to_source": 0.056,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2035,
+      "out": 138
+    },
+    "cost_usd": "0.001645",
+    "latency_ms": 1157
+  },
+  {
+    "position": 10,
+    "source_external_id": "bihar2026_history_a_014",
+    "topic": "Vedic Age",
+    "source_stem": "निम्नलिखित चार वेदों में से किस एक में जादुई माया और वशीकरण का वर्णन है?",
+    "source_options": {
+      "A": "ऋग्वेद",
+      "B": "यजुर्वेद",
+      "C": "सामवेद",
+      "D": "अथर्ववेद"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Vedic Age India",
+      "status": "success",
+      "title": "Vedic period",
+      "url": "https://en.wikipedia.org/wiki/Vedic_period",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "वैदिक काल के प्रारंभिक काल में, किस संस्कृति को इंडो-आर्यन भौतिक संस्कृति के साथ पहचाना गया है?",
+      "options": {
+        "A": "ओचर कलर्ड पॉटरी संस्कृति",
+        "B": "गंधार ग्रेव संस्कृति",
+        "C": "ब्लैक एंड रेड वेयर संस्कृति",
+        "D": "पेंटेड ग्रे वेयर संस्कृति"
+      },
+      "answer": "A",
+      "evidence": "Archaeological cultures identified with phases of Indo-Aryan material culture include the Ochre Coloured Pottery culture (OCP), the Gandhara grave culture, the Black and Red ware culture (BRW) and the Painted Grey Ware culture (PGW).",
+      "explanation": "ओचर कलर्ड पॉटरी संस्कृति को इंडो-आर्यन भौतिक संस्कृति के साथ पहचाना गया है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.115
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4874
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.615
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.615
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4874,
+      "nearest_bank": 0.615,
+      "nearest_pyq": 0.615
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4874,
+      "jaccard_to_source": 0.115,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 2028,
+      "out": 220
+    },
+    "cost_usd": "0.001864",
+    "latency_ms": 1579
+  },
+  {
+    "position": 11,
+    "source_external_id": "bihar2026_history_a_016",
+    "topic": "Ancient Literature",
+    "source_stem": "सर्वप्राचीन विधि ग्रन्थ कौन है?",
+    "source_options": {
+      "A": "मनुस्मृति",
+      "B": "कामसूत्र",
+      "C": "पाणिनीय",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "invalid_output",
+    "reason": "output was not a valid question: missing tags: B, C",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Literature India",
+      "status": "success",
+      "title": "Sanskrit literature",
+      "url": "https://en.wikipedia.org/wiki/Sanskrit_literature",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": null,
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {},
+    "tokens": {
+      "in": 0,
+      "out": 0
+    },
+    "cost_usd": "0",
+    "latency_ms": 1581
+  },
+  {
+    "position": 12,
+    "source_external_id": "bihar2026_history_a_021",
+    "topic": "Sources of Ancient History",
+    "source_stem": "पुरातन अवशेषों के कालक्रम का निर्धारण किस पद्धति से होता है?",
+    "source_options": {
+      "A": "चालन",
+      "B": "C₁₄",
+      "C": "कार्बनथान",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Sources of Ancient History India",
+      "status": "success",
+      "title": "Historiography of India",
+      "url": "https://en.wikipedia.org/wiki/Historiography_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय इतिहास के बारे में विदेशी विवरणों में से एक, 'इंडिका' किसने लिखा था?",
+      "options": {
+        "A": "फैक्सियन",
+        "B": "मेगास्थनीज़",
+        "C": "अल-बिरुनी",
+        "D": "इब्न बतूता"
+      },
+      "answer": "B",
+      "evidence": "'Indica (Megasthenes) by Megasthenes'",
+      "explanation": "मेगास्थनीज़ ने 'इंडिका' लिखा था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.087
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.3619
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4982
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4982
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3619,
+      "nearest_bank": 0.4982,
+      "nearest_pyq": 0.4982
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3619,
+      "jaccard_to_source": 0.087,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2066,
+      "out": 139
+    },
+    "cost_usd": "0.001655",
+    "latency_ms": 1299
+  },
+  {
+    "position": 13,
+    "source_external_id": "bihar2026_history_a_034",
+    "topic": "Jainism",
+    "source_stem": "जैनियों के अनुसार, जैन धर्म के संस्थापक कौन हैं?",
+    "source_options": {
+      "A": "ऋषभ",
+      "B": "महावीर",
+      "C": "अरिष्टनेमी",
+      "D": "पार्श्वनाथ"
+    },
+    "status": "validation_failed",
+    "reason": "the stem shares most of its words with the source question",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Jainism India",
+      "status": "success",
+      "title": "Jainism",
+      "url": "https://en.wikipedia.org/wiki/Jainism",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "जैन धर्म के अनुसार, 23वें तीर्थंकर कौन थे?",
+      "options": {
+        "A": "ऋषभनाथ",
+        "B": "अरिष्टनेमी",
+        "C": "पार्श्वनाथ",
+        "D": "महावीर"
+      },
+      "answer": "C",
+      "evidence": "The 23rd tirthankara, Pārśvanātha, is dated by historians to the c. 8th or 7th century BCE, making him likely the tradtion's earliest historical figure.",
+      "explanation": "जैन धर्म में 23वें तीर्थंकर पार्श्वनाथ थे।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.455,
+          "threshold": 0.35
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6284,
+      "jaccard_to_source": 0.455,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2011,
+      "out": 164
+    },
+    "cost_usd": "0.001699",
+    "latency_ms": 1424
+  },
+  {
+    "position": 14,
+    "source_external_id": "bihar2026_history_a_038",
+    "topic": "Ancient Centres of Learning",
+    "source_stem": "निम्न में से कौन-सा प्राचीनतम गुरुकुल है?",
+    "source_options": {
+      "A": "उज्जैन",
+      "B": "नालंदा",
+      "C": "विक्रमशिला",
+      "D": "तक्षशिला"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Centres of Learning India",
+      "status": "success",
+      "title": "Ancient institutions of learning in the Indian subcontinent",
+      "url": "https://en.wikipedia.org/wiki/Ancient_institutions_of_learning_in_the_Indian_subcontinent",
+      "from_cache": true,
+      "chars": 3498,
+      "error": null
+    },
+    "draft": {
+      "question": "निम्नलिखित में से कौन-सा प्राचीन शिक्षा का केन्द्र यूनेस्को की विश्व धरोहर स्थल है?",
+      "options": {
+        "A": "तक्षशिला",
+        "B": "नालंदा",
+        "C": "सोमपुर महाविहार",
+        "D": "कश्मीर समस्त"
+      },
+      "answer": "C",
+      "evidence": "Somapura Mahavihara in Paharpur, Badalgachhi Upazila, Naogaon District, Bangladesh is among the best known viharas, monasteries, in the Indian subcontinent and is one of the most important archaeological sites in the country.",
+      "explanation": "सोमपुर महाविहार बांग्लादेश में एक महत्वपूर्ण पुरातात्विक स्थल है और इसे यूनेस्को की विश्व धरोहर स्थल के रूप में नामित किया गया है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.278
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5411
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5417
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5417
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5411,
+      "nearest_bank": 0.5417,
+      "nearest_pyq": 0.5417
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5411,
+      "jaccard_to_source": 0.278,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 2018,
+      "out": 208
+    },
+    "cost_usd": "0.001835",
+    "latency_ms": 1553
+  },
+  {
+    "position": 15,
+    "source_external_id": "bihar2026_history_a_043",
+    "topic": "South Indian Kingdoms",
+    "source_stem": "चोल प्रशासन की मुख्य विशेषता क्या थी?",
+    "source_options": {
+      "A": "सैनिक संगठन",
+      "B": "ग्रामीण स्वायत्तता",
+      "C": "शहरी प्रशासन",
+      "D": "केन्द्रीय शासन"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History South Indian Kingdoms India",
+      "status": "success",
+      "title": "History of South India",
+      "url": "https://en.wikipedia.org/wiki/History_of_South_India",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन दक्षिण भारतीय इतिहास में, पांड्य राजवंश की राजधानी कहाँ थी?",
+      "options": {
+        "A": "कोरकई",
+        "B": "मदुरै",
+        "C": "तिरुनेलवेली",
+        "D": "तिरुचिरापल्ली"
+      },
+      "answer": "B",
+      "evidence": "Pandyas are mentioned in Sangam literature (c. 400 BCE – 300 CE) as well as by Greek and Roman sources during this period.",
+      "explanation": "प्रारंभिक पांड्य राजवंश ने कोरकई से शासन किया, जो भारतीय प्रायद्वीप के सबसे दक्षिणी सिरे पर एक बंदरगाह है। बाद में राजधानी मदुरै में स्थानांतरित हो गई।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.125
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.3396
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4308
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4308
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3396,
+      "nearest_bank": 0.4308,
+      "nearest_pyq": 0.4308
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3396,
+      "jaccard_to_source": 0.125,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2064,
+      "out": 198
+    },
+    "cost_usd": "0.001843",
+    "latency_ms": 1648
+  }
+]

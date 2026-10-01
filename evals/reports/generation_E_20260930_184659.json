@@ -1,0 +1,392 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha",
+      "status": "success",
+      "title": "The Buddha",
+      "url": "https://en.wikipedia.org/wiki/The_Buddha",
+      "from_cache": false,
+      "chars": 3501,
+      "error": null
+    },
+    "draft": {
+      "question": "बुद्ध के उपदेशों में किन दो तत्वों के बीच एक मध्यम मार्ग सिखाया गया है?",
+      "options": {
+        "A": "कामुक सुख और कठोर तपस्या",
+        "B": "आध्यात्मिकता और भौतिकवाद",
+        "C": "नैतिकता और अहिंसा",
+        "D": "ज्ञान और अज्ञानता"
+      },
+      "answer": "A",
+      "evidence": "According to Buddhist tradition, the Buddha taught a Middle Way between sensual indulgence and severe asceticism, leading to freedom from ignorance, craving, rebirth, and suffering.",
+      "explanation": "बुद्ध ने कामुक सुख और कठोर तपस्या के बीच एक मध्यम मार्ग सिखाया।"
+    },
+    "checks": [
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.111
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7126072068354583
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.680947482585907
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.680947482585907
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "A"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.7126,
+      "nearest_bank": 0.6809,
+      "nearest_pyq": 0.6809
+    },
+    "diagnostics": {
+      "cos_to_source": 0.7126,
+      "jaccard_to_source": 0.111,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2661,
+      "out": 201
+    },
+    "cost_usd": "0.001859",
+    "latency_ms": 4849
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation",
+      "status": "success",
+      "title": "Sanitation of the Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Sanitation_of_the_Indus_Valley_Civilisation",
+      "from_cache": false,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के किस स्थल में सबसे बड़ा भवन 'ग्रेट ग्रेनरी' था?",
+      "options": {
+        "A": "हड़प्पा",
+        "B": "मोहनजोदड़ो",
+        "C": "लोथल",
+        "D": "राखीगढ़ी"
+      },
+      "answer": "B",
+      "evidence": "The so-called \"Great Granary\" is the largest building at Mohenjo-daro and shows the use of granaries in the Indus Valley Civilisation.",
+      "explanation": "मोहनजोदड़ो में 'ग्रेट ग्रेनरी' सबसे बड़ा भवन था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.19
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4305285515924409
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.552638292312626
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.552638292312626
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4305,
+      "nearest_bank": 0.5526,
+      "nearest_pyq": 0.5526
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4305,
+      "jaccard_to_source": 0.19,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2573,
+      "out": 179
+    },
+    "cost_usd": "0.001745",
+    "latency_ms": 2074
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names",
+      "status": "success",
+      "title": "List of U.S. places named after non-U.S. places",
+      "url": "https://en.wikipedia.org/wiki/List_of_U.S._places_named_after_non-U.S._places",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "अमेरिका के किस राज्य में बेल्जियम के नामों का समूह पाया जाता है?",
+      "options": {
+        "A": "मिशिगन",
+        "B": "विस्कॉन्सिन",
+        "C": "मिनेसोटा",
+        "D": "टेक्सास"
+      },
+      "answer": "B",
+      "evidence": "A number of Belgian names are found clustered in the Green Bay area of northeastern Wisconsin.",
+      "explanation": "ग्रीन बे क्षेत्र में बेल्जियम के नामों का समूह पाया जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.059
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.35455534730737115
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4159486641914456
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4159486641914456
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3546,
+      "nearest_bank": 0.4159,
+      "nearest_pyq": 0.4159
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3546,
+      "jaccard_to_source": 0.059,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2438,
+      "out": 150
+    },
+    "cost_usd": "0.001561",
+    "latency_ms": 1968
+  }
+]

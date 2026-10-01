@@ -239,10 +239,11 @@ def test_prompt_registry_rejects_unknown_and_traversal(tmp_path: Path) -> None:
 # ── policy values & quota periods ────────────────────────────────────────────────────────────
 
 
-def test_policy_defaults_are_valid_and_thresholds_start_uncalibrated() -> None:
+def test_policy_defaults_are_valid_and_unset_thresholds_count_as_uncalibrated() -> None:
     values = PolicyValues()
     assert values.auto_publish is False
-    assert values.thresholds_calibrated is False
+    assert values.thresholds_calibrated is True  # Phase 6.2 provisional calibration
+    assert PolicyValues(dup_threshold=None).thresholds_calibrated is False
     assert PolicyValues(dup_threshold=0.9, pyq_similarity_threshold=0.88).thresholds_calibrated
 
 

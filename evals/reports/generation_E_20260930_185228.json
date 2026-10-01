@@ -1,0 +1,2111 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha India",
+      "status": "success",
+      "title": "History of Buddhism in India",
+      "url": "https://en.wikipedia.org/wiki/History_of_Buddhism_in_India",
+      "from_cache": false,
+      "chars": 3493,
+      "error": null
+    },
+    "draft": {
+      "question": "गौतम बुद्ध ने अपना पहला उपदेश कहाँ दिया था?",
+      "options": {
+        "A": "बोध गया",
+        "B": "सारनाथ",
+        "C": "कुशीनगर",
+        "D": "राजगीर"
+      },
+      "answer": "B",
+      "evidence": "According to tradition, in the Deer Park in Sarnath near Vārāṇasī in northern India, Buddha set in motion the Wheel of Dharma by delivering his first sermon to the group of five companions with whom he had previously sought liberation.",
+      "explanation": "गौतम बुद्ध ने अपना पहला उपदेश सारनाथ में दिया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.083
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "fail",
+        "message": "the question is not about the required subject/topic (History / Buddhism): The question is about the birthplace of Gautama Buddha, which is not directly related to the teachings of Buddha.",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.154
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7251938161532961
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7213257600062304
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7213257600062304
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.7252,
+      "nearest_bank": 0.7213,
+      "nearest_pyq": 0.7213
+    },
+    "diagnostics": {
+      "cos_to_source": 0.7252,
+      "jaccard_to_source": 0.154,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 5328,
+      "out": 378
+    },
+    "cost_usd": "0.003445",
+    "latency_ms": 4774
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "invalid_output",
+    "reason": "output was not a valid question: missing tags: C, D",
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation India",
+      "status": "success",
+      "title": "Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "from_cache": false,
+      "chars": 3499,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के बारे में निम्नलिखित में से कौन सा कथन असत्य है?",
+      "options": {
+        "A": "इस सभ्यता का समय कांस्य युग था",
+        "B": "यह सभ्यता लोहे के युग में विकसित हुई थी",
+        "C": "इस सभ्यता में जल आपूर्ति प्रणाली का उपयोग किया जाता था",
+        "D": "इस सभ्यता में ईंटों से निर्मित घर थे"
+      },
+      "answer": "B",
+      "evidence": "The Indus Valley Civilisation (IVC), also known as the Indus Civilisation, was a Bronze Age civilisation in the northwestern regions of South Asia, lasting from 3300 BCE to 1300 BCE, and in its mature form from 2600 BCE to 1900 BCE.",
+      "explanation": "सिन्धु घाटी सभ्यता कांस्य युग में विकसित हुई थी, न कि लोहे के युग में।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.786,
+          "threshold": 0.6
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.8775,
+      "jaccard_to_source": 0.786,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2075,
+      "out": 247
+    },
+    "cost_usd": "0.001979",
+    "latency_ms": 3110
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names India",
+      "status": "success",
+      "title": "Names of India",
+      "url": "https://en.wikipedia.org/wiki/Names_of_India",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "ओडिशा में स्थित उदयगिरि गुफाएँ किसके शासनकाल के दौरान प्रसिद्ध हुईं?",
+      "options": {
+        "A": "अशोक",
+        "B": "खरवेल",
+        "C": "चंद्रगुप्त मौर्य",
+        "D": "कनिष्क"
+      },
+      "answer": "B",
+      "evidence": "The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.",
+      "explanation": "उदयगिरि गुफाएँ राजा खरवेल के शासनकाल के दौरान प्रसिद्ध हुईं।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5445794391749537
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5656766036556137
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5656766036556137
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5446,
+      "nearest_bank": 0.5657,
+      "nearest_pyq": 0.5657
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5446,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3161,
+      "out": 243
+    },
+    "cost_usd": "0.001829",
+    "latency_ms": 2451
+  },
+  {
+    "position": 4,
+    "source_external_id": "bihar2026_history_a_007",
+    "topic": "Gupta Empire",
+    "source_stem": "भारतीय संस्कृति का 'स्वर्ण युग' कहा जाता है–",
+    "source_options": {
+      "A": "राजपूत काल को",
+      "B": "गुप्त काल को",
+      "C": "चोल काल को",
+      "D": "मौर्य काल को"
+    },
+    "status": "solve_check_failed",
+    "reason": "an independent solver chose A but the key says B: make sure exactly one option is correct and the key is right",
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Gupta Empire India",
+      "status": "success",
+      "title": "Gupta Empire",
+      "url": "https://en.wikipedia.org/wiki/Gupta_Empire",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "गुप्त साम्राज्य के शासक किस क्षेत्र में मूलतः थे?",
+      "options": {
+        "A": "मगध (बिहार)",
+        "B": "पूर्वी उत्तर प्रदेश",
+        "C": "बंगाल",
+        "D": "गुजरात"
+      },
+      "answer": "B",
+      "evidence": "The exact ancestral territory of the Guptas is uncertain. They originated somewhere in the Gangetic plains: eastern Uttar Pradesh, Magadha (Bihar) and Bengal have been variously proposed as their homeland.",
+      "explanation": "पूर्वी उत्तर प्रदेश गुप्त साम्राज्य के शासक का प्रस्तावित मूल क्षेत्र है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.214
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.425422712505454
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.647221405721349
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.647221405721349
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "fail",
+        "message": "an independent solver chose A but the key says C: make sure exactly one option is correct and the key is right",
+        "details": {
+          "solver": "A",
+          "key": "C"
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4301923996683283
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6975451888117093
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6975451888117093
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "fail",
+        "message": "an independent solver chose A but the key says B: make sure exactly one option is correct and the key is right",
+        "details": {
+          "solver": "A",
+          "key": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4302,
+      "nearest_bank": 0.6975,
+      "nearest_pyq": 0.6975
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4302,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 5699,
+      "out": 430
+    },
+    "cost_usd": "0.003448",
+    "latency_ms": 5287
+  },
+  {
+    "position": 5,
+    "source_external_id": "bihar2026_history_a_008",
+    "topic": "Ancient Art and Architecture",
+    "source_stem": "कोणार्क मंदिर के देवता हैं–",
+    "source_options": {
+      "A": "सूर्य",
+      "B": "शिव",
+      "C": "कृष्णा",
+      "D": "ब्रह्मा"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Art and Architecture India",
+      "status": "success",
+      "title": "Indian architecture",
+      "url": "https://en.wikipedia.org/wiki/Indian_architecture",
+      "from_cache": false,
+      "chars": 3495,
+      "error": null
+    },
+    "draft": {
+      "question": "भारतीय वास्तुकला में, दक्षिण भारतीय शैली को किस नाम से जाना जाता है?",
+      "options": {
+        "A": "नागर शैली",
+        "B": "द्रविड़ शैली",
+        "C": "वेसर शैली",
+        "D": "कालिंगा शैली"
+      },
+      "answer": "B",
+      "evidence": "Hindu temple architecture is traditionally divided into two main architectural styles: the Dravidian style of southern India and Nagara style of northern India, with several regional variations that combine elements of both.",
+      "explanation": "दक्षिण भारतीय वास्तुकला शैली को द्रविड़ शैली के नाम से जाना जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.3109800353055293
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.44754267051561736
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.44754267051561736
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.311,
+      "nearest_bank": 0.4475,
+      "nearest_pyq": 0.4475
+    },
+    "diagnostics": {
+      "cos_to_source": 0.311,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3028,
+      "out": 223
+    },
+    "cost_usd": "0.001678",
+    "latency_ms": 2739
+  },
+  {
+    "position": 6,
+    "source_external_id": "bihar2026_history_a_009",
+    "topic": "Eras and Calendars",
+    "source_stem": "भारत सरकार द्वारा प्रयोग में आने वाला शक संवत् किसने प्रारंभ किया था?",
+    "source_options": {
+      "A": "कनिष्ठ",
+      "B": "विक्रमादित्य",
+      "C": "अशोक",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Eras and Calendars India",
+      "status": "success",
+      "title": "Hindu calendar",
+      "url": "https://en.wikipedia.org/wiki/Hindu_calendar",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "हिंदू कैलेंडर में, किस क्षेत्र में विक्रम संवत् का उपयोग किया जाता है?",
+      "options": {
+        "A": "दक्षिण भारत",
+        "B": "नेपाल और उत्तर और मध्य भारत",
+        "C": "तमिलनाडु और केरल",
+        "D": "पूर्वी भारत"
+      },
+      "answer": "B",
+      "evidence": "Of the various regional calendars, the most studied and known Hindu calendars are the Shalivahana Shaka (associated with the King Shalivahana and basis for the Indian national calendar) found in the Deccan region of Southern India and the Vikram Samvat (Bikrami) found in Nepal and the North and Central regions of India – both of which emphasize the lunar cycle.",
+      "explanation": "विक्रम संवत् का उपयोग नेपाल और उत्तर और मध्य भारत में किया जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.136
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5174411250366356
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5134795598101888
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5134795598101888
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5174,
+      "nearest_bank": 0.5135,
+      "nearest_pyq": 0.5135
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5174,
+      "jaccard_to_source": 0.136,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3131,
+      "out": 277
+    },
+    "cost_usd": "0.001880",
+    "latency_ms": 4044
+  },
+  {
+    "position": 7,
+    "source_external_id": "bihar2026_history_a_010",
+    "topic": "Harshavardhana and the Post-Gupta Period",
+    "source_stem": "हर्षवर्धन के शासन काल में भारत में कौन आया था?",
+    "source_options": {
+      "A": "फ़ाहियान",
+      "B": "ह्वेनसांग",
+      "C": "लॉर्ड डलहौजी",
+      "D": "हिटलर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Harshavardhana and the Post-Gupta Period India",
+      "status": "success",
+      "title": "Harsha",
+      "url": "https://en.wikipedia.org/wiki/Harsha",
+      "from_cache": false,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "हर्षवर्धन के शासन काल में किस चीनी यात्री ने भारत का दौरा किया था?",
+      "options": {
+        "A": "फ़ाहियान",
+        "B": "ह्वेनसांग",
+        "C": "मार्को पोलो",
+        "D": "ज़ेंग हे"
+      },
+      "answer": "B",
+      "evidence": "The Chinese traveller Xuanzang visited the imperial court of Harsha and wrote a very favourable account of him (as Shiladitya), praising his justice and generosity.",
+      "explanation": "ह्वेनसांग चीनी यात्री था जिसने हर्षवर्धन के शासन काल में भारत का दौरा किया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.75,
+          "threshold": 0.6
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.438
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7663445682393317
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7138367295265249
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.7138367295265249
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.7663,
+      "nearest_bank": 0.7138,
+      "nearest_pyq": 0.7138
+    },
+    "diagnostics": {
+      "cos_to_source": 0.7663,
+      "jaccard_to_source": 0.438,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4850,
+      "out": 383
+    },
+    "cost_usd": "0.003577",
+    "latency_ms": 4076
+  },
+  {
+    "position": 8,
+    "source_external_id": "bihar2026_history_a_011",
+    "topic": "Mauryan Empire",
+    "source_stem": "सारनाथ में किस सम्राट का स्तंभ है?",
+    "source_options": {
+      "A": "अकबर",
+      "B": "अशोक",
+      "C": "शेरशाह",
+      "D": "शाहजहाँ"
+    },
+    "status": "skipped_no_context",
+    "reason": "no grounding (no_result); not inventing facts",
+    "attempts": 0,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mauryan Empire Ashoka and Dhamma India",
+      "status": "no_result",
+      "title": "Maurya Empire",
+      "url": "https://en.wikipedia.org/wiki/Maurya_Empire",
+      "from_cache": false,
+      "chars": 0,
+      "error": "page 'Maurya Empire' mentions 'India' only 2 time(s); likely the wrong article"
+    },
+    "draft": null,
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {},
+    "tokens": {
+      "in": 0,
+      "out": 0
+    },
+    "cost_usd": "0",
+    "latency_ms": 0
+  },
+  {
+    "position": 9,
+    "source_external_id": "bihar2026_history_a_013",
+    "topic": "Mahajanapadas and Magadha",
+    "source_stem": "निम्नलिखित में कौन-सा एक अन्य तीनों के समसामयिक नहीं था?",
+    "source_options": {
+      "A": "बिम्बिसार",
+      "B": "गौतम बुद्ध",
+      "C": "मिलिंद",
+      "D": "प्रसेनजित"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mahajanapadas and Magadha India",
+      "status": "success",
+      "title": "Mahajanapadas",
+      "url": "https://en.wikipedia.org/wiki/Mahajanapadas",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "महाजनपदों की सूची में किसे शामिल नहीं किया गया है?",
+      "options": {
+        "A": "अंग",
+        "B": "मगध",
+        "C": "कलिंग",
+        "D": "कम्बोज"
+      },
+      "answer": "C",
+      "evidence": "Chulla-Niddesa, another ancient text of the Buddhist canon, adds Kalinga to the list and substitutes Yona for Gandhara, thus listing the Kamboja and the Yona as the only Mahajanapadas from Uttarapatha.",
+      "explanation": "महाजनपदों की सूची में कलिंग को शामिल नहीं किया गया है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.105
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.672729323176538
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6456121591098415
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6456121591098415
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "C"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6727,
+      "nearest_bank": 0.6456,
+      "nearest_pyq": 0.6456
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6727,
+      "jaccard_to_source": 0.105,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3159,
+      "out": 236
+    },
+    "cost_usd": "0.001803",
+    "latency_ms": 2971
+  },
+  {
+    "position": 10,
+    "source_external_id": "bihar2026_history_a_014",
+    "topic": "Vedic Age",
+    "source_stem": "निम्नलिखित चार वेदों में से किस एक में जादुई माया और वशीकरण का वर्णन है?",
+    "source_options": {
+      "A": "ऋग्वेद",
+      "B": "यजुर्वेद",
+      "C": "सामवेद",
+      "D": "अथर्ववेद"
+    },
+    "status": "solve_check_failed",
+    "reason": "an independent solver chose D but the key says A: make sure exactly one option is correct and the key is right",
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Vedic Age India",
+      "status": "success",
+      "title": "Vedic period",
+      "url": "https://en.wikipedia.org/wiki/Vedic_period",
+      "from_cache": false,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "वैदिक काल में, आर्यों ने किस संस्कृति के साथ पहचान की गई है?",
+      "options": {
+        "A": "ओचर रंगीन पॉटरी संस्कृति",
+        "B": "गंधार कब्र संस्कृति",
+        "C": "काले और लाल वेयर संस्कृति",
+        "D": "पेंटेड ग्रे वेयर संस्कृति"
+      },
+      "answer": "A",
+      "evidence": "Archaeological cultures identified with phases of Indo-Aryan material culture include the Ochre Coloured Pottery culture (OCP), the Gandhara grave culture, the Black and Red ware culture (BRW) and the Painted Grey Ware culture (PGW).",
+      "explanation": "वैदिक काल में आर्यों की ओचर रंगीन पॉटरी संस्कृति के साथ पहचान की गई है।"
+    },
+    "checks": [
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.125
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.47599140677156654
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5436097331512293
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5436097331512293
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "fail",
+        "message": "an independent solver chose D but the key says A: make sure exactly one option is correct and the key is right",
+        "details": {
+          "solver": "D",
+          "key": "A"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.476,
+      "nearest_bank": 0.5436,
+      "nearest_pyq": 0.5436
+    },
+    "diagnostics": {
+      "cos_to_source": 0.476,
+      "jaccard_to_source": 0.125,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 3238,
+      "out": 272
+    },
+    "cost_usd": "0.001926",
+    "latency_ms": 4698
+  },
+  {
+    "position": 11,
+    "source_external_id": "bihar2026_history_a_016",
+    "topic": "Ancient Literature",
+    "source_stem": "सर्वप्राचीन विधि ग्रन्थ कौन है?",
+    "source_options": {
+      "A": "मनुस्मृति",
+      "B": "कामसूत्र",
+      "C": "पाणिनीय",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Literature India",
+      "status": "success",
+      "title": "Sanskrit literature",
+      "url": "https://en.wikipedia.org/wiki/Sanskrit_literature",
+      "from_cache": false,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय साहित्य में, किस ग्रंथ को व्याकरण का प्रारंभिक स्रोत माना जाता है?",
+      "options": {
+        "A": "मनुस्मृति",
+        "B": "कामसूत्र",
+        "C": "अष्टाध्यायी",
+        "D": "ऋग्वेद"
+      },
+      "answer": "C",
+      "evidence": "Literature in the older language begins during the Vedic period with the composition of the Rigveda between about 1500 and 1000 BCE, followed by other Vedic works right up to the time of the grammarian Pāṇini around 6th or 4th century BCE (after which Classical Sanskrit texts gradually became the norm).",
+      "explanation": "पाणिनि के अष्टाध्यायी को व्याकरण का प्रारंभिक स्रोत माना जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.056
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6206990332654996
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6180926192943692
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6180926192943692
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "C"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6207,
+      "nearest_bank": 0.6181,
+      "nearest_pyq": 0.6181
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6207,
+      "jaccard_to_source": 0.056,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3057,
+      "out": 256
+    },
+    "cost_usd": "0.001809",
+    "latency_ms": 2886
+  },
+  {
+    "position": 12,
+    "source_external_id": "bihar2026_history_a_021",
+    "topic": "Sources of Ancient History",
+    "source_stem": "पुरातन अवशेषों के कालक्रम का निर्धारण किस पद्धति से होता है?",
+    "source_options": {
+      "A": "चालन",
+      "B": "C₁₄",
+      "C": "कार्बनथान",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Sources of Ancient History India",
+      "status": "success",
+      "title": "Historiography of India",
+      "url": "https://en.wikipedia.org/wiki/Historiography_of_India",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय इतिहास के बारे में विदेशी विवरणों में से एक, 'इंडिका' किसके द्वारा लिखा गया था?",
+      "options": {
+        "A": "अल-बिरुनी",
+        "B": "मेगास्थनीज़",
+        "C": "इब्न बतूता",
+        "D": "फाह्यान"
+      },
+      "answer": "B",
+      "evidence": "Indica (Megasthenes) by Megasthenes",
+      "explanation": "मेगास्थनीज़ द्वारा 'इंडिका' लिखा गया था।"
+    },
+    "checks": [
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.08
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.35113145766768133
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.47900003445148065
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.47900003445148065
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3511,
+      "nearest_bank": 0.479,
+      "nearest_pyq": 0.479
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3511,
+      "jaccard_to_source": 0.08,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3281,
+      "out": 213
+    },
+    "cost_usd": "0.001789",
+    "latency_ms": 3967
+  },
+  {
+    "position": 13,
+    "source_external_id": "bihar2026_history_a_034",
+    "topic": "Jainism",
+    "source_stem": "जैनियों के अनुसार, जैन धर्म के संस्थापक कौन हैं?",
+    "source_options": {
+      "A": "ऋषभ",
+      "B": "महावीर",
+      "C": "अरिष्टनेमी",
+      "D": "पार्श्वनाथ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Jainism India",
+      "status": "success",
+      "title": "Jainism",
+      "url": "https://en.wikipedia.org/wiki/Jainism",
+      "from_cache": false,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "जैन धर्म में, 23वें तीर्थंकर कौन थे?",
+      "options": {
+        "A": "ऋषभनाथ",
+        "B": "पार्श्वनाथ",
+        "C": "अरिष्टनेमी",
+        "D": "महावीर"
+      },
+      "answer": "B",
+      "evidence": "The 23rd tirthankara, Pārśvanātha, is dated by historians to the c. 8th or 7th century BCE, making him likely the tradtion's earliest historical figure.",
+      "explanation": "पार्श्वनाथ जैन धर्म के 23वें तीर्थंकर थे।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.25
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.633154304406812
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6043106677717379
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6043106677717379
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6332,
+      "nearest_bank": 0.6043,
+      "nearest_pyq": 0.6043
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6332,
+      "jaccard_to_source": 0.25,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3139,
+      "out": 228
+    },
+    "cost_usd": "0.001779",
+    "latency_ms": 2592
+  },
+  {
+    "position": 14,
+    "source_external_id": "bihar2026_history_a_038",
+    "topic": "Ancient Centres of Learning",
+    "source_stem": "निम्न में से कौन-सा प्राचीनतम गुरुकुल है?",
+    "source_options": {
+      "A": "उज्जैन",
+      "B": "नालंदा",
+      "C": "विक्रमशिला",
+      "D": "तक्षशिला"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Centres of Learning India",
+      "status": "success",
+      "title": "Ancient institutions of learning in the Indian subcontinent",
+      "url": "https://en.wikipedia.org/wiki/Ancient_institutions_of_learning_in_the_Indian_subcontinent",
+      "from_cache": false,
+      "chars": 3498,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय उपमहाद्वीप में, सोमपुर महाविहार कहाँ स्थित है?",
+      "options": {
+        "A": "तक्षशिला",
+        "B": "पाटलिपुत्र",
+        "C": "पहारपुर",
+        "D": "नालंदा"
+      },
+      "answer": "C",
+      "evidence": "Somapura Mahavihara in Paharpur, Badalgachhi Upazila, Naogaon District, Bangladesh is among the best known viharas, monasteries, in the Indian subcontinent and is one of the most important archaeological sites in the country.",
+      "explanation": "सोमपुर महाविहार पहारपुर में स्थित है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "fail",
+        "message": "the evidence quote does not appear word for word in the supplied context; quote a sentence exactly as written there",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.125
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.133
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.5082150149796808
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6267433949334444
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.6267433949334444
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "C"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5082,
+      "nearest_bank": 0.6267,
+      "nearest_pyq": 0.6267
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5082,
+      "jaccard_to_source": 0.133,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4683,
+      "out": 440
+    },
+    "cost_usd": "0.003679",
+    "latency_ms": 4389
+  },
+  {
+    "position": 15,
+    "source_external_id": "bihar2026_history_a_043",
+    "topic": "South Indian Kingdoms",
+    "source_stem": "चोल प्रशासन की मुख्य विशेषता क्या थी?",
+    "source_options": {
+      "A": "सैनिक संगठन",
+      "B": "ग्रामीण स्वायत्तता",
+      "C": "शहरी प्रशासन",
+      "D": "केन्द्रीय शासन"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History South Indian Kingdoms India",
+      "status": "success",
+      "title": "History of South India",
+      "url": "https://en.wikipedia.org/wiki/History_of_South_India",
+      "from_cache": false,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन दक्षिण भारतीय इतिहास में, पांड्य राजवंश का प्रारंभिक राजधानी कौन सा था?",
+      "options": {
+        "A": "मदुरै",
+        "B": "कोरकई",
+        "C": "तिरुनेलवेली",
+        "D": "तिरुचिरापल्ली"
+      },
+      "answer": "B",
+      "evidence": "The Pandyas were one of the three ancient Tamil dynasties (the Chola and Chera being the other two), who ruled the Tamil country from prehistoric times, until the end of the 15th century. They ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.",
+      "explanation": "प्रारंभिक पांड्य राजवंश का राजधानी कोरकई था, जो भारतीय प्रायद्वीप के सबसे दक्षिणी सिरे पर स्थित एक बंदरगाह शहर था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.3244713481913241
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4199020668946366
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "skipped",
+        "message": "threshold not calibrated",
+        "details": {
+          "score": 0.4008835554122925
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "B"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3245,
+      "nearest_bank": 0.4199,
+      "nearest_pyq": 0.4009
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3245,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 3224,
+      "out": 280
+    },
+    "cost_usd": "0.001998",
+    "latency_ms": 2681
+  }
+]

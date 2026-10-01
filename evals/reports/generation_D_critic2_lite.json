@@ -1,0 +1,1958 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India.; new fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha India",
+      "status": "success",
+      "title": "History of Buddhism in India",
+      "url": "https://en.wikipedia.org/wiki/History_of_Buddhism_in_India",
+      "from_cache": true,
+      "chars": 3493,
+      "error": null
+    },
+    "draft": {
+      "question": "गौतम बुद्ध के उपदेशों का पहला सार्वजनिक प्रवचन कहाँ दिया गया था?",
+      "options": {
+        "A": "कुशीनगर",
+        "B": "सारनाथ",
+        "C": "बोध गया",
+        "D": "राजगीर"
+      },
+      "answer": "B",
+      "evidence": "According to tradition, in the Deer Park in Sarnath near Vārāṇasī in northern India, Buddha set in motion the Wheel of Dharma by delivering his first sermon to the group of five companions with whom he had previously sought liberation.",
+      "explanation": "बुद्ध ने अपना पहला सार्वजनिक प्रवचन सारनाथ में दिया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.125
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6885
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6673
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6673
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India.; new fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India.)",
+        "details": {
+          "issues": "source fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India.; new fact: Buddha delivered his first sermon in the Deer Park in Sarnath near Vārāṇasī in northern India."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6885,
+      "nearest_bank": 0.6673,
+      "nearest_pyq": 0.6673
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6885,
+      "jaccard_to_source": 0.125,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4527,
+      "out": 362
+    },
+    "cost_usd": "0.001922",
+    "latency_ms": 3537
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।; new fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation India",
+      "status": "success",
+      "title": "Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "from_cache": true,
+      "chars": 3499,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के कितने प्रमुख नगरों की खुदाई की गई है?",
+      "options": {
+        "A": "तीन",
+        "B": "पांच",
+        "C": "सात",
+        "D": "दस"
+      },
+      "answer": "B",
+      "evidence": "Although over a thousand Mature Harappan sites have been reported and nearly a hundred excavated, there are only five major urban centres:",
+      "explanation": "सिन्धु घाटी सभ्यता के केवल पांच प्रमुख नगरों की खुदाई की गई है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.211
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5461
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6355
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6355
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।; new fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।)",
+        "details": {
+          "issues": "source fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।; new fact: सिन्धु घाटी सभ्यता के पांच प्रमुख नगरों की खुदाई की गई है।"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5461,
+      "nearest_bank": 0.6355,
+      "nearest_pyq": 0.6355
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5461,
+      "jaccard_to_source": 0.211,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 4465,
+      "out": 298
+    },
+    "cost_usd": "0.001827",
+    "latency_ms": 2506
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.; new fact: The Udayagiri Caves in Odisha became famous during the reign of King Kharavela.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names India",
+      "status": "success",
+      "title": "Names of India",
+      "url": "https://en.wikipedia.org/wiki/Names_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "ओडिशा में स्थित उदयगिरि गुफाएँ किसके शासनकाल में प्रसिद्ध हुईं?",
+      "options": {
+        "A": "अशोक",
+        "B": "खरवेल",
+        "C": "चंद्रगुप्त मौर्य",
+        "D": "समुद्रगुप्त"
+      },
+      "answer": "B",
+      "evidence": "The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.",
+      "explanation": "उदयगिरि गुफाएँ राजा खरवेल के शासनकाल में प्रसिद्ध हुईं।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5478
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5638
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5638
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.; new fact: The Udayagiri Caves in Odisha became famous during the reign of King Kharavela.)",
+        "details": {
+          "issues": "source fact: The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.; new fact: The Udayagiri Caves in Odisha became famous during the reign of King Kharavela."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5478,
+      "nearest_bank": 0.5638,
+      "nearest_pyq": 0.5638
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5478,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4499,
+      "out": 399
+    },
+    "cost_usd": "0.001950",
+    "latency_ms": 3194
+  },
+  {
+    "position": 4,
+    "source_external_id": "bihar2026_history_a_007",
+    "topic": "Gupta Empire",
+    "source_stem": "भारतीय संस्कृति का 'स्वर्ण युग' कहा जाता है–",
+    "source_options": {
+      "A": "राजपूत काल को",
+      "B": "गुप्त काल को",
+      "C": "चोल काल को",
+      "D": "मौर्य काल को"
+    },
+    "status": "duplicate",
+    "reason": "a nearly identical question already exists in the bank; this is too close to a real previous-year question",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Gupta Empire India",
+      "status": "success",
+      "title": "Gupta Empire",
+      "url": "https://en.wikipedia.org/wiki/Gupta_Empire",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "गुप्त साम्राज्य की स्थापना किसने की थी?",
+      "options": {
+        "A": "समुद्रगुप्त",
+        "B": "चंद्रगुप्त I",
+        "C": "गुप्त",
+        "D": "कुमारगुप्त I"
+      },
+      "answer": "C",
+      "evidence": "The ruling dynasty of the empire was founded by Gupta.",
+      "explanation": "गुप्त साम्राज्य की स्थापना गुप्त ने की थी।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4754
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "fail",
+        "message": "a nearly identical question already exists in the bank",
+        "details": {
+          "score": 0.8099,
+          "threshold": 0.8
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "fail",
+        "message": "this is too close to a real previous-year question",
+        "details": {
+          "score": 0.8099,
+          "threshold": 0.8
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4754,
+      "nearest_bank": 0.8099,
+      "nearest_pyq": 0.8099
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4754,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 1951,
+      "out": 119
+    },
+    "cost_usd": "0.001515",
+    "latency_ms": 1065
+  },
+  {
+    "position": 5,
+    "source_external_id": "bihar2026_history_a_008",
+    "topic": "Ancient Art and Architecture",
+    "source_stem": "कोणार्क मंदिर के देवता हैं–",
+    "source_options": {
+      "A": "सूर्य",
+      "B": "शिव",
+      "C": "कृष्णा",
+      "D": "ब्रह्मा"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The Dravidian style of Hindu temple architecture developed in southern India.; new fact: The Dravidian style of Hindu temple architecture developed in southern India.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Art and Architecture India",
+      "status": "success",
+      "title": "Indian architecture",
+      "url": "https://en.wikipedia.org/wiki/Indian_architecture",
+      "from_cache": true,
+      "chars": 3495,
+      "error": null
+    },
+    "draft": {
+      "question": "भारतीय वास्तुकला में, निम्नलिखित में से कौन सी शैली दक्षिण भारत में विकसित हुई?",
+      "options": {
+        "A": "नागर शैली",
+        "B": "द्रविड़ शैली",
+        "C": "वेसर शैली",
+        "D": "कालिंगा शैली"
+      },
+      "answer": "B",
+      "evidence": "Hindu temple architecture is traditionally divided into two main architectural styles: the Dravidian style of southern India and Nagara style of northern India, with several regional variations that combine elements of both.",
+      "explanation": "द्रविड़ शैली दक्षिण भारत में विकसित हुई।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.3109
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4247
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4247
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The Dravidian style of Hindu temple architecture developed in southern India.; new fact: The Dravidian style of Hindu temple architecture developed in southern India.)",
+        "details": {
+          "issues": "source fact: The Dravidian style of Hindu temple architecture developed in southern India.; new fact: The Dravidian style of Hindu temple architecture developed in southern India."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3109,
+      "nearest_bank": 0.4247,
+      "nearest_pyq": 0.4247
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3109,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4243,
+      "out": 315
+    },
+    "cost_usd": "0.001757",
+    "latency_ms": 2851
+  },
+  {
+    "position": 6,
+    "source_external_id": "bihar2026_history_a_009",
+    "topic": "Eras and Calendars",
+    "source_stem": "भारत सरकार द्वारा प्रयोग में आने वाला शक संवत् किसने प्रारंभ किया था?",
+    "source_options": {
+      "A": "कनिष्ठ",
+      "B": "विक्रमादित्य",
+      "C": "अशोक",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The Vikram Samvat is found in Nepal and the North and Central regions of India.; new fact: The Vikram Samvat is found in Nepal and the North and Central regions of India.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Eras and Calendars India",
+      "status": "success",
+      "title": "Hindu calendar",
+      "url": "https://en.wikipedia.org/wiki/Hindu_calendar",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "हिंदू पंचांग के अनुसार, विक्रम संवत् किस क्षेत्र में विशेष रूप से प्रचलित है?",
+      "options": {
+        "A": "दक्षिण भारत",
+        "B": "उत्तर और मध्य भारत",
+        "C": "पूर्वी भारत",
+        "D": "पश्चिमी भारत"
+      },
+      "answer": "B",
+      "evidence": "Of the various regional calendars, the most studied and known Hindu calendars are the Shalivahana Shaka (associated with the King Shalivahana and basis for the Indian national calendar) found in the Deccan region of Southern India and the Vikram Samvat (Bikrami) found in Nepal and the North and Central regions of India – both of which emphasize the lunar cycle.",
+      "explanation": "विक्रम संवत् उत्तर और मध्य भारत में प्रचलित है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.08
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4987
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5122
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5122
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The Vikram Samvat is found in Nepal and the North and Central regions of India.; new fact: The Vikram Samvat is found in Nepal and the North and Central regions of India.)",
+        "details": {
+          "issues": "source fact: The Vikram Samvat is found in Nepal and the North and Central regions of India.; new fact: The Vikram Samvat is found in Nepal and the North and Central regions of India."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4987,
+      "nearest_bank": 0.5122,
+      "nearest_pyq": 0.5122
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4987,
+      "jaccard_to_source": 0.08,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4351,
+      "out": 409
+    },
+    "cost_usd": "0.001938",
+    "latency_ms": 3059
+  },
+  {
+    "position": 7,
+    "source_external_id": "bihar2026_history_a_010",
+    "topic": "Harshavardhana and the Post-Gupta Period",
+    "source_stem": "हर्षवर्धन के शासन काल में भारत में कौन आया था?",
+    "source_options": {
+      "A": "फ़ाहियान",
+      "B": "ह्वेनसांग",
+      "C": "लॉर्ड डलहौजी",
+      "D": "हिटलर"
+    },
+    "status": "validation_failed",
+    "reason": "the stem shares most of its words with the source question",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Harshavardhana and the Post-Gupta Period India",
+      "status": "success",
+      "title": "Harsha",
+      "url": "https://en.wikipedia.org/wiki/Harsha",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "हर्षवर्धन के शासन काल में कौन सा चीनी यात्री भारत आया था?",
+      "options": {
+        "A": "फ़ाहियान",
+        "B": "ह्वेनसांग",
+        "C": "मार्को पोलो",
+        "D": "ज़ेंग हे"
+      },
+      "answer": "B",
+      "evidence": "The Chinese traveller Xuanzang visited the imperial court of Harsha and wrote a very favourable account of him (as Shiladitya), praising his justice and generosity.",
+      "explanation": "हर्षवर्धन के शासन काल में ह्वेनसांग चीनी यात्री भारत आया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.75,
+          "threshold": 0.35
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.7766,
+      "jaccard_to_source": 0.75,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2089,
+      "out": 154
+    },
+    "cost_usd": "0.001727",
+    "latency_ms": 1075
+  },
+  {
+    "position": 8,
+    "source_external_id": "bihar2026_history_a_011",
+    "topic": "Mauryan Empire",
+    "source_stem": "सारनाथ में किस सम्राट का स्तंभ है?",
+    "source_options": {
+      "A": "अकबर",
+      "B": "अशोक",
+      "C": "शेरशाह",
+      "D": "शाहजहाँ"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.; new fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mauryan Empire Ashoka and Dhamma India",
+      "status": "success",
+      "title": "Maurya Empire",
+      "url": "https://en.wikipedia.org/wiki/Maurya_Empire",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "मौर्य साम्राज्य के दौरान, अशोक के शासनकाल में कितने अनुमानित जनसंख्या थी?",
+      "options": {
+        "A": "5 से 10 मिलियन",
+        "B": "15 से 30 मिलियन",
+        "C": "35 से 50 मिलियन",
+        "D": "50 से 75 मिलियन"
+      },
+      "answer": "B",
+      "evidence": "The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.",
+      "explanation": "मौर्य काल के दौरान दक्षिण एशिया की जनसंख्या का अनुमान 15 से 30 मिलियन के बीच लगाया गया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.059
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4405
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4964
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4964
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.; new fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.)",
+        "details": {
+          "issues": "source fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million.; new fact: The population of South Asia during the Mauryan period has been estimated to be between 15 and 30 million."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4405,
+      "nearest_bank": 0.4964,
+      "nearest_pyq": 0.4964
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4405,
+      "jaccard_to_source": 0.059,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 4388,
+      "out": 367
+    },
+    "cost_usd": "0.001881",
+    "latency_ms": 3162
+  },
+  {
+    "position": 9,
+    "source_external_id": "bihar2026_history_a_013",
+    "topic": "Mahajanapadas and Magadha",
+    "source_stem": "निम्नलिखित में कौन-सा एक अन्य तीनों के समसामयिक नहीं था?",
+    "source_options": {
+      "A": "बिम्बिसार",
+      "B": "गौतम बुद्ध",
+      "C": "मिलिंद",
+      "D": "प्रसेनजित"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The text Chulla-Niddesa lists Kamboja and Yona as the only Mahajanapadas from Uttarapatha.; new fact: The text Chulla-Niddesa lists Kamboja as the only Mahajanapada from Uttarapatha.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Mahajanapadas and Magadha India",
+      "status": "success",
+      "title": "Mahajanapadas",
+      "url": "https://en.wikipedia.org/wiki/Mahajanapadas",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "महाजनपदों की सूची में, कौन सा जनपद उत्तरपथ से संबंधित है?",
+      "options": {
+        "A": "अंग",
+        "B": "मगध",
+        "C": "कम्बोज",
+        "D": "वत्स"
+      },
+      "answer": "C",
+      "evidence": "Chulla-Niddesa, another ancient text of the Buddhist canon, adds Kalinga to the list and substitutes Yona for Gandhara, thus listing the Kamboja and the Yona as the only Mahajanapadas from Uttarapatha.",
+      "explanation": "कम्बोज, उत्तरपथ से संबंधित महाजनपद है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.158
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6039
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6071
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6071
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The text Chulla-Niddesa lists Kamboja and Yona as the only Mahajanapadas from Uttarapatha.; new fact: The text Chulla-Niddesa lists Kamboja as the only Mahajanapada from Uttarapatha.)",
+        "details": {
+          "issues": "source fact: The text Chulla-Niddesa lists Kamboja and Yona as the only Mahajanapadas from Uttarapatha.; new fact: The text Chulla-Niddesa lists Kamboja as the only Mahajanapada from Uttarapatha."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6039,
+      "nearest_bank": 0.6071,
+      "nearest_pyq": 0.6071
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6039,
+      "jaccard_to_source": 0.158,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 4549,
+      "out": 363
+    },
+    "cost_usd": "0.001922",
+    "latency_ms": 2902
+  },
+  {
+    "position": 10,
+    "source_external_id": "bihar2026_history_a_014",
+    "topic": "Vedic Age",
+    "source_stem": "निम्नलिखित चार वेदों में से किस एक में जादुई माया और वशीकरण का वर्णन है?",
+    "source_options": {
+      "A": "ऋग्वेद",
+      "B": "यजुर्वेद",
+      "C": "सामवेद",
+      "D": "अथर्ववेद"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The early Vedic age is historically dated to the second half of the second millennium BCE.; new fact: The early Vedic age is historically dated to the second half of the second millennium BCE.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Vedic Age India",
+      "status": "success",
+      "title": "Vedic period",
+      "url": "https://en.wikipedia.org/wiki/Vedic_period",
+      "from_cache": true,
+      "chars": 3494,
+      "error": null
+    },
+    "draft": {
+      "question": "वैदिक काल के प्रारंभिक काल को ऐतिहासिक रूप से किस युग में दिनांकित किया गया है?",
+      "options": {
+        "A": "प्रथम सहस्राब्दी ईसा पूर्व के दूसरे भाग में",
+        "B": "दूसरी सहस्राब्दी ईसा पूर्व के दूसरे भाग में",
+        "C": "प्रथम सहस्राब्दी ईसा पूर्व के पहले भाग में",
+        "D": "दूसरी सहस्राब्दी ईसा पूर्व के पहले भाग में"
+      },
+      "answer": "B",
+      "evidence": "The early Vedic age is historically dated to the second half of the second millennium BCE.",
+      "explanation": "वैदिक काल के प्रारंभिक काल को ऐतिहासिक रूप से दूसरी सहस्राब्दी ईसा पूर्व के दूसरे भाग में दिनांकित किया गया है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.16
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4133
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4979
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4979
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The early Vedic age is historically dated to the second half of the second millennium BCE.; new fact: The early Vedic age is historically dated to the second half of the second millennium BCE.)",
+        "details": {
+          "issues": "source fact: The early Vedic age is historically dated to the second half of the second millennium BCE.; new fact: The early Vedic age is historically dated to the second half of the second millennium BCE."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.4133,
+      "nearest_bank": 0.4979,
+      "nearest_pyq": 0.4979
+    },
+    "diagnostics": {
+      "cos_to_source": 0.4133,
+      "jaccard_to_source": 0.16,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 4563,
+      "out": 364
+    },
+    "cost_usd": "0.002024",
+    "latency_ms": 2696
+  },
+  {
+    "position": 11,
+    "source_external_id": "bihar2026_history_a_016",
+    "topic": "Ancient Literature",
+    "source_stem": "सर्वप्राचीन विधि ग्रन्थ कौन है?",
+    "source_options": {
+      "A": "मनुस्मृति",
+      "B": "कामसूत्र",
+      "C": "पाणिनीय",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: more than one option could be correct, or the question is contested (source fact: The Rigveda is the oldest known Vedic Sanskrit text.; new fact: The Manusmriti is known for describing law and custom in ancient Indian literature.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Literature India",
+      "status": "success",
+      "title": "Sanskrit literature",
+      "url": "https://en.wikipedia.org/wiki/Sanskrit_literature",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय साहित्य में, किस ग्रंथ को धर्म और कानून का वर्णन करने के लिए जाना जाता है?",
+      "options": {
+        "A": "ऋग्वेद",
+        "B": "मनुस्मृति",
+        "C": "कामसूत्र",
+        "D": "अष्टाध्यायी"
+      },
+      "answer": "B",
+      "evidence": "Literature in the Vedic and the Classical language differ in numerous respects.",
+      "explanation": "मनुस्मृति को प्राचीन भारतीय कानून और धर्म का वर्णन करने के लिए जाना जाता है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.045
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.7479
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.7388
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.7388
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: more than one option could be correct, or the question is contested (source fact: The Rigveda is the oldest known Vedic Sanskrit text.; new fact: The Manusmriti is known for describing law and custom in ancient Indian literature.)",
+        "details": {
+          "issues": "source fact: The Rigveda is the oldest known Vedic Sanskrit text.; new fact: The Manusmriti is known for describing law and custom in ancient Indian literature."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.7479,
+      "nearest_bank": 0.7388,
+      "nearest_pyq": 0.7388
+    },
+    "diagnostics": {
+      "cos_to_source": 0.7479,
+      "jaccard_to_source": 0.045,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4257,
+      "out": 281
+    },
+    "cost_usd": "0.001727",
+    "latency_ms": 2708
+  },
+  {
+    "position": 12,
+    "source_external_id": "bihar2026_history_a_021",
+    "topic": "Sources of Ancient History",
+    "source_stem": "पुरातन अवशेषों के कालक्रम का निर्धारण किस पद्धति से होता है?",
+    "source_options": {
+      "A": "चालन",
+      "B": "C₁₄",
+      "C": "कार्बनथान",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The book 'Indica' was written by Megasthenes.; new fact: The book 'Indica' was written by Megasthenes.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Sources of Ancient History India",
+      "status": "success",
+      "title": "Historiography of India",
+      "url": "https://en.wikipedia.org/wiki/Historiography_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारत के इतिहास के बारे में विदेशी विवरणों में से एक, 'इंडिका' किस विदेशी इतिहासकार द्वारा लिखा गया था?",
+      "options": {
+        "A": "अल-बिरुनी",
+        "B": "मेगस्थनीज",
+        "C": "इब्न बतूता",
+        "D": "फाह्यान"
+      },
+      "answer": "B",
+      "evidence": "Indica (Megasthenes) by Megasthenes",
+      "explanation": "मेगस्थनीज द्वारा लिखित 'इंडिका' प्राचीन भारत के बारे में विदेशी विवरणों में से एक है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.12
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.3606
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.502
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.502
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The book 'Indica' was written by Megasthenes.; new fact: The book 'Indica' was written by Megasthenes.)",
+        "details": {
+          "issues": "source fact: The book 'Indica' was written by Megasthenes.; new fact: The book 'Indica' was written by Megasthenes."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3606,
+      "nearest_bank": 0.502,
+      "nearest_pyq": 0.502
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3606,
+      "jaccard_to_source": 0.12,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 4584,
+      "out": 292
+    },
+    "cost_usd": "0.001896",
+    "latency_ms": 2736
+  },
+  {
+    "position": 13,
+    "source_external_id": "bihar2026_history_a_034",
+    "topic": "Jainism",
+    "source_stem": "जैनियों के अनुसार, जैन धर्म के संस्थापक कौन हैं?",
+    "source_options": {
+      "A": "ऋषभ",
+      "B": "महावीर",
+      "C": "अरिष्टनेमी",
+      "D": "पार्श्वनाथ"
+    },
+    "status": "validation_failed",
+    "reason": "the stem shares most of its words with the source question",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Jainism India",
+      "status": "success",
+      "title": "Jainism",
+      "url": "https://en.wikipedia.org/wiki/Jainism",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "जैन धर्म के अनुसार, 23वें तीर्थंकर कौन हैं?",
+      "options": {
+        "A": "ऋषभनाथ",
+        "B": "महावीर",
+        "C": "पार्श्वनाथ",
+        "D": "अरिष्टनेमी"
+      },
+      "answer": "C",
+      "evidence": "The 23rd tirthankara, Pārśvanātha, is dated by historians to the c. 8th or 7th century BCE, making him likely the tradtion's earliest historical figure.",
+      "explanation": "जैन धर्म के अनुसार, 23वें तीर्थंकर पार्श्वनाथ हैं।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.6,
+          "threshold": 0.35
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      }
+    ],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6182,
+      "jaccard_to_source": 0.6,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 2011,
+      "out": 166
+    },
+    "cost_usd": "0.001705",
+    "latency_ms": 1086
+  },
+  {
+    "position": 14,
+    "source_external_id": "bihar2026_history_a_038",
+    "topic": "Ancient Centres of Learning",
+    "source_stem": "निम्न में से कौन-सा प्राचीनतम गुरुकुल है?",
+    "source_options": {
+      "A": "उज्जैन",
+      "B": "नालंदा",
+      "C": "विक्रमशिला",
+      "D": "तक्षशिला"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Centres of Learning India",
+      "status": "success",
+      "title": "Ancient institutions of learning in the Indian subcontinent",
+      "url": "https://en.wikipedia.org/wiki/Ancient_institutions_of_learning_in_the_Indian_subcontinent",
+      "from_cache": true,
+      "chars": 3498,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन भारतीय उपमहाद्वीप में शिक्षा के महत्वपूर्ण संस्थानों में से एक सोमपुर महाविहार कहाँ स्थित है?",
+      "options": {
+        "A": "तक्षशिला",
+        "B": "पाकिस्तान",
+        "C": "बांग्लादेश",
+        "D": "श्रीलंका"
+      },
+      "answer": "C",
+      "evidence": "Somapura Mahavihara in Paharpur, Badalgachhi Upazila, Naogaon District, Bangladesh is among the best known viharas, monasteries, in the Indian subcontinent and is one of the most important archaeological sites in the country.",
+      "explanation": "सोमपुर महाविहार बांग्लादेश में स्थित है।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.15
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5449
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.593
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.593
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "C"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5449,
+      "nearest_bank": 0.593,
+      "nearest_pyq": 0.593
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5449,
+      "jaccard_to_source": 0.15,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 5026,
+      "out": 366
+    },
+    "cost_usd": "0.001962",
+    "latency_ms": 3403
+  },
+  {
+    "position": 15,
+    "source_external_id": "bihar2026_history_a_043",
+    "topic": "South Indian Kingdoms",
+    "source_stem": "चोल प्रशासन की मुख्य विशेषता क्या थी?",
+    "source_options": {
+      "A": "सैनिक संगठन",
+      "B": "ग्रामीण स्वायत्तता",
+      "C": "शहरी प्रशासन",
+      "D": "केन्द्रीय शासन"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question; more than one option could be correct, or the question is contested (source fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.; new fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.)",
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History South Indian Kingdoms India",
+      "status": "success",
+      "title": "History of South India",
+      "url": "https://en.wikipedia.org/wiki/History_of_South_India",
+      "from_cache": true,
+      "chars": 3502,
+      "error": null
+    },
+    "draft": {
+      "question": "प्राचीन दक्षिण भारतीय इतिहास में, पांड्य वंश ने किस स्थान से शासन किया?",
+      "options": {
+        "A": "कोरकेई",
+        "B": "मदुरई",
+        "C": "तिरुनेलवेली",
+        "D": "अदिचनाल्लूर"
+      },
+      "answer": "A",
+      "evidence": "The Pandyas were one of the three ancient Tamil dynasties (the Chola and Chera being the other two), who ruled the Tamil country from prehistoric times, until the end of the 15th century. They ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.",
+      "explanation": "प्रारंभिक पांड्य वंश ने कोरकेई से शासन किया।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.3813
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.423
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.4207
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question; more than one option could be correct, or the question is contested (source fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.; new fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.)",
+        "details": {
+          "issues": "source fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai.; new fact: The Pandyas ruled initially from Korkai, a seaport on the southernmost tip of the Indian peninsula, and in later times moved to Madurai."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.3813,
+      "nearest_bank": 0.423,
+      "nearest_pyq": 0.4207
+    },
+    "diagnostics": {
+      "cos_to_source": 0.3813,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 4612,
+      "out": 420
+    },
+    "cost_usd": "0.002041",
+    "latency_ms": 3255
+  }
+]

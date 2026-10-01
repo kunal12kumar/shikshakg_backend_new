@@ -83,6 +83,36 @@ async def _reindex(exam_slug: str | None, force: bool, limit: int | None, dry_ru
         await container.close()
 
 
+async def _publish_policy(exam_slug: str | None, file: str, note: str | None) -> int:
+    import json
+    from pathlib import Path
+
+    from sqlalchemy import select
+
+    from app.modules.ai.policy import PolicyValues
+    from app.modules.catalog.models import Exam
+
+    raw = await asyncio.to_thread(Path(file).read_text, encoding="utf-8")
+    values = PolicyValues.model_validate(json.loads(raw))
+    container = build_container(get_settings(), role=ProcessRole.WORKER)
+    try:
+        exam_id = None
+        if exam_slug:
+            async with container.session_factory() as session:
+                exam_id = await session.scalar(select(Exam.id).where(Exam.slug == exam_slug))
+            if exam_id is None:
+                print(f"No exam with slug {exam_slug!r}.")
+                return 1
+        published = await container.ai_policies.publish_version(
+            None, exam_id=exam_id, values=values, note=note
+        )
+        scope = f"exam {exam_slug}" if exam_slug else "global"
+        print(f"Published AI policy v{published.version} for {scope}.")
+        return 0
+    finally:
+        await container.close()
+
+
 def _run(coro: Coroutine[Any, Any, int]) -> int:
     # psycopg's async mode needs a selector loop on Windows.
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
@@ -109,11 +139,19 @@ def main(argv: list[str] | None = None) -> int:
     reindex.add_argument("--force", action="store_true", help="re-embed even if unchanged")
     reindex.add_argument("--limit", type=int)
     reindex.add_argument("--dry-run", action="store_true", help="count stale rows, embed nothing")
+    policy = commands.add_parser(
+        "publish-ai-policy", help="publish a new AI policy version from a JSON file"
+    )
+    policy.add_argument("--exam-slug", help="omit for the global policy")
+    policy.add_argument("--file", required=True)
+    policy.add_argument("--note")
     args = parser.parse_args(argv)
 
     configure_logging(get_settings())
     if args.command == "seed-catalog":
         return _run(_seed())
+    if args.command == "publish-ai-policy":
+        return _run(_publish_policy(args.exam_slug, args.file, args.note))
     if args.command == "reindex-embeddings":
         return _run(_reindex(args.exam_slug, args.force, args.limit, args.dry_run))
     return _run(_create_admin(args.email, args.full_name, args.role))

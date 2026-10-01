@@ -4,8 +4,9 @@ version, then the built-in defaults below. A change inserts a new version and de
 old one in one transaction, so there is always exactly one active version per scope.
 
 PLACEHOLDERS: the quota limits below were chosen without owner input (Phase 6.0, 2026-09-30)
-and must be confirmed. Similarity thresholds are deliberately `None` until they are calibrated
-on labelled pairs in Phase 6.1/6.2: generation refuses to auto-publish while they are unset.
+and must be confirmed. Similarity thresholds are PROVISIONAL (Phase 6.2, n=10 labelled positive pairs and 86
+negative pairs, see PHASE_6_2 report); setting one to `None` marks it uncalibrated and
+generation then refuses to auto-publish.
 """
 
 import uuid
@@ -41,12 +42,18 @@ class PolicyValues(BaseModel):
     max_job_cost_usd: Decimal = Field(default=Decimal("1.00"), ge=0)
     max_questions_per_request: int = Field(default=30, ge=1, le=200)
 
+    # ── generation parameters (starting points; tuned on the golden set) ───────────────────────
+    generation_temperature: float = Field(default=0.4, ge=0, le=1)
+    generation_max_tokens: int = Field(default=2048, ge=256, le=8192)
+
     # ── quality gates ────────────────────────────────────────────────────────────────────────
     solve_check_enabled: bool = True
+    # Word-overlap pre-filter against the source stem (cheap; the embedding checks are primary).
+    stem_overlap_max: float = Field(default=0.6, gt=0, le=1)
     # Uncalibrated until 6.2: `None` means "not measured", never "zero".
-    dup_threshold: float | None = Field(default=None, ge=0, le=1)
-    pyq_similarity_threshold: float | None = Field(default=None, ge=0, le=1)
-    paraphrase_threshold: float | None = Field(default=None, ge=0, le=1)
+    dup_threshold: float | None = Field(default=0.80, ge=0, le=1)
+    pyq_similarity_threshold: float | None = Field(default=0.80, ge=0, le=1)
+    paraphrase_threshold: float | None = Field(default=0.80, ge=0, le=1)
 
     # ── publishing ───────────────────────────────────────────────────────────────────────────
     auto_publish: bool = False  # off: every generated question waits in review
@@ -55,6 +62,17 @@ class PolicyValues(BaseModel):
     # ── grounding ────────────────────────────────────────────────────────────────────────────
     grounding_provider: str = Field(default="wikipedia", pattern=r"^[a-z_]+$")
     grounding_context_chars: int = Field(default=3500, ge=500, le=20_000)
+    # Topic slug -> Wikipedia page title. A topic name alone often finds the wrong page (for
+    # "Ancient Places and Names" it found a list of US towns), so staff curate the page per topic;
+    # unmapped topics fall back to a search, which the relevance guard below then vets.
+    grounding_pages: dict[str, str] = Field(default_factory=dict)
+    grounding_query_suffix: str = Field(default="India", max_length=40)
+    # The grounding text must mention this term at least `grounding_min_term_hits` times, or the
+    # page is treated as irrelevant and nothing is generated from it.
+    grounding_required_term: str | None = Field(default="India", max_length=40)
+    grounding_min_term_hits: int = Field(default=3, ge=1, le=50)
+    scope_check_enabled: bool = True
+    critic_enabled: bool = True
 
     @property
     def thresholds_calibrated(self) -> bool:
@@ -103,7 +121,7 @@ class PolicyService:
 
     async def publish_version(
         self,
-        actor: uuid.UUID,
+        actor: uuid.UUID | None,
         *,
         exam_id: uuid.UUID | None,
         values: PolicyValues,

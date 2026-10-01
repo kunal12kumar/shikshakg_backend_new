@@ -183,12 +183,20 @@ class Settings(BaseSettings):
     LLM_MODEL_EXTRACT: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_INSIGHT: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_VALIDATE: str = "apac.amazon.nova-lite-v1:0"
+    # The grounded critic compares two questions across Hindi and English text; Nova Lite
+    # conflated them in the Phase 6.2 eval, so it defaults to Nova Pro.
+    LLM_MODEL_CRITIC: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-lite-v1:0"
     LLM_MODEL_CLASSIFY: str = "apac.amazon.nova-lite-v1:0"
     # Titan V2 (Q11, 2026-09-29): Titan V1 from D7 is not offered in ap-south-1. V2 runs
     # on-demand in-region (no apac. profile needed), normalized, 256/512/1024 dimensions.
     EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
     EMBEDDING_DIMENSIONS: int = 1024
+    WIKIPEDIA_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
+    WIKIPEDIA_MAX_CONCURRENCY: int = Field(default=5, ge=1, le=20)
+    WIKIPEDIA_USER_AGENT: str = (
+        "shikshag-ai/1.0 (exam question generation; contact: ops@shikshag.example)"
+    )
     EMBEDDING_CACHE_TTL_SECONDS: int = Field(default=86_400, ge=0)
     EMBEDDING_SWEEP_BATCH: int = Field(default=200, ge=1, le=2000)
 

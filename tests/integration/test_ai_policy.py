@@ -117,7 +117,7 @@ async def test_policy_api_is_admin_only(
     current = await client.get("/api/v1/admin/ai/policy", headers=bearer(staff))
     assert current.status_code == 200
     assert current.json()["source"] == "default"
-    assert current.json()["thresholds_calibrated"] is False
+    assert current.json()["thresholds_calibrated"] is True
 
     published = await client.put(
         "/api/v1/admin/ai/policy",

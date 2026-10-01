@@ -1,0 +1,647 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "बुद्ध के उपदेशों में किस पर विशेष जोर दिया गया है?",
+      "options": {
+        "A": "अहिंसा",
+        "B": "सत्य",
+        "C": "करुणा",
+        "D": "दया"
+      },
+      "answer": "C",
+      "evidence": "GROUNDING CONTEXT से लिया गया वाक्य यहां होना चाहिए।",
+      "explanation": "बुद्ध के उपदेशों में करुणा पर विशेष जोर दिया गया है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.8823,
+      "jaccard_to_source": 0.133,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 1231,
+      "out": 124
+    },
+    "cost_usd": "0.000953",
+    "latency_ms": 1412
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "सिन्धु सभ्यता में निम्नलिखित में से किस वस्तु का प्रयोग नहीं किया जाता था?",
+      "options": {
+        "A": "मिट्टी के बर्तन",
+        "B": "कांस्य के औजार",
+        "C": "पत्थर के औजार",
+        "D": "लोहे के औजार"
+      },
+      "answer": "D",
+      "evidence": "सिन्धु सभ्यता के लोग लोहे से परिचित नहीं थे।",
+      "explanation": "सिन्धु सभ्यता के लोग लोहे से परिचित नहीं थे, इसलिए लोहे के औजारों का प्रयोग नहीं किया जाता था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6218,
+      "jaccard_to_source": 0.19,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1274,
+      "out": 162
+    },
+    "cost_usd": "0.001091",
+    "latency_ms": 1125
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "प्राचीन भारत में, उड़ीसा के अलावा किस स्थान को उत्कल के नाम से भी जाना जाता था?",
+      "options": {
+        "A": "कलिंग",
+        "B": "मगध",
+        "C": "कोसल",
+        "D": "अंग"
+      },
+      "answer": "A",
+      "evidence": "none supplied.",
+      "explanation": "कलिंग को प्राचीन काल में उत्कल के नाम से भी जाना जाता था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6193,
+      "jaccard_to_source": 0.158,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1215,
+      "out": 120
+    },
+    "cost_usd": "0.000923",
+    "latency_ms": 1023
+  },
+  {
+    "position": 4,
+    "source_external_id": "bihar2026_history_a_007",
+    "topic": "Gupta Empire",
+    "source_stem": "भारतीय संस्कृति का 'स्वर्ण युग' कहा जाता है–",
+    "source_options": {
+      "A": "राजपूत काल को",
+      "B": "गुप्त काल को",
+      "C": "चोल काल को",
+      "D": "मौर्य काल को"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "गुप्त साम्राज्य का संस्थापक कौन था?",
+      "options": {
+        "A": "चंद्रगुप्त मौर्य",
+        "B": "चंद्रगुप्त प्रथम",
+        "C": "समुद्रगुप्त",
+        "D": "हर्षवर्धन"
+      },
+      "answer": "B",
+      "evidence": "none supplied.",
+      "explanation": "गुप्त साम्राज्य की स्थापना चंद्रगुप्त प्रथम ने की थी।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.4197,
+      "jaccard_to_source": 0.077,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 1225,
+      "out": 119
+    },
+    "cost_usd": "0.000930",
+    "latency_ms": 966
+  },
+  {
+    "position": 5,
+    "source_external_id": "bihar2026_history_a_008",
+    "topic": "Ancient Art and Architecture",
+    "source_stem": "कोणार्क मंदिर के देवता हैं–",
+    "source_options": {
+      "A": "सूर्य",
+      "B": "शिव",
+      "C": "कृष्णा",
+      "D": "ब्रह्मा"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "कोणार्क मंदिर का निर्माण किस राजवंश के शासन काल में हुआ था?",
+      "options": {
+        "A": "पाल राजवंश",
+        "B": "गुप्त राजवंश",
+        "C": "गंग वंश",
+        "D": "चोल राजवंश"
+      },
+      "answer": "C",
+      "evidence": "none supplied.",
+      "explanation": "कोणार्क मंदिर का निर्माण गंग वंश के शासन काल में हुआ था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.5375,
+      "jaccard_to_source": 0.214,
+      "rules_pass": true,
+      "solver_answer": "C",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1215,
+      "out": 123
+    },
+    "cost_usd": "0.000929",
+    "latency_ms": 1063
+  },
+  {
+    "position": 6,
+    "source_external_id": "bihar2026_history_a_009",
+    "topic": "Eras and Calendars",
+    "source_stem": "भारत सरकार द्वारा प्रयोग में आने वाला शक संवत् किसने प्रारंभ किया था?",
+    "source_options": {
+      "A": "कनिष्ठ",
+      "B": "विक्रमादित्य",
+      "C": "अशोक",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "शक संवत् की शुरुआत किस शासक के समय में हुई थी?",
+      "options": {
+        "A": "समुद्रगुप्त",
+        "B": "कनिष्क",
+        "C": "हर्षवर्धन",
+        "D": "चंद्रगुप्त मौर्य"
+      },
+      "answer": "B",
+      "evidence": "none supplied.",
+      "explanation": "कनिष्क के समय में शक संवत् की शुरुआत हुई थी।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.8848,
+      "jaccard_to_source": 0.143,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 1225,
+      "out": 115
+    },
+    "cost_usd": "0.000915",
+    "latency_ms": 929
+  },
+  {
+    "position": 7,
+    "source_external_id": "bihar2026_history_a_010",
+    "topic": "Harshavardhana and the Post-Gupta Period",
+    "source_stem": "हर्षवर्धन के शासन काल में भारत में कौन आया था?",
+    "source_options": {
+      "A": "फ़ाहियान",
+      "B": "ह्वेनसांग",
+      "C": "लॉर्ड डलहौजी",
+      "D": "हिटलर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "हर्षवर्धन के शासन काल में कौन सा प्रसिद्ध बौद्ध तीर्थयात्री भारत आया था?",
+      "options": {
+        "A": "सुंग युन",
+        "B": "फ़ाहियान",
+        "C": "इत्सिंग",
+        "D": "ह्वेनसांग"
+      },
+      "answer": "D",
+      "evidence": "हर्षवर्धन के शासन काल में चीन के बौद्ध तीर्थयात्री ह्वेनसांग भारत आए थे।",
+      "explanation": "हर्षवर्धन के शासन काल में चीन के बौद्ध तीर्थयात्री ह्वेनसांग भारत आए थे।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.7617,
+      "jaccard_to_source": 0.692,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1247,
+      "out": 169
+    },
+    "cost_usd": "0.001097",
+    "latency_ms": 1117
+  },
+  {
+    "position": 8,
+    "source_external_id": "bihar2026_history_a_011",
+    "topic": "Mauryan Empire",
+    "source_stem": "सारनाथ में किस सम्राट का स्तंभ है?",
+    "source_options": {
+      "A": "अकबर",
+      "B": "अशोक",
+      "C": "शेरशाह",
+      "D": "शाहजहाँ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "अशोक के शासनकाल के दौरान, किस नीति को बढ़ावा दिया गया था?",
+      "options": {
+        "A": "धर्म विजय",
+        "B": "धर्म निरपेक्षता",
+        "C": "धर्म महामात्य",
+        "D": "धर्म सभा"
+      },
+      "answer": "C",
+      "evidence": "none supplied.",
+      "explanation": "अशोक के शासनकाल के दौरान, धर्म महामात्य नीति को बढ़ावा दिया गया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.4777,
+      "jaccard_to_source": 0.059,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 1220,
+      "out": 127
+    },
+    "cost_usd": "0.000949",
+    "latency_ms": 973
+  },
+  {
+    "position": 9,
+    "source_external_id": "bihar2026_history_a_013",
+    "topic": "Mahajanapadas and Magadha",
+    "source_stem": "निम्नलिखित में कौन-सा एक अन्य तीनों के समसामयिक नहीं था?",
+    "source_options": {
+      "A": "बिम्बिसार",
+      "B": "गौतम बुद्ध",
+      "C": "मिलिंद",
+      "D": "प्रसेनजित"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "महाजनपद काल के दौरान, निम्नलिखित में से किस एक शासक ने अपने राज्य को सबसे अधिक विस्तारित किया?",
+      "options": {
+        "A": "प्रसेनजित",
+        "B": "अजातशत्रु",
+        "C": "उदायिन",
+        "D": "शिशुनाग"
+      },
+      "answer": "B",
+      "evidence": "none supplied.",
+      "explanation": "महाजनपद काल में अजातशत्रु ने अपने राज्य को सबसे अधिक विस्तारित किया।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.5978,
+      "jaccard_to_source": 0.16,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1242,
+      "out": 137
+    },
+    "cost_usd": "0.000989",
+    "latency_ms": 1100
+  },
+  {
+    "position": 10,
+    "source_external_id": "bihar2026_history_a_014",
+    "topic": "Vedic Age",
+    "source_stem": "निम्नलिखित चार वेदों में से किस एक में जादुई माया और वशीकरण का वर्णन है?",
+    "source_options": {
+      "A": "ऋग्वेद",
+      "B": "यजुर्वेद",
+      "C": "सामवेद",
+      "D": "अथर्ववेद"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "वेदों में से किस एक में धार्मिक अनुष्ठानों और यज्ञों का विस्तृत वर्णन है?",
+      "options": {
+        "A": "ऋग्वेद",
+        "B": "यजुर्वेद",
+        "C": "सामवेद",
+        "D": "अथर्ववेद"
+      },
+      "answer": "B",
+      "evidence": "none supplied.",
+      "explanation": "यजुर्वेद में धार्मिक अनुष्ठानों और यज्ञों का विस्तृत वर्णन है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6747,
+      "jaccard_to_source": 0.5,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1252,
+      "out": 141
+    },
+    "cost_usd": "0.001008",
+    "latency_ms": 1115
+  },
+  {
+    "position": 11,
+    "source_external_id": "bihar2026_history_a_016",
+    "topic": "Ancient Literature",
+    "source_stem": "सर्वप्राचीन विधि ग्रन्थ कौन है?",
+    "source_options": {
+      "A": "मनुस्मृति",
+      "B": "कामसूत्र",
+      "C": "पाणिनीय",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "प्राचीन भारतीय साहित्य में, किस ग्रंथ को सबसे पहले लिखा गया माना जाता है?",
+      "options": {
+        "A": "ऋग्वेद",
+        "B": "अथर्ववेद",
+        "C": "सामवेद",
+        "D": "यजुर्वेद"
+      },
+      "answer": "A",
+      "evidence": "ऋग्वेद प्राचीन भारतीय साहित्य का सबसे पहला ग्रंथ है।",
+      "explanation": "ऋग्वेद को सबसे प्राचीन भारतीय साहित्यिक ग्रंथ माना जाता है।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6791,
+      "jaccard_to_source": 0.056,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1222,
+      "out": 134
+    },
+    "cost_usd": "0.000970",
+    "latency_ms": 1480
+  },
+  {
+    "position": 12,
+    "source_external_id": "bihar2026_history_a_021",
+    "topic": "Sources of Ancient History",
+    "source_stem": "पुरातन अवशेषों के कालक्रम का निर्धारण किस पद्धति से होता है?",
+    "source_options": {
+      "A": "चालन",
+      "B": "C₁₄",
+      "C": "कार्बनथान",
+      "D": "इनमें से कोई नहीं"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "प्राचीन भारतीय इतिहास के स्रोतों में से एक महत्वपूर्ण स्रोत कौन सा है?",
+      "options": {
+        "A": "पुरातात्विक खुदाई",
+        "B": "विदेशी यात्रियों के विवरण",
+        "C": "धार्मिक ग्रंथ",
+        "D": "शिलालेख और ताम्रपत्र"
+      },
+      "answer": "D",
+      "evidence": "none supplied.",
+      "explanation": "प्राचीन भारतीय इतिहास के महत्वपूर्ण स्रोतों में से एक शिलालेख और ताम्रपत्र हैं।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.4917,
+      "jaccard_to_source": 0.143,
+      "rules_pass": true,
+      "solver_answer": "D",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1245,
+      "out": 143
+    },
+    "cost_usd": "0.001008",
+    "latency_ms": 1137
+  },
+  {
+    "position": 13,
+    "source_external_id": "bihar2026_history_a_034",
+    "topic": "Jainism",
+    "source_stem": "जैनियों के अनुसार, जैन धर्म के संस्थापक कौन हैं?",
+    "source_options": {
+      "A": "ऋषभ",
+      "B": "महावीर",
+      "C": "अरिष्टनेमी",
+      "D": "पार्श्वनाथ"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "जैन धर्म के 24वें और अंतिम तीर्थंकर कौन थे?",
+      "options": {
+        "A": "ऋषभ",
+        "B": "महावीर",
+        "C": "अरिष्टनेमी",
+        "D": "पार्श्वनाथ"
+      },
+      "answer": "B",
+      "evidence": "none supplied.",
+      "explanation": "महावीर जैन धर्म के 24वें और अंतिम तीर्थंकर थे।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.6114,
+      "jaccard_to_source": 0.308,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1220,
+      "out": 120
+    },
+    "cost_usd": "0.000926",
+    "latency_ms": 1498
+  },
+  {
+    "position": 14,
+    "source_external_id": "bihar2026_history_a_038",
+    "topic": "Ancient Centres of Learning",
+    "source_stem": "निम्न में से कौन-सा प्राचीनतम गुरुकुल है?",
+    "source_options": {
+      "A": "उज्जैन",
+      "B": "नालंदा",
+      "C": "विक्रमशिला",
+      "D": "तक्षशिला"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "प्राचीन भारत में, निम्नलिखित में से किस गुरुकुल को सबसे पहले स्थापित किया गया था?",
+      "options": {
+        "A": "तक्षशिला",
+        "B": "नालंदा",
+        "C": "विक्रमशिला",
+        "D": "उज्जैन"
+      },
+      "answer": "A",
+      "evidence": "none supplied.",
+      "explanation": "प्राचीन भारत में तक्षशिला सबसे पहले स्थापित किया गया था।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.906,
+      "jaccard_to_source": 0.158,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1232,
+      "out": 126
+    },
+    "cost_usd": "0.000950",
+    "latency_ms": 912
+  },
+  {
+    "position": 15,
+    "source_external_id": "bihar2026_history_a_043",
+    "topic": "South Indian Kingdoms",
+    "source_stem": "चोल प्रशासन की मुख्य विशेषता क्या थी?",
+    "source_options": {
+      "A": "सैनिक संगठन",
+      "B": "ग्रामीण स्वायत्तता",
+      "C": "शहरी प्रशासन",
+      "D": "केन्द्रीय शासन"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {},
+    "draft": {
+      "question": "चोल साम्राज्य के दौरान स्थानीय प्रशासन की एक प्रमुख विशेषता क्या थी?",
+      "options": {
+        "A": "ग्राम सभाओं की शक्ति",
+        "B": "महाजनपदों का निर्माण",
+        "C": "सैन्य शासन प्रणाली",
+        "D": "राज्य के स्वामित्व वाली भूमि"
+      },
+      "answer": "A",
+      "evidence": "none supplied.",
+      "explanation": "चोल प्रशासन में ग्राम सभाओं को स्थानीय प्रशासन में महत्वपूर्ण शक्तियाँ दी गई थीं।"
+    },
+    "checks": [],
+    "similarity": {},
+    "diagnostics": {
+      "cos_to_source": 0.8445,
+      "jaccard_to_source": 0.462,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 1226,
+      "out": 134
+    },
+    "cost_usd": "0.000967",
+    "latency_ms": 1167
+  }
+]

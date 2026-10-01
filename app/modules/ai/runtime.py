@@ -8,7 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.modules.ai.embeddings import EmbeddingService
+from app.modules.ai.generator import DraftCritic, QuestionGenerator, ScopeChecker, SolveChecker
+from app.modules.ai.grounding import GroundingProvider, WikipediaProvider
 from app.modules.ai.indexing import EmbeddingIndexer
+from app.modules.ai.pipeline import GenerationPipeline
+from app.modules.ai.policy import EffectivePolicy
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
 
@@ -43,4 +47,52 @@ def build_ai_runtime(
     return AiRuntime(
         embedder,
         EmbeddingIndexer(session_factory, embedder, concurrency=settings.BEDROCK_MAX_CONCURRENCY),
+    )
+
+
+def build_generation_pipeline(
+    settings: Settings,
+    session_factory: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    runtime: AiRuntime,
+    policy: EffectivePolicy,
+    *,
+    bedrock: BedrockClient | None = None,
+    grounding: GroundingProvider | None = None,
+) -> GenerationPipeline:
+    """The generation stack. Generation parameters come from the policy in force, so a policy
+    change needs no deploy."""
+    client = bedrock or BedrockClient(settings)
+    semaphore = DistributedSemaphore(
+        redis,
+        name="bedrock",
+        limit=settings.BEDROCK_MAX_CONCURRENCY,
+        lease_seconds=settings.BEDROCK_READ_TIMEOUT_SECONDS * settings.BEDROCK_MAX_ATTEMPTS + 30,
+    )
+    values = policy.values
+    return GenerationPipeline(
+        session_factory,
+        settings=settings,
+        generator=QuestionGenerator(
+            client,
+            model_id=settings.LLM_MODEL_GENERATE,
+            temperature=values.generation_temperature,
+            max_tokens=values.generation_max_tokens,
+            semaphore=semaphore,
+        ),
+        solver=SolveChecker(client, model_id=settings.LLM_MODEL_VALIDATE, semaphore=semaphore),
+        critic=DraftCritic(client, model_id=settings.LLM_MODEL_CRITIC, semaphore=semaphore),
+        scope_checker=ScopeChecker(
+            client, model_id=settings.LLM_MODEL_VALIDATE, semaphore=semaphore
+        ),
+        embedder=runtime.embedder,
+        grounding=grounding
+        or WikipediaProvider(
+            context_chars=values.grounding_context_chars,
+            redis=redis,
+            timeout_seconds=settings.WIKIPEDIA_TIMEOUT_SECONDS,
+            max_concurrency=settings.WIKIPEDIA_MAX_CONCURRENCY,
+            user_agent=settings.WIKIPEDIA_USER_AGENT,
+        ),
+        indexer=runtime.indexer,
     )
