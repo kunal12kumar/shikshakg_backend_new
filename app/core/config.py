@@ -111,6 +111,12 @@ class Settings(BaseSettings):
     # Mistake book / spaced revision (placeholders until real learner data says otherwise).
     ANALYTICS_REVISION_LADDER_DAYS: str = "1,3,7,21"
     ANALYTICS_RESOLVE_STREAK: int = Field(default=3, ge=1, le=10)
+    # Time quadrants and question stats. Below the benchmark minimum a question is judged against
+    # the test's own seconds per question; "suspicious" means a very low correct rate.
+    ANALYTICS_MIN_BENCHMARK_ATTEMPTS: int = Field(default=30, ge=5)
+    ANALYTICS_SUSPICIOUS_MIN_ATTEMPTS: int = Field(default=20, ge=5)
+    ANALYTICS_SUSPICIOUS_MAX_CORRECT_RATE: Decimal = Field(default=Decimal("0.10"), gt=0, lt=1)
+    ANALYTICS_STATS_BATCH: int = Field(default=500, ge=10, le=5000)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)
     PRACTICE_NEGATIVE_MARKS: Decimal = Field(default=Decimal("0.25"), ge=0)

@@ -147,7 +147,7 @@ async def apply_attempt(
     topic_rows = await session.execute(
         select(Question.id, Question.topic_id).where(Question.id.in_(touched))
     )
-    topics = {question_id: topic_id for question_id, topic_id in topic_rows.all()}
+    topics = dict(topic_rows.all())
     written = 0
     for question_id, items in history.items():
         state = fold_history(items, ladder_days=ladder_days, resolve_streak=resolve_streak)

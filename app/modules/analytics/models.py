@@ -3,9 +3,18 @@ which is how replay tests and algorithm upgrades work."""
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, SmallInteger, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Numeric,
+    SmallInteger,
+    String,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -63,4 +72,76 @@ class MistakeBookEntry(TimestampMixin, Base):
             "next_review_at",
         ),
         Index("ix_mistake_book_topic_id", "topic_id"),
+    )
+
+
+class TimeSignal(StrEnum):
+    """Fast or slow against the question's benchmark, crossed with right or wrong. Signals, not
+    verdicts: fast+wrong may be carelessness or missing knowledge, and the data cannot say which."""
+
+    FAST_CORRECT = "fast_correct"  # strength
+    FAST_WRONG = "fast_wrong"  # careless, or never knew it
+    SLOW_CORRECT = "slow_correct"  # knew it, inefficiently
+    SLOW_WRONG = "slow_wrong"  # priority weakness
+
+
+class BenchmarkSource(StrEnum):
+    POPULATION = "population"  # median time of everyone who answered it
+    BLUEPRINT = "blueprint"  # the test's seconds per question, until enough attempts exist
+
+
+class AttemptAnswerSignal(Base):
+    """One time-quadrant signal per graded answer. Written once: the benchmark in force at the
+    time is stored with it, so replaying the event later cannot change an earlier verdict."""
+
+    __tablename__ = "attempt_answer_signals"
+
+    attempt_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("test_attempts.id", ondelete="CASCADE"), primary_key=True
+    )
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), primary_key=True
+    )
+    signal: Mapped[str] = mapped_column(String(14))
+    time_spent_ms: Mapped[int]
+    benchmark_ms: Mapped[int]
+    benchmark_source: Mapped[str] = mapped_column(String(12))
+    algorithm_version: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+    __table_args__ = (
+        CheckConstraint(
+            "signal IN ('fast_correct', 'fast_wrong', 'slow_correct', 'slow_wrong')",
+            name="signal_valid",
+        ),
+        CheckConstraint("benchmark_source IN ('population', 'blueprint')", name="source_valid"),
+    )
+
+
+class QuestionStat(TimestampMixin, Base):
+    """Population statistics for one question, refreshed nightly from every graded answer in a
+    closed attempt. Derived state: rebuilt from history, never edited."""
+
+    __tablename__ = "question_stats"
+
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), primary_key=True
+    )
+    attempts: Mapped[int]
+    correct: Mapped[int]
+    correct_rate: Mapped[Decimal] = mapped_column(Numeric(5, 4))
+    p50_time_ms: Mapped[int | None]
+    p90_time_ms: Mapped[int | None]
+    # 1 - correct_rate once enough attempts exist; NULL before that (no claim from thin data).
+    empirical_difficulty: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    suspicious: Mapped[bool] = mapped_column(server_default=text("false"))
+    computed_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+    __table_args__ = (
+        CheckConstraint("correct <= attempts", name="correct_le_attempts"),
+        CheckConstraint("correct_rate BETWEEN 0 AND 1", name="correct_rate_range"),
+        # Query: the staff list of suspicious questions.
+        Index("ix_question_stats_suspicious", "question_id", postgresql_where=text("suspicious")),
+        # Query: which questions have been refreshed least recently.
+        Index("ix_question_stats_computed_at", "computed_at"),
     )

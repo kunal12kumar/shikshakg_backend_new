@@ -32,6 +32,7 @@ celery_app = Celery(
         "app.workers.tasks.commerce",
         "app.workers.tasks.assessments",
         "app.workers.tasks.ai",
+        "app.workers.tasks.analytics",
     ],
 )
 
@@ -94,6 +95,11 @@ celery_app.conf.update(
             "task": "assessments.auto_submit_expired",
             "schedule": settings.ATTEMPT_SWEEP_INTERVAL_SECONDS,
             "options": {"expires": 50},
+        },
+        "analytics-question-stats": {
+            "task": "analytics.refresh_question_stats",
+            "schedule": crontab(hour=21, minute=0),  # 02:30 IST, the quietest hour
+            "options": {"expires": 3600},
         },
         "ai-practice-sweep": {
             "task": "ai.sweep_practice_jobs",

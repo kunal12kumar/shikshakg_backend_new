@@ -185,3 +185,33 @@ async def test_replaying_analytics_in_any_order_gives_identical_state(
         async with session_factory() as session, session.begin():
             await apply_attempt(session, uuid.UUID(attempt_id))
     assert await _mistakes(session_factory) == before
+
+
+@pytest.mark.usefixtures("worker_runtime")
+async def test_the_nightly_stats_task_builds_stats_and_the_consumer_writes_signals(
+    client: AsyncClient,
+    staff: dict[str, Any],
+    student: dict[str, Any],
+    session_factory: Sessions,
+) -> None:
+    from app.modules.analytics.models import AttemptAnswerSignal, QuestionStat
+    from app.workers.tasks.analytics import refresh_question_stats_task
+
+    await give_test_series_access(client, staff, student)
+    test = await build_test(client, staff, session_factory)
+    attempt_id = await _submit(client, student, test["id"], {1: CORRECT, 2: "A"})
+    await _run(handle_attempt_submitted, await _event_for(session_factory, attempt_id))
+
+    result = await _run(refresh_question_stats_task)
+    assert result["refreshed"] == 2
+    async with session_factory() as session:
+        stats = (await session.scalars(select(QuestionStat))).all()
+        signals = (await session.scalars(select(AttemptAnswerSignal))).all()
+    assert len(stats) == 2
+    assert {s.signal for s in signals} <= {
+        "fast_correct",
+        "slow_correct",
+        "fast_wrong",
+        "slow_wrong",
+    }
+    assert len(signals) == 2

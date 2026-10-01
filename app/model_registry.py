@@ -12,7 +12,7 @@ from app.modules.ai.models import (
     QuestionExplanation,
     QuestionValidation,
 )
-from app.modules.analytics.models import MistakeBookEntry
+from app.modules.analytics.models import AttemptAnswerSignal, MistakeBookEntry, QuestionStat
 from app.modules.assessments.models import (
     AttemptAnswer,
     AttemptTopicStat,
@@ -91,6 +91,7 @@ __all__ = [
     "AiQuotaCounter",
     "AiQuotaLedger",
     "AttemptAnswer",
+    "AttemptAnswerSignal",
     "AttemptTopicStat",
     "AuthIdentity",
     "AuthSession",
@@ -139,6 +140,7 @@ __all__ = [
     "QuestionImportJob",
     "QuestionMedia",
     "QuestionReport",
+    "QuestionStat",
     "QuestionTranslation",
     "QuestionValidation",
     "Refund",

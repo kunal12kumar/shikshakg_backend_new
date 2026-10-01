@@ -9,7 +9,7 @@ import uuid
 from sqlalchemy import update
 
 from app.core.logging import get_logger
-from app.modules.analytics import mistakes
+from app.modules.analytics import mistakes, signals
 from app.modules.assessments.models import AnalyticsStatus, SubmitSource, TestAttempt
 from app.modules.assessments.submission import expired_attempt_ids, finalize_attempt
 from app.platform.outbox import claim_message, load_event
@@ -73,12 +73,20 @@ def handle_attempt_submitted(event_id: str) -> str:
                 ladder_days=settings.analytics_ladder_days,
                 resolve_streak=settings.ANALYTICS_RESOLVE_STREAK,
             )
+            marked = await signals.apply_attempt(
+                session, attempt_id, min_attempts=settings.ANALYTICS_MIN_BENCHMARK_ATTEMPTS
+            )
             await session.execute(
                 update(TestAttempt)
                 .where(TestAttempt.id == attempt_id)
                 .values(analytics_status=AnalyticsStatus.DONE)
             )
-        log.info("analytics.attempt_applied", attempt_id=str(attempt_id), mistakes=written)
+        log.info(
+            "analytics.attempt_applied",
+            attempt_id=str(attempt_id),
+            mistakes=written,
+            signals=marked,
+        )
         return "applied"
 
     return run_async(job)

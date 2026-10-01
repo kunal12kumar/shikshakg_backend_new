@@ -1,0 +1,44 @@
+"""Analytics worker tasks: the nightly question-statistics pass (beat)."""
+
+import uuid
+
+from app.core.logging import get_logger
+from app.modules.analytics.stats import refresh_question_stats, stale_question_ids
+from app.workers.celery_app import celery_app
+from app.workers.runner import WorkerResources, run_async
+
+log = get_logger(__name__)
+
+_MAX_BATCHES = 200  # a runaway guard: 200 x ANALYTICS_STATS_BATCH questions per pass
+
+
+@celery_app.task(name="analytics.refresh_question_stats", ignore_result=True)
+def refresh_question_stats_task() -> dict[str, int]:
+    """Recompute stats for every question answered since its stats were last computed. Idempotent:
+    a crash or a second run converges on the same rows."""
+
+    async def job(resources: WorkerResources) -> dict[str, int]:
+        settings = resources.settings
+        refreshed = batches = 0
+        after: uuid.UUID | None = None
+        for _ in range(_MAX_BATCHES):
+            async with resources.session_factory() as session, session.begin():
+                ids = await stale_question_ids(
+                    session, limit=settings.ANALYTICS_STATS_BATCH, after=after
+                )
+                if not ids:
+                    break
+                after = ids[-1]
+                refreshed += await refresh_question_stats(
+                    session,
+                    ids,
+                    min_attempts=settings.ANALYTICS_MIN_BENCHMARK_ATTEMPTS,
+                    suspicious_min_attempts=settings.ANALYTICS_SUSPICIOUS_MIN_ATTEMPTS,
+                    suspicious_max_correct_rate=settings.ANALYTICS_SUSPICIOUS_MAX_CORRECT_RATE,
+                )
+            batches += 1
+        return {"refreshed": refreshed, "batches": batches}
+
+    result = run_async(job)
+    log.info("analytics.question_stats_pass", **result)
+    return result
