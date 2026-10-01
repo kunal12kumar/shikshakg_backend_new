@@ -145,3 +145,34 @@ class QuestionStat(TimestampMixin, Base):
         # Query: which questions have been refreshed least recently.
         Index("ix_question_stats_computed_at", "computed_at"),
     )
+
+
+class UserTopicMastery(TimestampMixin, Base):
+    """The evidence behind a student's mastery of one topic in one exam (see `mastery`). The
+    score itself is computed when read, so idle time lowers it without a job."""
+
+    __tablename__ = "user_topic_mastery"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    exam_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exams.id", ondelete="RESTRICT"), primary_key=True
+    )
+    topic_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id", ondelete="RESTRICT"))
+    weighted_right: Mapped[Decimal] = mapped_column(Numeric(14, 6))
+    weighted_total: Mapped[Decimal] = mapped_column(Numeric(14, 6))
+    attempted: Mapped[int]
+    correct: Mapped[int]
+    last_answered_at: Mapped[datetime]
+    half_life_days: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    algorithm_version: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
+
+    __table_args__ = (
+        CheckConstraint("correct <= attempted", name="correct_le_attempted"),
+        CheckConstraint("weighted_right <= weighted_total", name="right_le_total"),
+        CheckConstraint("weighted_right >= 0", name="right_non_negative"),
+    )

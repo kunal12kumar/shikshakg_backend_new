@@ -16,6 +16,7 @@ from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
+from app.modules.analytics.mastery import MasteryParams
 from app.modules.analytics.service import AnalyticsService
 from app.modules.assessments.admin import AssessmentAdminService
 from app.modules.assessments.service import AssessmentService
@@ -191,7 +192,16 @@ def build_container(
                 redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
             ),
         ),
-        analytics=AnalyticsService(session_factory),
+        analytics=AnalyticsService(
+            session_factory,
+            MasteryParams(
+                half_life_days=settings.ANALYTICS_MASTERY_HALF_LIFE_DAYS,
+                prior_right=settings.ANALYTICS_MASTERY_PRIOR_RIGHT,
+                prior_wrong=settings.ANALYTICS_MASTERY_PRIOR_WRONG,
+                confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
+                ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
+            ),
+        ),
         ai_practice=PracticeService(
             session_factory,
             policies=ai_policies,

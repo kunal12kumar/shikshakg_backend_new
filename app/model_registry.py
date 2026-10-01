@@ -12,7 +12,12 @@ from app.modules.ai.models import (
     QuestionExplanation,
     QuestionValidation,
 )
-from app.modules.analytics.models import AttemptAnswerSignal, MistakeBookEntry, QuestionStat
+from app.modules.analytics.models import (
+    AttemptAnswerSignal,
+    MistakeBookEntry,
+    QuestionStat,
+    UserTopicMastery,
+)
 from app.modules.assessments.models import (
     AttemptAnswer,
     AttemptTopicStat,
@@ -155,5 +160,6 @@ __all__ = [
     "User",
     "UserConsent",
     "UserExamGoal",
+    "UserTopicMastery",
     "VideoAsset",
 ]

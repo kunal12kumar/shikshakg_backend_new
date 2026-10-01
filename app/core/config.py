@@ -116,6 +116,12 @@ class Settings(BaseSettings):
     ANALYTICS_MIN_BENCHMARK_ATTEMPTS: int = Field(default=30, ge=5)
     ANALYTICS_SUSPICIOUS_MIN_ATTEMPTS: int = Field(default=20, ge=5)
     ANALYTICS_SUSPICIOUS_MAX_CORRECT_RATE: Decimal = Field(default=Decimal("0.10"), gt=0, lt=1)
+    # Topic mastery v1: weights are placeholders; the stored evidence records the half-life used.
+    ANALYTICS_MASTERY_HALF_LIFE_DAYS: float = Field(default=30.0, gt=1, le=365)
+    ANALYTICS_MASTERY_PRIOR_RIGHT: float = Field(default=2.0, gt=0)
+    ANALYTICS_MASTERY_PRIOR_WRONG: float = Field(default=2.0, gt=0)
+    ANALYTICS_MASTERY_CONFIDENCE_K: float = Field(default=5.0, gt=0)
+    ANALYTICS_MASTERY_AI_WEIGHT: float = Field(default=0.7, gt=0, le=1)
     ANALYTICS_STATS_BATCH: int = Field(default=500, ge=10, le=5000)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)

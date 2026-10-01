@@ -9,7 +9,7 @@ import uuid
 from sqlalchemy import update
 
 from app.core.logging import get_logger
-from app.modules.analytics import mistakes, signals
+from app.modules.analytics import mastery, mistakes, signals
 from app.modules.assessments.models import AnalyticsStatus, SubmitSource, TestAttempt
 from app.modules.assessments.submission import expired_attempt_ids, finalize_attempt
 from app.platform.outbox import claim_message, load_event
@@ -76,6 +76,17 @@ def handle_attempt_submitted(event_id: str) -> str:
             marked = await signals.apply_attempt(
                 session, attempt_id, min_attempts=settings.ANALYTICS_MIN_BENCHMARK_ATTEMPTS
             )
+            topics = await mastery.apply_attempt(
+                session,
+                attempt_id,
+                mastery.MasteryParams(
+                    half_life_days=settings.ANALYTICS_MASTERY_HALF_LIFE_DAYS,
+                    prior_right=settings.ANALYTICS_MASTERY_PRIOR_RIGHT,
+                    prior_wrong=settings.ANALYTICS_MASTERY_PRIOR_WRONG,
+                    confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
+                    ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
+                ),
+            )
             await session.execute(
                 update(TestAttempt)
                 .where(TestAttempt.id == attempt_id)
@@ -86,6 +97,7 @@ def handle_attempt_submitted(event_id: str) -> str:
             attempt_id=str(attempt_id),
             mistakes=written,
             signals=marked,
+            topics=topics,
         )
         return "applied"
 

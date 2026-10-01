@@ -11,6 +11,7 @@ from app.modules.analytics.models import MistakeStatus
 from app.modules.analytics.service import (
     AnalyticsService,
     AttemptSignalsOut,
+    MasteryOut,
     MistakeBookOut,
     SuspiciousQuestionOut,
 )
@@ -46,6 +47,20 @@ async def mistake_book(
     return await analytics.mistake_book(
         current.id, exam_slug, status=status, due_only=due_only, limit=limit
     )
+
+
+@router.get("/mastery")
+async def topic_mastery(
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    analytics: AnalyticsDep,
+    exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
+) -> MasteryOut:
+    """The caller's mastery of each practised topic, weakest first, with how much evidence backs it."""
+    await enforce_rate_limit(request, "analytics.read", str(current.id), READ_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await analytics.mastery(current.id, exam_slug)
 
 
 @router.get("/attempts/{attempt_id}/signals")

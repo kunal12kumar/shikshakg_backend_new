@@ -10,17 +10,48 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import ConflictError, NotFoundError
 from app.core.time import utcnow
+from app.modules.analytics.mastery import ALGORITHM_VERSION, Evidence, MasteryParams, score
 from app.modules.analytics.models import (
     AttemptAnswerSignal,
     MistakeBookEntry,
     MistakeStatus,
     QuestionStat,
     TimeSignal,
+    UserTopicMastery,
 )
 from app.modules.assessments.models import AnalyticsStatus, AttemptStatus, TestAttempt
-from app.modules.catalog.models import Exam, Topic
+from app.modules.catalog.models import Exam, Subject, Topic
 
 MAX_LIMIT = 100
+MAX_TOPICS = 500
+
+
+class TopicMasteryOut(BaseModel):
+    topic_id: uuid.UUID
+    topic_name: str
+    subject_id: uuid.UUID
+    subject_name: str
+    mastery_pct: Decimal
+    confidence_pct: Decimal
+    attempted: int
+    correct: int
+    last_practiced_at: datetime
+    # "low" while one or two answers could still swing the score; the number is shown, never hidden.
+    evidence: str
+
+
+class MasteryOut(BaseModel):
+    exam_slug: str
+    algorithm_version: int
+    half_life_days: float
+    topics: list[TopicMasteryOut]  # weakest first
+
+
+def evidence_label(confidence_pct: Decimal) -> str:
+    # 40 % is about 3 effective answers, 70 % about 12 (confidence = n / (n + 5)).
+    if confidence_pct < 40:
+        return "low"
+    return "medium" if confidence_pct < 70 else "high"
 
 
 class MistakeOut(BaseModel):
@@ -69,8 +100,11 @@ class SuspiciousQuestionOut(BaseModel):
 
 
 class AnalyticsService:
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self, session_factory: async_sessionmaker[AsyncSession], mastery_params: MasteryParams
+    ) -> None:
         self._sessions = session_factory
+        self._params = mastery_params
 
     async def mistake_book(
         self,
@@ -201,3 +235,63 @@ class AnalyticsService:
             )
             for r in rows
         ]
+
+    async def mastery(self, user_id: uuid.UUID, exam_slug: str) -> MasteryOut:
+        """The caller's topic mastery for an exam, weakest first. The stored evidence is decayed to
+        now, so a topic left alone drifts back toward the prior and loses confidence."""
+        params = self._params
+        now = utcnow()
+        async with self._sessions() as session:
+            exam_id = await session.scalar(select(Exam.id).where(Exam.slug == exam_slug))
+            if exam_id is None:
+                raise NotFoundError("Exam not found.", code="exam_not_found")
+            rows = (
+                await session.execute(
+                    select(UserTopicMastery, Topic.name, Subject.name)
+                    .join(Topic, Topic.id == UserTopicMastery.topic_id)
+                    .join(Subject, Subject.id == UserTopicMastery.subject_id)
+                    .where(UserTopicMastery.user_id == user_id, UserTopicMastery.exam_id == exam_id)
+                    .limit(MAX_TOPICS)
+                )
+            ).all()
+        items = []
+        for row, topic_name, subject_name in rows:
+            # Decay with the half-life the evidence was folded with, not today's setting.
+            result = score(
+                Evidence(
+                    row.weighted_right,
+                    row.weighted_total,
+                    row.attempted,
+                    row.correct,
+                    row.last_answered_at,
+                ),
+                now,
+                MasteryParams(
+                    half_life_days=float(row.half_life_days),
+                    prior_right=params.prior_right,
+                    prior_wrong=params.prior_wrong,
+                    confidence_k=params.confidence_k,
+                    ai_weight=params.ai_weight,
+                ),
+            )
+            items.append(
+                TopicMasteryOut(
+                    topic_id=row.topic_id,
+                    topic_name=topic_name,
+                    subject_id=row.subject_id,
+                    subject_name=subject_name,
+                    mastery_pct=result.mastery_pct,
+                    confidence_pct=result.confidence_pct,
+                    attempted=row.attempted,
+                    correct=row.correct,
+                    last_practiced_at=row.last_answered_at,
+                    evidence=evidence_label(result.confidence_pct),
+                )
+            )
+        items.sort(key=lambda t: (t.mastery_pct, t.topic_name))
+        return MasteryOut(
+            exam_slug=exam_slug,
+            algorithm_version=ALGORITHM_VERSION,
+            half_life_days=params.half_life_days,
+            topics=items,
+        )
