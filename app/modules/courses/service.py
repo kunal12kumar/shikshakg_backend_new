@@ -66,6 +66,7 @@ from app.modules.courses.schemas import (
 )
 from app.modules.identity.models import Role, User
 from app.modules.questions.models import Question, QuestionStatus, SourceType
+from app.platform.outbox import publish_event
 
 _STAFF = {Role.ADMIN.value, Role.CONTENT_EDITOR.value}
 _PCT = Decimal("0.01")
@@ -73,6 +74,9 @@ _PCT = Decimal("0.01")
 
 def _is_staff(user: User) -> bool:
     return user.role in _STAFF
+
+
+LECTURE_COMPLETED_EVENT = "courses.lecture_completed"
 
 
 class CourseService:
@@ -220,6 +224,8 @@ class CourseService:
         async with self._sessions() as session, session.begin():
             lecture, _ = await self._lecture_for(session, user, lecture_id)
             duration = lecture.duration_seconds
+            before = await session.get(LectureProgress, (user.id, lecture.id))
+            was_complete = before is not None and before.completed_at is not None
             done = data.completed or bool(
                 duration and Decimal(data.watched_seconds) >= Decimal(duration) * self._threshold
             )
@@ -261,6 +267,19 @@ class CourseService:
                 completed = current.completed_at is not None
             if completed:
                 await _recompute_enrollment(session, user.id, lecture.course_id)
+                if accepted and not was_complete:
+                    # Once per lecture: lets listeners (recommendations) react to the new state.
+                    await publish_event(
+                        session,
+                        event_type=LECTURE_COMPLETED_EVENT,
+                        aggregate_type="lecture",
+                        aggregate_id=lecture.id,
+                        payload={
+                            "user_id": str(user.id),
+                            "lecture_id": str(lecture.id),
+                            "exam_id": str(lecture.exam_id),
+                        },
+                    )
             enrollment = await session.get(CourseEnrollment, (user.id, lecture.course_id))
         return ProgressOut(
             lecture_id=lecture.id,

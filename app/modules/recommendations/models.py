@@ -51,4 +51,6 @@ class RecommendationImpression(UUIDPrimaryKeyMixin, Base):
             text("served_at DESC"),
         ),
         Index("ix_recommendation_impressions_batch_id", "batch_id"),
+        # Query: the retention purge (oldest first).
+        Index("ix_recommendation_impressions_served_at", "served_at"),
     )

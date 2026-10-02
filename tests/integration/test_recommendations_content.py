@@ -18,6 +18,7 @@ from app.core.time import utcnow
 from app.modules.analytics.models import UserTopicMastery
 from app.modules.catalog.models import Exam, Topic
 from app.modules.identity.models import User
+from app.modules.recommendations.cache import RecommendationCache
 from tests.assessment_helpers import build_test, give_test_series_access, start
 from tests.commerce_helpers import create_active_product
 from tests.course_helpers import build_course, give_course_access
@@ -25,6 +26,14 @@ from tests.helpers import bearer
 
 Sessions = async_sessionmaker[AsyncSession]
 pytestmark = pytest.mark.usefixtures("seeded")
+
+
+@pytest.fixture(autouse=True)
+def no_cache(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests check the ranking and access rules while changing state between requests, with
+    no events delivered, so they run with the cache off. Caching has its own test module."""
+    monkeypatch.setattr(app.state.recommendations, "_cache", RecommendationCache(None))
+
 
 URL = "/api/v1/recommendations?exam_slug=ssc-cgl&limit=20"
 

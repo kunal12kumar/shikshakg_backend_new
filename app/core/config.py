@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     ANALYTICS_SWEEP_BATCH: int = Field(default=500, ge=1, le=1000)
     # Recommendations may show a purchase call-to-action in place of locked content.
     RECOMMENDATION_PURCHASE_PROMPTS: bool = True
+    RECOMMENDATION_CACHE_TTL_SECONDS: int = Field(default=300, ge=0, le=3600)
+    RECOMMENDATION_DISMISS_DAYS: int = Field(default=7, ge=0, le=90)
+    RECOMMENDATION_IMPRESSION_RETENTION_DAYS: int = Field(default=180, ge=7, le=3650)
     ANALYTICS_STATS_BATCH: int = Field(default=500, ge=10, le=5000)
     PRACTICE_SECONDS_PER_QUESTION: int = Field(default=60, ge=10, le=600)
     PRACTICE_CORRECT_MARKS: Decimal = Field(default=Decimal(1), gt=0)

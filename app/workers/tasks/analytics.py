@@ -2,12 +2,16 @@
 
 from datetime import timedelta
 
+from sqlalchemy import select
+
 from app.core.logging import get_logger
 from app.core.time import utcnow
 from app.modules.analytics.pipeline import AnalyticsConfig, pending_attempt_ids, process_attempt
 from app.modules.analytics.stats import claim_dirty, refresh_question_stats
+from app.modules.assessments.models import TestAttempt
 from app.workers.celery_app import celery_app
 from app.workers.runner import WorkerResources, run_async
+from app.workers.tasks.recommendations import bump_recommendations
 
 log = get_logger(__name__)
 
@@ -64,6 +68,11 @@ def sweep_pending() -> dict[str, int]:
             try:
                 async with resources.session_factory() as session, session.begin():
                     await process_attempt(session, attempt_id, config)
+                    owner = await session.scalar(
+                        select(TestAttempt.user_id).where(TestAttempt.id == attempt_id)
+                    )
+                if owner is not None:
+                    await bump_recommendations(settings, owner)
                 done += 1
             except Exception:
                 failed += 1

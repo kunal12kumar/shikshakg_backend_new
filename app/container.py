@@ -36,6 +36,7 @@ from app.modules.questions.admin import QuestionAdminService
 from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportLimits
 from app.modules.questions.service import QuestionService
+from app.modules.recommendations.cache import RecommendationCache
 from app.modules.recommendations.service import RecommendationService
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
@@ -239,6 +240,8 @@ def build_container(
                 ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
             ),
             purchase_prompts=settings.RECOMMENDATION_PURCHASE_PROMPTS,
+            cache=RecommendationCache(redis, ttl_seconds=settings.RECOMMENDATION_CACHE_TTL_SECONDS),
+            dismiss_days=settings.RECOMMENDATION_DISMISS_DAYS,
         ),
         ai_practice=PracticeService(
             session_factory,

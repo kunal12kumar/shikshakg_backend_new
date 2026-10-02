@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.core.time import utcnow
+from app.modules.commerce.events import publish_entitlement_changed
 from app.modules.commerce.models import (
     FULFILLABLE_ORDER_STATUSES,
     Entitlement,
@@ -221,6 +222,7 @@ async def fulfill_order(
                         entitlement_type=component.entitlement_type,
                     )
 
+        await publish_entitlement_changed(session, order.user_id)
         await publish_event(
             session,
             event_type=ORDER_PAID_EVENT,

@@ -7,16 +7,19 @@ exists (a test asserts it).
 """
 
 import hashlib
+import time
 import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.errors import NotFoundError
 from app.core.ids import uuid7
+from app.core.logging import get_logger
 from app.core.time import utcnow
 from app.modules.analytics.mastery import MasteryParams, score_stored
 from app.modules.analytics.models import MistakeBookEntry, MistakeStatus, UserTopicMastery
@@ -24,7 +27,10 @@ from app.modules.assessments.service import exam_by_slug
 from app.modules.catalog.models import Topic
 from app.modules.identity.models import Role, User
 from app.modules.recommendations import content, rules
-from app.modules.recommendations.models import RecommendationImpression
+from app.modules.recommendations.cache import RecommendationCache
+from app.modules.recommendations.models import Outcome, RecommendationImpression
+
+log = get_logger(__name__)
 
 DEDUPE_WINDOW = timedelta(minutes=30)
 _STAFF = {Role.ADMIN.value, Role.CONTENT_EDITOR.value}
@@ -72,7 +78,13 @@ class RecommendationsOut(BaseModel):
     batch_id: uuid.UUID  # send this back with feedback
     algorithm_version: int
     generated_at: datetime
+    cached: bool = False  # true when served from the short-lived cache
     items: list[RecommendationOut]
+
+
+class FeedbackOut(BaseModel):
+    recorded: bool  # false when this item already had an outcome (the first one stands)
+    outcome: str
 
 
 class RecommendationService:
@@ -82,29 +94,124 @@ class RecommendationService:
         mastery_params: MasteryParams,
         *,
         purchase_prompts: bool = True,
+        cache: RecommendationCache | None = None,
+        dismiss_days: int = 7,
     ) -> None:
         self._sessions = session_factory
         self._params = mastery_params
         self._prompts = purchase_prompts
+        self._cache = cache or RecommendationCache(None)
+        self._dismiss = timedelta(days=dismiss_days)
 
     async def recommend(
         self, user: User, exam_slug: str, *, limit: int = rules.DEFAULT_LIMIT
     ) -> RecommendationsOut:
-        now = utcnow()
+        started = time.perf_counter()
         language = user.preferred_language if user.preferred_language in ("hi", "en") else "en"
+        # The version is taken before computing, so a change that lands meanwhile retires the
+        # list we are about to store instead of being overwritten by it.
+        version, cached = await self._cache.lookup(user.id, exam_slug, language, limit)
+        if cached is not None:
+            out = RecommendationsOut.model_validate_json(cached)
+            out.cached = True
+            self._log_served(user, out, hit=True, started=started)
+            return out
+
+        now = utcnow()
         async with self._sessions() as session, session.begin():
             exam = await exam_by_slug(session, exam_slug)
             candidates = await self._candidates(session, user, exam.id, now)
-            ranked = rules.rank(candidates, limit=limit)
+            hidden = await self._dismissed_keys(session, user.id, exam.id, now)
+            ranked = rules.rank([c for c in candidates if c.key not in hidden], limit=limit)
             items = [self._item(c, exam_slug, language) for c in ranked]
             batch_id = await self._log(session, user.id, exam.id, items, now)
-        return RecommendationsOut(
+        out = RecommendationsOut(
             exam_slug=exam_slug,
             batch_id=batch_id,
             algorithm_version=rules.ALGORITHM_VERSION,
             generated_at=now,
             items=items,
         )
+        await self._cache.store(user.id, exam_slug, language, limit, version, out.model_dump_json())
+        self._log_served(user, out, hit=False, started=started)
+        return out
+
+    @staticmethod
+    def _log_served(user: User, out: RecommendationsOut, *, hit: bool, started: float) -> None:
+        """One structured line per serve: who, which exam, what, and whether the cache answered.
+        Titles and facts are deliberately not logged."""
+        log.info(
+            "recommendations.served",
+            user_id=str(user.id),
+            exam=out.exam_slug,
+            batch_id=str(out.batch_id),
+            items=len(out.items),
+            reasons=[i.reason_code for i in out.items],
+            locked=sum(1 for i in out.items if i.access == "locked"),
+            cache="hit" if hit else "miss",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+    async def feedback(
+        self, user: User, batch_id: uuid.UUID, key: str, outcome: Outcome
+    ) -> FeedbackOut:
+        """Record what the student did with a served item. The first outcome stands; a repeat is a
+        harmless no-op. Another student's batch looks like an unknown one (404). Any feedback
+        retires the student's cached lists, so a dismissal takes effect on the next request."""
+        now = utcnow()
+        async with self._sessions() as session, session.begin():
+            updated = await session.execute(
+                update(RecommendationImpression)
+                .where(
+                    RecommendationImpression.user_id == user.id,
+                    RecommendationImpression.batch_id == batch_id,
+                    RecommendationImpression.rec_key == key,
+                    RecommendationImpression.outcome.is_(None),
+                )
+                .values(outcome=outcome.value, outcome_at=now)
+                .returning(RecommendationImpression.id)
+            )
+            if updated.first() is not None:
+                recorded, result = True, outcome.value
+            else:
+                existing = await session.scalar(
+                    select(RecommendationImpression.outcome).where(
+                        RecommendationImpression.user_id == user.id,
+                        RecommendationImpression.batch_id == batch_id,
+                        RecommendationImpression.rec_key == key,
+                    )
+                )
+                if existing is None:
+                    raise NotFoundError(
+                        "No such recommendation was shown to you.", code="recommendation_not_found"
+                    )
+                recorded, result = False, existing
+        if recorded:
+            await self._cache.invalidate(user.id)
+            log.info(
+                "recommendations.feedback",
+                user_id=str(user.id),
+                batch_id=str(batch_id),
+                key=key,
+                outcome=result,
+            )
+        return FeedbackOut(recorded=recorded, outcome=result)
+
+    async def _dismissed_keys(
+        self, session: AsyncSession, user_id: uuid.UUID, exam_id: uuid.UUID, now: datetime
+    ) -> set[str]:
+        """Items the student dismissed recently, hidden for `dismiss_days` (one query)."""
+        rows = await session.scalars(
+            select(RecommendationImpression.rec_key)
+            .where(
+                RecommendationImpression.user_id == user_id,
+                RecommendationImpression.exam_id == exam_id,
+                RecommendationImpression.outcome == Outcome.DISMISSED.value,
+                RecommendationImpression.outcome_at > now - self._dismiss,
+            )
+            .distinct()
+        )
+        return set(rows)
 
     # ── candidates ───────────────────────────────────────────────────────────────────────────
 
@@ -278,6 +385,12 @@ class RecommendationService:
         """Log the served list as one batch, unless it is the same list the student was shown
         in the last half hour, in which case that batch is reused (no duplicate rows)."""
         list_hash = hashlib.sha256("|".join(i.key for i in items).encode()).hexdigest()
+        # Concurrent first requests wait here, then see the first one's batch and share it.
+        digest = hashlib.sha256(f"rec-log:{user_id}:{exam_id}".encode()).digest()
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(:k)"),
+            {"k": int.from_bytes(digest[:8], "big", signed=True)},
+        )
         last = (
             await session.execute(
                 select(

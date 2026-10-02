@@ -18,6 +18,7 @@ from app.core.pagination import PageParams, build_page, decode_cursor
 from app.core.time import utcnow
 from app.db.errors import CHECK_VIOLATION, EXCLUSION_VIOLATION, UNIQUE_VIOLATION, violation
 from app.modules.catalog.models import Exam
+from app.modules.commerce.events import publish_entitlement_changed
 from app.modules.commerce.models import (
     Entitlement,
     EntitlementStatus,
@@ -609,6 +610,7 @@ class CommerceAdminService:
                 session.add(entitlement)
                 granted.append(entitlement)
             await session.flush()
+            await publish_entitlement_changed(session, user.id)
             await record_admin_action(
                 session,
                 actor_user_id=actor,
@@ -638,6 +640,7 @@ class CommerceAdminService:
             entitlement.revoked_at = utcnow()
             entitlement.revoke_reason = data.reason
             await session.flush()
+            await publish_entitlement_changed(session, entitlement.user_id)
             await record_admin_action(
                 session,
                 actor_user_id=actor,

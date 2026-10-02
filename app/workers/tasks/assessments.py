@@ -13,6 +13,7 @@ from app.modules.assessments.submission import expired_attempt_ids, finalize_att
 from app.platform.outbox import claim_message, load_event
 from app.workers.celery_app import celery_app
 from app.workers.runner import WorkerResources, run_async
+from app.workers.tasks.recommendations import bump_recommendations
 
 log = get_logger(__name__)
 
@@ -66,6 +67,8 @@ def handle_attempt_submitted(event_id: str) -> str:
             if not await claim_message(session, consumer=_CONSUMER, event_id=uuid.UUID(event_id)):
                 return "duplicate"
             done = await process_attempt(session, attempt_id, config)
+        user_id = uuid.UUID(str(event.payload["user_id"]))
+        await bump_recommendations(resources.settings, user_id)  # after the commit
         log.info(
             "analytics.attempt_applied",
             attempt_id=str(attempt_id),

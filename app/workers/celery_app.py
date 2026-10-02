@@ -33,6 +33,7 @@ celery_app = Celery(
         "app.workers.tasks.assessments",
         "app.workers.tasks.ai",
         "app.workers.tasks.analytics",
+        "app.workers.tasks.recommendations",
     ],
 )
 
@@ -99,6 +100,11 @@ celery_app.conf.update(
         "analytics-question-stats": {
             "task": "analytics.refresh_question_stats",
             "schedule": crontab(hour=21, minute=0),  # 02:30 IST, the quietest hour
+            "options": {"expires": 3600},
+        },
+        "recommendations-purge-impressions": {
+            "task": "recommendations.purge_impressions",
+            "schedule": crontab(hour=22, minute=15),  # 03:45 IST
             "options": {"expires": 3600},
         },
         "analytics-pending-sweep": {

@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -16,12 +17,21 @@ from app.modules.analytics import mistakes
 from app.modules.analytics.models import MistakeBookEntry, UserTopicMastery
 from app.modules.catalog.models import Exam, Topic
 from app.modules.identity.models import User
+from app.modules.recommendations.cache import RecommendationCache
 from app.modules.recommendations.models import RecommendationImpression
 from tests.assessment_helpers import answers, build_test, give_test_series_access, start
 from tests.helpers import bearer
 
 Sessions = async_sessionmaker[AsyncSession]
 pytestmark = pytest.mark.usefixtures("seeded")
+
+
+@pytest.fixture(autouse=True)
+def no_cache(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests check the ranking and access rules while changing state between requests, with
+    no events delivered, so they run with the cache off. Caching has its own test module."""
+    monkeypatch.setattr(app.state.recommendations, "_cache", RecommendationCache(None))
+
 
 URL = "/api/v1/recommendations?exam_slug=ssc-cgl"
 
