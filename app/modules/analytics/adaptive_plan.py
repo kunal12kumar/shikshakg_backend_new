@@ -198,7 +198,7 @@ def with_foundations(
     added or boosted for."""
     by_id = {t.topic_id: t for t in topics}
     mastery = {str(t.topic_id): t.mastery_pct for t in topics}
-    string_edges = [(str(a), str(b)) for a, b in edges]
+    needs = graph.prerequisite_index((str(a), str(b)) for a, b in edges)  # once, not per topic
     priority = priorities(topics)
     result: dict[uuid.UUID, TopicPlan] = {p.topic_id: p for p in plans}
     order = [p.topic_id for p in plans]
@@ -209,9 +209,7 @@ def with_foundations(
             continue
         gaps = [
             uuid.UUID(g.topic)
-            for g in graph.foundation_gaps(
-                str(p.topic_id), string_edges, mastery, weak_below=weak_below
-            )
+            for g in graph.gaps_from_index(str(p.topic_id), needs, mastery, weak_below=weak_below)
             if uuid.UUID(g.topic) in by_id
         ][:MAX_FOUNDATION_TOPICS]
         if not gaps:

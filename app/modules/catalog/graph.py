@@ -99,10 +99,14 @@ def topological_order(nodes: Collection[str], edges: Iterable[Edge]) -> list[str
     return order
 
 
-def prerequisite_depths(topic: str, edges: Iterable[Edge]) -> dict[str, int]:
+def prerequisite_index(edges: Iterable[Edge]) -> dict[str, set[str]]:
+    """topic -> its direct prerequisites. Build it once when asking about many topics."""
+    return dict(_prerequisites(edges))
+
+
+def depths_from_index(topic: str, needs: Mapping[str, set[str]]) -> dict[str, int]:
     """Every direct and indirect prerequisite of `topic` with its distance (1 = direct), found
     breadth-first, so a prerequisite reachable two ways gets its shortest distance."""
-    needs = _prerequisites(edges)
     depths: dict[str, int] = {}
     queue = deque([(topic, 0)])
     seen = {topic}
@@ -117,6 +121,11 @@ def prerequisite_depths(topic: str, edges: Iterable[Edge]) -> dict[str, int]:
     return depths
 
 
+def prerequisite_depths(topic: str, edges: Iterable[Edge]) -> dict[str, int]:
+    """`depths_from_index` for callers that ask about a single topic."""
+    return depths_from_index(topic, prerequisite_index(edges))
+
+
 @dataclass(frozen=True, slots=True)
 class FoundationGap:
     topic: str
@@ -124,9 +133,9 @@ class FoundationGap:
     mastery_pct: Decimal | None  # None: never practised
 
 
-def foundation_gaps(
+def gaps_from_index(
     topic: str,
-    edges: Iterable[Edge],
+    needs: Mapping[str, set[str]],
     mastery_pct: Mapping[str, Decimal | None],
     *,
     weak_below: Decimal = Decimal(60),
@@ -135,7 +144,7 @@ def foundation_gaps(
     deepest foundation first (then weakest, then id). Learning these first is what makes the
     topic itself learnable. A prerequisite missing from `mastery_pct` counts as never practised."""
     gaps = []
-    for prerequisite, depth in prerequisite_depths(topic, edges).items():
+    for prerequisite, depth in depths_from_index(topic, needs).items():
         value = mastery_pct.get(prerequisite)
         if value is None or value < weak_below:
             gaps.append(FoundationGap(prerequisite, depth, value))
@@ -147,3 +156,14 @@ def foundation_gaps(
         )
     )
     return gaps
+
+
+def foundation_gaps(
+    topic: str,
+    edges: Iterable[Edge],
+    mastery_pct: Mapping[str, Decimal | None],
+    *,
+    weak_below: Decimal = Decimal(60),
+) -> list[FoundationGap]:
+    """`gaps_from_index` for callers that ask about a single topic."""
+    return gaps_from_index(topic, prerequisite_index(edges), mastery_pct, weak_below=weak_below)

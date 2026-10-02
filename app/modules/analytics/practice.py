@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.errors import BadRequestError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.core.time import utcnow
 from app.modules.analytics.models import MistakeBookEntry, MistakeStatus
@@ -87,6 +87,7 @@ class MistakePracticeService:
                 text("SELECT pg_advisory_xact_lock(:k)"),
                 {"k": int.from_bytes(digest[:8], "big", signed=True)},
             )
+            exam = await exam_by_slug(session, exam_slug)
             existing = await session.scalar(
                 select(Test).where(
                     Test.owner_user_id == user.id,
@@ -95,9 +96,12 @@ class MistakePracticeService:
                 )
             )
             if existing is not None:
+                if existing.exam_id != exam.id:
+                    raise ConflictError(
+                        "That Idempotency-Key was already used for a different exam.",
+                        code="idempotency_key_reused",
+                    )
                 return self._out(existing, reused=True)
-
-            exam = await exam_by_slug(session, exam_slug)
             topic_id: uuid.UUID | None = None
             if topic_slug is not None:
                 topic_id = await session.scalar(select(Topic.id).where(Topic.slug == topic_slug))

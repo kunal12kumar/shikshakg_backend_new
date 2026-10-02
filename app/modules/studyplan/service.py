@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.errors import BadRequestError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.logging import get_logger
 from app.core.time import utcnow
 from app.modules.ai.quota import IST
@@ -125,6 +125,11 @@ class StudyPlanService:
                 )
             )
             if same_key is not None:
+                if same_key.exam_id != exam.id:
+                    raise ConflictError(
+                        "That Idempotency-Key was already used for a different exam.",
+                        code="idempotency_key_reused",
+                    )
                 return await self._out(session, exam_slug, same_key, today, reused=True)
 
             inputs = await self._inputs(

@@ -273,11 +273,12 @@ def build_plan(inputs: PlanInputs, params: PlanParams) -> PlanResult:
     # A weak topic's weak or untouched prerequisites are studied at least as urgently as the topic
     # itself (they inherit its priority), so foundations come first and are not squeezed out.
     boosted_for: dict[str, str] = {}
+    needs = graph.prerequisite_index(inside_edges)  # once, not per weak topic
     for topic_id in sorted(priority, key=lambda i: (-priority[i], i)):
         if topic_id not in reason or mastery[topic_id] >= params.weak_below_pct:
             continue
-        for gap in graph.foundation_gaps(
-            topic_id, inside_edges, mastery_for_gaps, weak_below=params.weak_below_pct
+        for gap in graph.gaps_from_index(
+            topic_id, needs, mastery_for_gaps, weak_below=params.weak_below_pct
         ):
             if gap.topic in reason and priority[gap.topic] < priority[topic_id]:
                 priority[gap.topic] = priority[topic_id]

@@ -24,7 +24,7 @@ from pydantic import BaseModel
 from sqlalchemy import case, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.errors import BadRequestError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.core.time import utcnow
 from app.modules.ai.policy import PolicyService
@@ -115,6 +115,7 @@ class AdaptivePracticeService:
                 text("SELECT pg_advisory_xact_lock(:k)"),
                 {"k": int.from_bytes(digest[:8], "big", signed=True)},
             )
+            exam = await exam_by_slug(session, exam_slug)
             existing = await session.scalar(
                 select(Test).where(
                     Test.owner_user_id == user.id,
@@ -123,9 +124,13 @@ class AdaptivePracticeService:
                 )
             )
             if existing is not None:
+                if existing.exam_id != exam.id:
+                    raise ConflictError(
+                        "That Idempotency-Key was already used for a different exam.",
+                        code="idempotency_key_reused",
+                    )
                 return self._replay(existing)
 
-            exam = await exam_by_slug(session, exam_slug)
             policy = await self._policies.get_effective(exam.id, session=session)
             if count > policy.values.max_questions_per_request:
                 raise BadRequestError(
