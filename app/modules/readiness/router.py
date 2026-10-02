@@ -30,8 +30,9 @@ async def readiness(
     service: ReadinessDep,
     exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
 ) -> ReadinessOut:
-    """Where the student stands, as a set of components with the numbers behind each, and an
-    overall indicator over the components that have enough evidence. Not a prediction."""
+    """Where the student stands, as eight separate components with the numbers behind each. A
+    component without enough evidence says what it lacks. There is no overall score, and none of
+    this is a prediction."""
     await enforce_rate_limit(request, "readiness.read", str(current.id), READ_RULE)
     response.headers["Cache-Control"] = "private, no-store"
     return await service.current(current.user, exam_slug)

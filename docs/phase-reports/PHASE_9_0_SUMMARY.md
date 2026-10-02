@@ -1,5 +1,7 @@
 # Phase 9.0 summary — an "exam readiness" breakdown a student can trust and an engineer can check
 
+> **Superseded 2026-10-02 (owner decision: "show only the eight components, no overall number").** The overall score, band, completeness percentage and component weights described below were removed in algorithm version 2 (migration `readiness_components_only`). The response now has the eight components, `components_with_evidence` and `components_total`. Read the overall/band/weights wording below as history.
+
 Branch `phase/9-advanced-intelligence` · 2026-10-02 · technical details in [`PHASE_9_0_REPORT.md`](PHASE_9_0_REPORT.md). The plan for all of Phase 9 is in `docs/PHASE_9_PLAN.md`.
 
 ## What was done

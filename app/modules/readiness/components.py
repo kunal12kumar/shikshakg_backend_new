@@ -1,23 +1,23 @@
 """The readiness component model: a pure function from an inputs document to component scores.
 
 Nothing here touches the database or the clock. `ReadinessInputs` is everything the computation
-reads, including the moment it was taken (`as_of`); `ReadinessParams` is every weight and
-threshold. A snapshot stores both next to the result, so the result can always be re-derived from
-what is stored and a test (and an endpoint) does exactly that.
+reads, including the moment it was taken (`as_of`); `ReadinessParams` is every threshold. A
+snapshot stores both next to the result, so the result can always be re-derived from what is stored
+and a test (and an endpoint) does exactly that.
 
-This is an *indicator*, not a prediction: it never estimates a probability of selection, a rank or
-marks. A component without enough evidence is `None` with the reason, and the overall score is
-taken over the components that do have evidence, reporting how much of the intended weight that
-was.
+This is a set of *indicators*, not a prediction: it never estimates a probability of selection, a
+rank or marks. A component without enough evidence is `None` with the reason. **There is no
+overall score and no band**: the owner decided (2026-10-02) to show only the eight components,
+because a single number reads as a promise however it is caveated. Nothing here combines them.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final
 
-ALGORITHM_VERSION: Final = 1
+ALGORITHM_VERSION: Final = 2  # 1 also produced an overall score and band, since removed
 DISCLAIMER: Final = (
     "This is a progress indicator built from your own practice. It is not a prediction of your "
     "result, rank or selection."
@@ -25,24 +25,21 @@ DISCLAIMER: Final = (
 _ONE = Decimal("0.1")
 _HUNDRED = Decimal(100)
 
-# Display order, labels and the default overall weights (placeholders, stored with each snapshot).
+# Display order and labels.
 COMPONENTS: Final = (
-    ("syllabus_coverage", "Syllabus coverage", Decimal("0.15")),
-    ("topic_mastery", "Topic mastery", Decimal("0.25")),
-    ("pyq_accuracy", "Previous-year question accuracy", Decimal("0.15")),
-    ("mock_performance", "Mock test performance", Decimal("0.20")),
-    ("accuracy", "Recent accuracy", Decimal("0.10")),
-    ("speed", "Speed", Decimal("0.05")),
-    ("revision_consistency", "Revision consistency", Decimal("0.05")),
-    ("weak_topic_coverage", "Weak-topic coverage", Decimal("0.05")),
+    ("syllabus_coverage", "Syllabus coverage"),
+    ("topic_mastery", "Topic mastery"),
+    ("pyq_accuracy", "Previous-year question accuracy"),
+    ("mock_performance", "Mock test performance"),
+    ("accuracy", "Recent accuracy"),
+    ("speed", "Speed"),
+    ("revision_consistency", "Revision consistency"),
+    ("weak_topic_coverage", "Weak-topic coverage"),
 )
 
 
 @dataclass(frozen=True, slots=True)
 class ReadinessParams:
-    weights: Mapping[str, Decimal] = field(
-        default_factory=lambda: {code: weight for code, _label, weight in COMPONENTS}
-    )
     coverage_min_attempted: int = 5  # answers in a topic before it counts as covered
     pyq_min_answers: int = 30
     mock_count: int = 5
@@ -56,7 +53,6 @@ class ReadinessParams:
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "weights": {k: str(v) for k, v in self.weights.items()},
             "coverage_min_attempted": self.coverage_min_attempted,
             "pyq_min_answers": self.pyq_min_answers,
             "mock_count": self.mock_count,
@@ -72,7 +68,6 @@ class ReadinessParams:
     @classmethod
     def from_json(cls, data: Mapping[str, Any]) -> "ReadinessParams":
         return cls(
-            weights={k: Decimal(v) for k, v in data["weights"].items()},
             coverage_min_attempted=int(data["coverage_min_attempted"]),
             pyq_min_answers=int(data["pyq_min_answers"]),
             mock_count=int(data["mock_count"]),
@@ -186,7 +181,6 @@ class ComponentResult:
     code: str
     label: str
     score: Decimal | None  # 0-100, one decimal; None when there is not enough evidence
-    weight: Decimal
     evidence: dict[str, Any]  # the numbers the score came from, or what was missing
 
     def to_json(self) -> dict[str, Any]:
@@ -194,24 +188,23 @@ class ComponentResult:
             "code": self.code,
             "label": self.label,
             "score": None if self.score is None else str(self.score),
-            "weight": str(self.weight),
             "evidence": self.evidence,
         }
 
 
 @dataclass(frozen=True, slots=True)
 class ReadinessResult:
-    overall: Decimal | None
-    data_completeness_pct: Decimal  # share of the intended weight that had evidence
-    band: str | None
     components: tuple[ComponentResult, ...]
+
+    @property
+    def with_evidence(self) -> int:
+        return sum(1 for c in self.components if c.score is not None)
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "overall": None if self.overall is None else str(self.overall),
-            "data_completeness_pct": str(self.data_completeness_pct),
-            "band": self.band,
             "components": [c.to_json() for c in self.components],
+            "components_with_evidence": self.with_evidence,
+            "components_total": len(self.components),
         }
 
 
@@ -219,17 +212,6 @@ def _pct(numerator: Decimal | int, denominator: Decimal | int) -> Decimal:
     return (Decimal(numerator) * _HUNDRED / Decimal(denominator)).quantize(
         _ONE, rounding=ROUND_HALF_UP
     )
-
-
-def band_for(overall: Decimal) -> str:
-    """A label on the score for display; placeholders, and not a forecast."""
-    if overall < 40:
-        return "early"
-    if overall < 60:
-        return "developing"
-    if overall < 80:
-        return "solid"
-    return "strong"
 
 
 def _is_weak(t: TopicInput, params: ReadinessParams) -> bool:
@@ -378,23 +360,9 @@ def compute(inputs: ReadinessInputs, params: ReadinessParams) -> ReadinessResult
     else:
         scores["weak_topic_coverage"] = (None, {"missing": "no topic has been practised yet"})
 
-    results = tuple(
-        ComponentResult(
-            code, label, scores[code][0], params.weights.get(code, Decimal(0)), scores[code][1]
+    return ReadinessResult(
+        tuple(
+            ComponentResult(code, label, scores[code][0], scores[code][1])
+            for code, label in COMPONENTS
         )
-        for code, label, _default in COMPONENTS
     )
-    available = [c for c in results if c.score is not None and c.weight > 0]
-    intended = sum((c.weight for c in results), Decimal(0))
-    have = sum((c.weight for c in available), Decimal(0))
-    if intended == 0:
-        return ReadinessResult(None, Decimal("0.0"), None, results)
-    # Coverage alone only says "you have not started": an overall needs some evidence about how
-    # the student performs, so without any performance component it is withheld (the coverage
-    # figure is still shown).
-    if not any(c.code != "syllabus_coverage" for c in available):
-        return ReadinessResult(None, _pct(have, intended), None, results)
-    overall = (
-        sum((c.weight * c.score for c in available if c.score is not None), Decimal(0)) / have
-    ).quantize(_ONE, rounding=ROUND_HALF_UP)
-    return ReadinessResult(overall, _pct(have, intended), band_for(overall), results)

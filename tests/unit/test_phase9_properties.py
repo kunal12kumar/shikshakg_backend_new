@@ -182,22 +182,13 @@ def test_every_random_readiness_result_is_bounded_consistent_and_reproducible() 
         result = compute(inputs, params)
         label = f"case {case}"
 
-        assert [c.code for c in result.components] == [code for code, _l, _w in COMPONENTS], label
+        assert [c.code for c in result.components] == [code for code, _l in COMPONENTS], label
         for c in result.components:
             if c.score is not None:
                 assert Decimal(0) <= c.score <= Decimal(100), (label, c.code, c.score)
-        assert Decimal(0) <= result.data_completeness_pct <= Decimal(100), label
-
-        available = [c for c in result.components if c.score is not None]
-        performance = [c for c in available if c.code != "syllabus_coverage"]
-        if not performance:
-            assert result.overall is None, label  # coverage alone never makes an overall
-            assert result.band is None, label
-        else:
-            assert result.overall is not None, label
-            scores = [c.score for c in available if c.score is not None]
-            assert min(scores) <= result.overall <= max(scores), (label, result.overall, scores)
-            assert result.band is not None, label
+            else:
+                assert c.evidence, (label, c.code)  # an unavailable component says why
+        assert result.with_evidence == sum(c.score is not None for c in result.components), label
 
         stored = json.loads(json.dumps(result.to_json()))
         again = compute(

@@ -4,15 +4,12 @@ phase promises: the result can be re-derived from stored inputs and parameters."
 import json
 from decimal import Decimal
 
-import pytest
-
 from app.modules.readiness.components import (
     COMPONENTS,
     MockInput,
     ReadinessInputs,
     ReadinessParams,
     TopicInput,
-    band_for,
     compute,
 )
 
@@ -60,13 +57,11 @@ def comp(result, code: str):  # type: ignore[no-untyped-def]
     return next(c for c in result.components if c.code == code)
 
 
-def test_a_student_with_no_data_has_no_overall_and_every_component_unavailable() -> None:
+def test_a_student_with_no_data_has_every_component_unavailable() -> None:
     result = compute(inputs(), PARAMS)
-    assert result.overall is None
-    assert result.band is None
-    assert result.data_completeness_pct == Decimal("0.0")
+    assert result.with_evidence == 0
     assert all(c.score is None for c in result.components)
-    assert [c.code for c in result.components] == [code for code, _l, _w in COMPONENTS]
+    assert [c.code for c in result.components] == [code for code, _l in COMPONENTS]
 
 
 def test_coverage_is_the_weight_share_of_topics_with_enough_answers() -> None:
@@ -166,32 +161,24 @@ def test_no_weak_topics_is_a_full_score_but_only_once_something_is_practised() -
     assert comp(compute(inputs(topics=(topic(1),)), PARAMS), "weak_topic_coverage").score is None
 
 
-def test_the_overall_uses_only_available_components_and_reports_completeness() -> None:
+def test_each_component_stands_alone_and_the_result_counts_those_with_evidence() -> None:
     result = compute(
         inputs(pyq_answered=30, pyq_correct=15, accuracy_answered=30, accuracy_correct=24),
         PARAMS,
     )
-    # pyq 50 (weight 0.15) and accuracy 80 (weight 0.10): (50x0.15 + 80x0.10) / 0.25 = 62.0
-    assert result.overall == Decimal("62.0")
-    assert result.band == "solid"
-    assert result.data_completeness_pct == Decimal("25.0")  # 0.25 of the 1.00 intended weight
+    assert comp(result, "pyq_accuracy").score == Decimal("50.0")
+    assert comp(result, "accuracy").score == Decimal("80.0")
+    assert result.with_evidence == 2
 
 
-@pytest.mark.parametrize(
-    ("overall", "band"),
-    [
-        ("0", "early"),
-        ("39.9", "early"),
-        ("40", "developing"),
-        ("59.9", "developing"),
-        ("60", "solid"),
-        ("79.9", "solid"),
-        ("80", "strong"),
-        ("100", "strong"),
-    ],
-)
-def test_bands(overall: str, band: str) -> None:
-    assert band_for(Decimal(overall)) == band
+def test_the_result_carries_no_overall_band_weights_or_completeness() -> None:
+    result = compute(inputs(pyq_answered=30, pyq_correct=15), PARAMS)
+    document = result.to_json()
+    assert set(document) == {"components", "components_with_evidence", "components_total"}
+    assert document["components_total"] == len(COMPONENTS)
+    assert all("weight" not in c for c in document["components"])
+    assert "weights" not in PARAMS.to_json()
+    assert not hasattr(result, "overall")
 
 
 def full_inputs() -> ReadinessInputs:
@@ -233,17 +220,9 @@ def test_changing_a_parameter_changes_the_result_and_the_stored_parameters_expla
     assert ReadinessParams.from_json(strict.to_json()) == strict
 
 
-def test_coverage_alone_never_produces_an_overall_score() -> None:
-    # A syllabus with nothing practised: coverage is a true 0, but "not started" is not a score.
+def test_coverage_alone_is_one_component_with_evidence() -> None:
+    # A syllabus with nothing practised: coverage is a true 0, the rest say what they lack.
     result = compute(inputs(topics=(topic(1), topic(2), topic(3))), PARAMS)
     assert comp(result, "syllabus_coverage").score == Decimal("0.0")
-    assert result.overall is None
-    assert result.band is None
-    assert result.data_completeness_pct == Decimal("15.0")  # the coverage weight was available
-
-
-def test_one_performance_component_is_enough_for_an_overall() -> None:
-    result = compute(
-        inputs(topics=(topic(1, 5, "50", "60"),), pyq_answered=30, pyq_correct=30), PARAMS
-    )
-    assert result.overall is not None
+    assert result.with_evidence == 1
+    assert all(c.score is None for c in result.components if c.code != "syllabus_coverage")

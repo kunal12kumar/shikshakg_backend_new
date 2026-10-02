@@ -35,7 +35,6 @@ class ComponentOut(BaseModel):
     label: str
     score: Decimal | None
     available: bool
-    weight: Decimal
     evidence: dict[str, Any]
 
 
@@ -45,9 +44,10 @@ class ReadinessOut(BaseModel):
     snapshot_date: date
     as_of: datetime
     algorithm_version: int
-    overall: Decimal | None
-    band: str | None
-    data_completeness_pct: Decimal
+    # How many of the components have enough evidence to show a score. There is deliberately no
+    # overall score or band: each component stands on its own.
+    components_with_evidence: int
+    components_total: int
     components: list[ComponentOut]
     inputs: dict[str, Any]
     disclaimer: str = DISCLAIMER
@@ -56,9 +56,7 @@ class ReadinessOut(BaseModel):
 class HistoryItem(BaseModel):
     snapshot_id: uuid.UUID
     snapshot_date: date
-    overall: Decimal | None
-    band: str | None
-    data_completeness_pct: Decimal
+    components_with_evidence: int
     scores: dict[str, Decimal | None]
 
 
@@ -66,8 +64,6 @@ class VerifyOut(BaseModel):
     snapshot_id: uuid.UUID
     reproducible: bool
     algorithm_version: int
-    stored_overall: Decimal | None
-    recomputed_overall: Decimal | None
     differences: list[str]
 
 
@@ -77,7 +73,6 @@ def _component_out(raw: dict[str, Any]) -> ComponentOut:
         label=raw["label"],
         score=None if raw["score"] is None else Decimal(raw["score"]),
         available=raw["score"] is not None,
-        weight=Decimal(raw["weight"]),
         evidence=raw["evidence"],
     )
 
@@ -104,8 +99,7 @@ class ReadinessService:
             "readiness.computed",
             user_id=str(user.id),
             exam=exam_slug,
-            overall=None if result.overall is None else str(result.overall),
-            completeness=str(result.data_completeness_pct),
+            components_with_evidence=result.with_evidence,
         )
         return self._out(exam_slug, snapshot)
 
@@ -126,9 +120,7 @@ class ReadinessService:
             HistoryItem(
                 snapshot_id=r.id,
                 snapshot_date=r.snapshot_date,
-                overall=r.overall,
-                band=r.band,
-                data_completeness_pct=r.data_completeness_pct,
+                components_with_evidence=r.result["components_with_evidence"],
                 scores={
                     c["code"]: None if c["score"] is None else Decimal(c["score"])
                     for c in r.result["components"]
@@ -153,18 +145,15 @@ class ReadinessService:
             for a, b in zip(stored["components"], recomputed["components"], strict=True)
             if a != b
         ]
-        if stored["overall"] != recomputed["overall"]:
+        if stored["components_with_evidence"] != recomputed["components_with_evidence"]:
             differences.append(
-                f"overall: stored {stored['overall']}, recomputed {recomputed['overall']}"
+                f"components with evidence: stored {stored['components_with_evidence']}, "
+                f"recomputed {recomputed['components_with_evidence']}"
             )
         return VerifyOut(
             snapshot_id=snapshot.id,
             reproducible=not differences and stored == recomputed,
             algorithm_version=snapshot.algorithm_version,
-            stored_overall=snapshot.overall,
-            recomputed_overall=None
-            if recomputed["overall"] is None
-            else Decimal(recomputed["overall"]),
             differences=differences,
         )
 
@@ -188,9 +177,6 @@ class ReadinessService:
             "params": self._params.to_json(),
             "inputs": collected.to_json(),
             "result": result.to_json(),
-            "overall": result.overall,
-            "band": result.band,
-            "data_completeness_pct": result.data_completeness_pct,
             "computed_at": now,
         }
         stmt = (
@@ -218,9 +204,8 @@ class ReadinessService:
             snapshot_date=snapshot.snapshot_date,
             as_of=datetime.fromisoformat(snapshot.inputs["as_of"]),
             algorithm_version=snapshot.algorithm_version,
-            overall=snapshot.overall,
-            band=snapshot.band,
-            data_completeness_pct=snapshot.data_completeness_pct,
+            components_with_evidence=snapshot.result["components_with_evidence"],
+            components_total=snapshot.result["components_total"],
             components=[_component_out(c) for c in snapshot.result["components"]],
             inputs=snapshot.inputs,
         )

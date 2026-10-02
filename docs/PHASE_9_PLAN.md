@@ -1,5 +1,7 @@
 # Phase 9 plan — Advanced intelligence: readiness, prerequisites, study plan
 
+> **Superseded 2026-10-02 (owner decision: "show only the eight components, no overall number").** The overall score, band, completeness percentage and component weights described below were removed in algorithm version 2 (migration `readiness_components_only`). The response now has the eight components, `components_with_evidence` and `components_total`. Read the overall/band/weights wording below as history.
+
 Branch `phase/9-advanced-intelligence` (from `phase/8-recommendations`) · starts 2026-10-02 · scope: plan §13 (§42) and the Phase 9 row of §16: exam readiness (component model), personalised study plan, adaptive selection refinement, topic prerequisite graph. Exit criterion: **readiness components are reproducible from stored inputs**. API sketch (plan §10): `GET /readiness?exam=`, `GET/POST /study-plans`; "component breakdown, no selection-probability claims".
 
 ## Principles

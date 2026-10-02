@@ -1,5 +1,7 @@
 # Phase 9.0 report — exam readiness (component model)
 
+> **Superseded 2026-10-02 (owner decision: "show only the eight components, no overall number").** The overall score, band, completeness percentage and component weights described below were removed in algorithm version 2 (migration `readiness_components_only`). The response now has the eight components, `components_with_evidence` and `components_total`. Read the overall/band/weights wording below as history.
+
 Branch `phase/9-advanced-intelligence` · 2026-10-02 · migration `6175a3535880` · plan: [`docs/PHASE_9_PLAN.md`](../PHASE_9_PLAN.md), plan §13 (§42).
 
 ## What was built

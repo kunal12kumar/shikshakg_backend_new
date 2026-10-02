@@ -8,7 +8,7 @@ Branch `phase/9-advanced-intelligence` · 2026-10-02 · plan: [`docs/PHASE_9_PLA
 
 | Sub-phase | Delivered | Commit |
 |---|---|---|
-| 9.0 | **Readiness**: eight components (syllabus coverage, topic mastery weighted by syllabus weight, PYQ accuracy, mock performance, accuracy, speed, revision consistency, weak-topic coverage), each unavailable when evidence is thin; overall withheld without a performance component; daily snapshots; history; verify | d510aa0 |
+| 9.0 | **Readiness**: eight components (syllabus coverage, topic mastery weighted by syllabus weight, PYQ accuracy, mock performance, accuracy, speed, revision consistency, weak-topic coverage), each unavailable when evidence is thin; **no overall number, band or weights (owner decision, algorithm version 2)**; daily snapshots; history; verify | d510aa0 |
 | 9.1 | **Topic prerequisite graph**: table, staff edit under an advisory lock with cycle refusal (409 with the cycle), audit, signed-in reads (topic and exam views), pure graph functions (cycle detection, ordering, depths, foundation gaps) | ded01b4 |
 | 9.2 | **Study plan**: deterministic planner, exam date taken in the request, daily minutes, prerequisites first, revision and weekly mock days, a final phase ending on revision, task ticking, supersession, verify; fix of `topological_order` (FIFO queue could push a topic behind every unrelated one) | 7c02ba8 |
 | 9.3 | **Adaptive practice refinement**: weak foundations share places, measured difficulty overrides labels once 30+ students answered, suspicious questions last | bb4c6ad |
@@ -18,27 +18,27 @@ Branch `phase/9-advanced-intelligence` · 2026-10-02 · plan: [`docs/PHASE_9_PLA
 
 | Endpoint | Notes |
 |---|---|
-| `GET /readiness?exam_slug=` | components with evidence, overall, band, completeness, inputs, disclaimer; 30/min |
+| `GET /readiness?exam_slug=` | the eight components with evidence, `components_with_evidence`, `components_total`, inputs, disclaimer; 30/min |
 | `GET /readiness/history`, `GET /readiness/snapshots/{id}/verify` | one snapshot a day; verify by recompute |
 | `GET /topics/{id}/prerequisites`, `GET /exams/{slug}/topic-graph` | signed-in |
 | `PUT /admin/topics/{id}/prerequisites` | staff; replaces a topic's list; 409 on a cycle |
 | `POST /study-plans`, `GET /study-plans/current`, `GET /study-plans/{id}`, `PUT /study-plans/{id}/tasks/{key}`, `GET /study-plans/{id}/verify` | Idempotency-Key on create |
 | `POST /analytics/practice/adaptive` | refined in 9.3 |
 
-All student endpoints: authenticated, rate-limited, `Cache-Control: private, no-store`. New tables: `readiness_snapshots`, `topic_prerequisites`, `study_plans`, `study_plan_tasks_done` (three migrations, each round-tripped).
+All student endpoints: authenticated, rate-limited, `Cache-Control: private, no-store`. New tables: `readiness_snapshots`, `topic_prerequisites`, `study_plans`, `study_plan_tasks_done` (four migrations, each round-tripped; the fourth drops the overall, band and completeness columns and rewrites old snapshots).
 
 ## Design rules that held
 
 1. **Indicators, never predictions.** No probability of selection, rank or marks anywhere; every readiness response and plan carries an explicit disclaimer.
 2. **Reproducible from stored inputs.** Pure functions of an inputs document and a parameters document; both are stored with the result.
-3. **Missing evidence is stated, not guessed.** An unavailable component says what it lacks; the overall reports how much of the intended weight it had.
+3. **Missing evidence is stated, not guessed.** An unavailable component says what it lacks; the response says how many of the eight components had evidence.
 4. **No cycles, ever.** Prerequisite edits are serialised and checked; property tests apply hundreds of random edits.
 
 ## Failure taxonomy
 
 | Failure | Handled by | Effect |
 |---|---|---|
-| A student with no performance data | overall withheld, components explain the gap | no score, coverage still shown |
+| A student with no performance data | each component explains what it lacks | coverage still shown; nothing is averaged |
 | Stored readiness or plan edited or corrupted | verify recomputes from stored inputs | `reproducible: false` with the differing components |
 | Two staff edits that together would make a circle | one advisory lock; second sees the first | 409 `prerequisite_cycle` |
 | A plan request retried or double-clicked | Idempotency-Key and a per-(student, exam) lock | the same plan, one active plan |
@@ -55,7 +55,7 @@ Suite: see the closing line. New tests across Phase 9 (the 9.x reports list them
 
 ## Findings along the way (all fixed unless stated)
 
-1. Readiness gave a brand-new student an overall of 0.0 from coverage alone (9.0).
+1. Readiness gave a brand-new student an overall of 0.0 from coverage alone (9.0); moot since the overall was removed by owner decision, with old snapshots rewritten by a migration and a test.
 2. `topological_order` pushed freshly released topics to the back of the queue, dropping the most urgent topic from a realistic plan (9.1 code, found in 9.2).
 3. An Idempotency-Key could be replayed against another exam (7.3, 7.4, 9.2; fixed in 9.4).
 4. A "foundation" branch in the planner could never run; replaced by priority inheritance (9.2).
@@ -64,7 +64,7 @@ Suite: see the closing line. New tests across Phase 9 (the 9.x reports list them
 
 ## Not verified / remaining risks
 
-- **No evidence that any of it improves a student's result.** The readiness weights (0.15, 0.25, 0.15, 0.20, 0.10, 0.05, 0.05, 0.05), band cut-offs, the plan's shape (15 % revision, learn shares, weekly mock, final phase of about 15 % of the days, 30- and 15-minute minimums), the foundations share (30 %) and the measured-difficulty lines (70 % and 40 %) are my placeholders. No teacher or learner has reviewed them.
+- **No evidence that any of it improves a student's result.** The readiness thresholds (5-answer coverage line, 60 % weak line, 5-mock decay), the plan's shape (15 % revision, learn shares, weekly mock, final phase of about 15 % of the days, 30- and 15-minute minimums), the foundations share (30 %) and the measured-difficulty lines (70 % and 40 %) are my placeholders. No teacher or learner has reviewed them.
 - **The prerequisite graph is empty.** Staff have entered nothing, so foundations-first and prerequisite ordering do nothing for real exams yet.
 - A study plan is a snapshot: it does not adapt as the student progresses, ignores content availability and the student's entitlements, gives every day the same minutes, and names topics only.
 - Readiness "mock" means any staff-published test attempt, including repeats; topics outside the exam's syllabus are ignored.
@@ -73,9 +73,9 @@ Suite: see the closing line. New tests across Phase 9 (the 9.x reports list them
 
 ## Open owner decisions
 
-1. Should students see a single readiness number at all, or only the eight components? (The disclaimer cannot stop it being read as a promise.)
-2. Who confirms the readiness weights and the plan's shape, and who enters the prerequisites?
+1. ~~Single readiness number?~~ **Decided: eight components only.**
+2. Who confirms the readiness thresholds and the plan's shape, and who enters the prerequisites?
 3. Should the exam date be stored on the student's goal so plans and reminders can use it?
 4. Earlier open items still apply: free versus paid mistake book, revision and plans; the optional AI reason-finder; purchase-prompt defaults (cheapest product, shown to free students, locked titles shown); all placeholder numbers; who reviews AI questions; who reads the suspicious-questions list.
 
-Full suite: 1025 passed, 1 skipped (tesseract not installed). Run in two halves (805 + 220).
+Full suite: 1018 passed, 1 skipped (tesseract not installed). Run in two halves (798 + 221). (Was 1025 before the overall, band and weights tests were removed and one migration test added.)

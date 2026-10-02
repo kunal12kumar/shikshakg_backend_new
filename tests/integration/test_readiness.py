@@ -122,13 +122,21 @@ async def test_it_needs_login_a_known_exam_and_a_valid_limit(
     ).status_code == 422
 
 
+def assert_components_only(body: dict[str, Any]) -> None:
+    """The owner's decision: eight components, no single number, band, weights or completeness."""
+    for gone in ("overall", "band", "data_completeness_pct"):
+        assert gone not in body
+    assert all("weight" not in c for c in body["components"])
+    assert "weights" not in body["inputs"]
+
+
 async def test_a_new_student_has_no_score_and_every_component_says_what_it_lacks(
     client: AsyncClient, ctx: dict[str, Any]
 ) -> None:
     body = await get(client, ctx["student"])
-    assert body["overall"] is None
-    assert body["band"] is None
-    assert Decimal(body["data_completeness_pct"]) == 15  # only the coverage weight had data
+    assert_components_only(body)
+    assert body["components_with_evidence"] == 1  # only coverage had data
+    assert body["components_total"] == 8
     assert "not a prediction" in body["disclaimer"]
     assert len(body["components"]) == 8
     assert [c["code"] for c in body["components"] if c["available"]] == ["syllabus_coverage"]
@@ -159,9 +167,9 @@ async def test_practice_mastery_and_a_mock_make_components_available_with_their_
     assert mock["available"]
     assert mock["evidence"]["attempt_ids"] == [str(attempt_id)]
     assert not comp(body, "accuracy")["available"]  # 3 answers, 30 needed
-    assert body["overall"] is not None
-    assert 0 < Decimal(body["data_completeness_pct"]) < 100
-    assert body["band"] in {"early", "developing", "solid", "strong"}
+    assert_components_only(body)
+    assert body["components_with_evidence"] == sum(c["available"] for c in body["components"])
+    assert body["components_with_evidence"] > 1
 
 
 async def test_the_response_is_reproducible_from_its_own_inputs(
@@ -171,7 +179,7 @@ async def test_the_response_is_reproducible_from_its_own_inputs(
     await take_mock(client, ctx, {1: CORRECT, 2: "A"})
     body = await get(client, ctx["student"])
     rebuilt = compute(ReadinessInputs.from_json(body["inputs"]), ReadinessParams())
-    assert str(rebuilt.overall) == body["overall"]
+    assert rebuilt.with_evidence == body["components_with_evidence"]
     assert [str(c.score) if c.score is not None else None for c in rebuilt.components] == [
         c["score"] for c in body["components"]
     ]
@@ -187,7 +195,7 @@ async def test_verify_reproduces_the_stored_snapshot_and_catches_a_tampered_one(
     ok = (await client.get(url, headers=bearer(ctx["student"]))).json()
     assert ok["reproducible"] is True
     assert ok["differences"] == []
-    assert ok["stored_overall"] == ok["recomputed_overall"]
+    assert set(ok) == {"snapshot_id", "reproducible", "algorithm_version", "differences"}
 
     async with session_factory() as session, session.begin():  # someone edits the stored result
         snapshot = await session.get(ReadinessSnapshot, uuid.UUID(body["snapshot_id"]))
@@ -241,8 +249,11 @@ async def test_there_is_one_snapshot_per_day_and_history_lists_them_newest_first
         )
     ).json()
     assert [h["snapshot_id"] for h in history] == [today["snapshot_id"], first["snapshot_id"]]
-    assert history[0]["overall"] is not None
-    assert history[1]["overall"] is None  # yesterday's snapshot, before any practice
+    assert history[0]["components_with_evidence"] > history[1]["components_with_evidence"]
+    assert all(
+        set(h) == {"snapshot_id", "snapshot_date", "components_with_evidence", "scores"}
+        for h in history
+    )
     assert set(history[0]["scores"]) == {c["code"] for c in today["components"]}
 
 
@@ -263,3 +274,66 @@ async def test_the_number_of_queries_does_not_grow_with_the_data(
     selects = lambda s: [q for q in s if q.lstrip().upper().startswith("SELECT")]  # noqa: E731
     assert len(selects(large)) == len(selects(small))
     assert len(selects(small)) <= 12
+
+
+async def test_the_migration_rewrites_a_legacy_snapshot_so_it_still_verifies(
+    client: AsyncClient, ctx: dict[str, Any], session_factory: Sessions
+) -> None:
+    """A version-1 snapshot (with weights, an overall and a band in its JSON) is rewritten into
+    the components-only shape by the migration's SQL, and then still reproduces."""
+    import glob
+    import importlib.util
+
+    from sqlalchemy import text
+
+    await practise(ctx, 0, 8, "6", "8")
+    body = await get(client, ctx["student"])
+    path = next(iter(glob.glob("migrations/versions/*_readiness_components_only.py")))
+    spec = importlib.util.spec_from_file_location("readiness_components_only", path)
+    assert spec is not None
+    assert spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+
+    async with session_factory() as session, session.begin():
+        snapshot = await session.get(ReadinessSnapshot, uuid.UUID(body["snapshot_id"]))
+        assert snapshot is not None
+        weights = {c["code"]: "0.125" for c in body["components"]}
+        legacy_components = [
+            {
+                "code": c["code"],
+                "label": c["label"],
+                "weight": "0.125",
+                "score": c["score"],
+                "evidence": c["evidence"],
+            }
+            for c in body["components"]
+        ]
+        snapshot.algorithm_version = 1
+        snapshot.params = {**snapshot.params, "weights": weights}
+        snapshot.result = {
+            "overall": "50.0",
+            "band": "developing",
+            "data_completeness_pct": "40.0",
+            "components": legacy_components,
+        }
+
+    async with session_factory() as session, session.begin():
+        await session.execute(text(migration._REWRITE))
+
+    async with session_factory() as session:
+        snapshot = await session.get(ReadinessSnapshot, uuid.UUID(body["snapshot_id"]))
+        assert snapshot is not None
+        assert snapshot.algorithm_version == 2
+        assert "weights" not in snapshot.params
+        assert set(snapshot.result) == {
+            "components",
+            "components_with_evidence",
+            "components_total",
+        }
+        assert all("weight" not in c for c in snapshot.result["components"])
+
+    response = await client.get(
+        f"/api/v1/readiness/snapshots/{body['snapshot_id']}/verify", headers=bearer(ctx["student"])
+    )
+    assert response.json()["reproducible"] is True, response.json()

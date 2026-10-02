@@ -11,7 +11,7 @@ Branch `phase/9-advanced-intelligence` · 2026-10-02 · no migration · plan: [`
 `test_phase9_properties.py` (4 tests): 400 random study-plan inputs (0 to 70 topics, random weights, mastery, acyclic prerequisite edges, 1 to 200 days, 15 to 720 minutes a day, with and without mistakes) and 400 random readiness inputs, plus 600 random prerequisite edits. Invariants checked on every case:
 
 - Plans: one entry per planned day on consecutive dates, never more than 90; no day over the daily minutes; every task a positive multiple of 5 minutes with a unique, date-prefixed key; only syllabus topics scheduled; a plan that reaches the exam ends on a revision day; every kept topic has at least 30 minutes unless it is the only one; dropped and kept topics are disjoint; **no prerequisite is first scheduled after a topic that needs it**; the plan is deterministic and re-derives from its own JSON-round-tripped inputs and parameters.
-- Readiness: components in order and within 0-100; completeness within 0-100; **no overall without a performance component**; otherwise the overall lies between the lowest and highest available component score; the result re-derives from the stored JSON.
+- Readiness: components in order and within 0-100; an unavailable component says why; the count with evidence matches (the overall invariants were dropped when the overall was removed); the result re-derives from the stored JSON.
 - Graph: whatever sequence of edits is attempted, accepted edits never leave a cycle, and both accepted and refused edits occur.
 
 A planner for an exam with no syllabus is tested separately (valid plan, mixed practice, warning). While writing these I found that my first version of the readiness randomisation never varied the overdue-mistakes input (a slots dataclass has no `__dict__`); I rewrote it with `dataclasses.replace` so the case is actually exercised.
@@ -48,4 +48,4 @@ Unit: the four property tests and the index-equivalence test. Integration (`test
 - The unexplained setup errors above.
 - The property tests use fixed seeds: they are reproducible, not exhaustive.
 
-Full suite: 1025 passed, 1 skipped (tesseract not installed). Run in two halves (805 + 220).
+Full suite: 1018 passed, 1 skipped (tesseract not installed). Run in two halves (798 + 221). (Was 1025 before the overall, band and weights tests were removed and one migration test added.)
