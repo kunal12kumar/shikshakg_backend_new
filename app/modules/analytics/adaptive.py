@@ -21,7 +21,7 @@ from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import func, select, text
+from sqlalchemy import case, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import BadRequestError, NotFoundError
@@ -32,10 +32,16 @@ from app.modules.ai.practice import has_language, published_ai, pyq_pool, recent
 from app.modules.ai.quota import QuotaService, charges_for
 from app.modules.analytics import adaptive_plan as plan
 from app.modules.analytics.mastery import MasteryParams, score_stored
-from app.modules.analytics.models import MistakeBookEntry, MistakeStatus, UserTopicMastery
+from app.modules.analytics.models import (
+    MistakeBookEntry,
+    MistakeStatus,
+    QuestionStat,
+    UserTopicMastery,
+)
 from app.modules.assessments.models import Test, TestQuestion, TestSection, TestStatus, TestType
 from app.modules.assessments.service import exam_by_slug
 from app.modules.catalog.models import ExamStage, ExamSyllabusTopic, Topic
+from app.modules.catalog.prerequisites import all_edges
 from app.modules.commerce.access import has_active_entitlement
 from app.modules.commerce.models import EntitlementType
 from app.modules.identity.models import Role, User
@@ -55,6 +61,8 @@ class AdaptiveTopicOut(BaseModel):
     target_difficulty: str
     planned: int
     selected: int
+    # Set when this topic is here because a weaker topic that builds on it needs it first.
+    foundation_for: uuid.UUID | None = None
 
 
 class AdaptivePracticeOut(BaseModel):
@@ -148,6 +156,8 @@ class AdaptivePracticeService:
 
             names, topics = await self._topics(session, user.id, exam.id, now)
             plans = plan.plan_topics(count - len(due_picked), topics)
+            # Weak topics hand part of their places to their weak foundations (9.3).
+            plans, boosted = plan.with_foundations(plans, topics, await all_edges(session))
             open_mistakes = set(
                 await session.scalars(
                     select(MistakeBookEntry.question_id).where(
@@ -223,6 +233,7 @@ class AdaptivePracticeService:
                         target_difficulty=plan.target_difficulty(level),
                         planned=topic_plan.allocated if topic_plan else 0,
                         selected=got.get(topic_id, 0),
+                        foundation_for=boosted.get(topic_id),
                     )
                 )
             test = Test(
@@ -387,15 +398,27 @@ class AdaptivePracticeService:
         ordered = [*ai, *pyq]
         if not ordered:
             return []
-        difficulty = dict(
-            (
-                await session.execute(
-                    select(Question.id, Question.difficulty).where(Question.id.in_(ordered))
+        rows = (
+            await session.execute(
+                select(
+                    Question.id,
+                    Question.difficulty,
+                    # the measured rate counts only once enough students have answered
+                    case(
+                        (QuestionStat.empirical_difficulty.is_not(None), QuestionStat.correct_rate),
+                        else_=None,
+                    ),
+                    func.coalesce(QuestionStat.suspicious, False),
                 )
-            ).all()
-        )
-        position = {q: i for i, q in enumerate(ordered)}
-        return sorted(
-            ordered,
-            key=lambda q: (plan.difficulty_distance(difficulty.get(q, ""), target), position[q]),
+                .join(QuestionStat, QuestionStat.question_id == Question.id, isouter=True)
+                .where(Question.id.in_(ordered))
+            )
+        ).all()
+        info = {r[0]: (r[1], r[2], bool(r[3])) for r in rows}
+        return plan.order_pool(
+            [
+                plan.PoolItem(q, *info.get(q, ("", None, False)), position=i)
+                for i, q in enumerate(ordered)
+            ],
+            target,
         )

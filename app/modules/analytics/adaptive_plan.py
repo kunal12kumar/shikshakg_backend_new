@@ -11,10 +11,12 @@ questions each, and how hard. Pure functions, no database, so every rule is unit
 """
 
 import uuid
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Final
+
+from app.modules.catalog import graph
 
 ALGORITHM_VERSION: Final = 1
 DIFFICULTY_ORDER: Final = ("easy", "medium", "hard")
@@ -131,3 +133,107 @@ def due_slots(total: int, due_available: int) -> int:
     if cap == 0 and total > 1:
         cap = 1
     return min(cap, due_available)
+
+
+# ── 9.3 refinements: foundations first, measured difficulty ──────────────────────────────────
+
+FOUNDATION_SHARE: Final = Decimal("0.3")  # of a weak topic's places that go to its foundations
+MAX_FOUNDATION_TOPICS: Final = 2  # foundations helped per weak topic
+MEASURED_EASY_FROM: Final = Decimal("0.70")  # a correct rate at or above this reads as easy
+MEASURED_HARD_BELOW: Final = Decimal("0.40")  # and below this as hard
+
+
+def effective_difficulty(authored: str, correct_rate: Decimal | None) -> str:
+    """The difficulty to plan with: what students actually achieved once enough have answered
+    (`correct_rate` is None before that), otherwise the label the author gave."""
+    if correct_rate is None:
+        return authored
+    if correct_rate >= MEASURED_EASY_FROM:
+        return "easy"
+    if correct_rate < MEASURED_HARD_BELOW:
+        return "hard"
+    return "medium"
+
+
+@dataclass(frozen=True, slots=True)
+class PoolItem:
+    question_id: uuid.UUID
+    authored_difficulty: str
+    correct_rate: Decimal | None  # None until enough students have answered
+    suspicious: bool  # almost nobody gets it right: the key may be wrong
+    position: int  # the order the pool helpers produced (a stable, shuffled order)
+
+
+def order_pool(items: Sequence[PoolItem], target: str) -> list[uuid.UUID]:
+    """Questions in the order to use them: suspicious ones last, then nearest the target
+    difficulty (measured when known, authored otherwise), then the helpers' own order."""
+    return [
+        item.question_id
+        for item in sorted(
+            items,
+            key=lambda i: (
+                i.suspicious,
+                difficulty_distance(
+                    effective_difficulty(i.authored_difficulty, i.correct_rate), target
+                ),
+                i.position,
+            ),
+        )
+    ]
+
+
+def with_foundations(
+    plans: Sequence[TopicPlan],
+    topics: Sequence[TopicInput],
+    edges: Iterable[tuple[uuid.UUID, uuid.UUID]],
+    *,
+    weak_below: Decimal = Decimal(60),
+) -> tuple[list[TopicPlan], dict[uuid.UUID, uuid.UUID]]:
+    """Move some of each weak topic's places to its weak or untouched prerequisites.
+
+    For every planned topic that is weak and has at least two places, 30 % of them (at least
+    one, always leaving the topic one) go to its deepest foundation gaps, up to two. A gap that
+    is already planned gains the places; one that is not is added to the plan. Returns the new
+    plans (original order, new foundation topics appended) and which topic each foundation was
+    added or boosted for."""
+    by_id = {t.topic_id: t for t in topics}
+    mastery = {str(t.topic_id): t.mastery_pct for t in topics}
+    string_edges = [(str(a), str(b)) for a, b in edges]
+    priority = priorities(topics)
+    result: dict[uuid.UUID, TopicPlan] = {p.topic_id: p for p in plans}
+    order = [p.topic_id for p in plans]
+    boosted: dict[uuid.UUID, uuid.UUID] = {}
+    for p in sorted(plans, key=lambda p: (-p.priority, str(p.topic_id))):
+        current = result[p.topic_id]
+        if current.mastery_pct >= weak_below or current.allocated < 2:
+            continue
+        gaps = [
+            uuid.UUID(g.topic)
+            for g in graph.foundation_gaps(
+                str(p.topic_id), string_edges, mastery, weak_below=weak_below
+            )
+            if uuid.UUID(g.topic) in by_id
+        ][:MAX_FOUNDATION_TOPICS]
+        if not gaps:
+            continue
+        move = min(max(1, int(current.allocated * FOUNDATION_SHARE)), current.allocated - 1)
+        result[p.topic_id] = replace(current, allocated=current.allocated - move)
+        for gap, n in allocate(move, dict.fromkeys(gaps, Decimal(1))).items():
+            existing = result.get(gap)
+            if existing is not None:
+                result[gap] = replace(existing, allocated=existing.allocated + n)
+            else:
+                source = by_id[gap]
+                level = current_level(source.mastery_pct)
+                result[gap] = TopicPlan(
+                    topic_id=gap,
+                    mastery_pct=source.mastery_pct,
+                    weightage=source.weightage,
+                    priority=priority[gap],
+                    level=level,
+                    target_difficulty=target_difficulty(level),
+                    allocated=n,
+                )
+                order.append(gap)
+            boosted.setdefault(gap, p.topic_id)
+    return [result[i] for i in order], boosted
