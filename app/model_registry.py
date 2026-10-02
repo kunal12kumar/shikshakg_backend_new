@@ -64,6 +64,7 @@ from app.modules.courses.models import (
     LectureTopic,
     VideoAsset,
 )
+from app.modules.examevents.models import ExamEvent
 from app.modules.identity.models import (
     AuthIdentity,
     AuthSession,
@@ -117,6 +118,7 @@ __all__ = [
     "Exam",
     "ExamBlueprint",
     "ExamCategory",
+    "ExamEvent",
     "ExamPaper",
     "ExamSourceAlias",
     "ExamStage",

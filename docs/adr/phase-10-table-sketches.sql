@@ -44,33 +44,8 @@ CREATE TABLE current_affairs_translations (
 CREATE INDEX ix_current_affairs_items_event_date ON current_affairs_items (event_date DESC, id)
     WHERE status = 'published';
 
--- ADR-002 Exam events ------------------------------------------------------------------------
-CREATE TABLE exam_events (
-    id                 uuid PRIMARY KEY,
-    exam_id            uuid NOT NULL REFERENCES exams (id) ON DELETE CASCADE,
-    kind               text NOT NULL,
-    title              text NOT NULL,
-    starts_on          date NOT NULL,                   -- IST calendar date
-    ends_on            date,
-    certainty          text NOT NULL DEFAULT 'tentative',
-    source_url         text NOT NULL,                   -- the official page; required
-    source_checked_at  timestamptz NOT NULL,            -- when a person last confirmed it
-    supersedes_id      uuid REFERENCES exam_events (id),
-    status             text NOT NULL DEFAULT 'draft',
-    created_by         uuid NOT NULL REFERENCES users (id),
-    created_at         timestamptz NOT NULL DEFAULT now(),
-    updated_at         timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT ck_exam_events_kind CHECK (kind IN (
-        'notification', 'application_open', 'application_close', 'admit_card',
-        'exam_date', 'answer_key', 'result')),
-    CONSTRAINT ck_exam_events_certainty CHECK (certainty IN ('tentative', 'confirmed', 'cancelled')),
-    CONSTRAINT ck_exam_events_status CHECK (status IN ('draft', 'published', 'retired')),
-    CONSTRAINT ck_exam_events_dates CHECK (ends_on IS NULL OR ends_on >= starts_on),
-    CONSTRAINT ck_exam_events_source_url CHECK (source_url ~ '^https://')
-);
--- Query: upcoming events for an exam.
-CREATE INDEX ix_exam_events_exam_id_starts_on ON exam_events (exam_id, starts_on)
-    WHERE status = 'published';
+-- ADR-002 Exam events: BUILT (migration de8c2bafcb43, app/modules/examevents). Removed from this
+-- file so the sketches stay checkable against the real schema.
 
 -- ADR-003 Push notifications ------------------------------------------------------------------
 CREATE TABLE push_devices (

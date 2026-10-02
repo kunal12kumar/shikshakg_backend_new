@@ -23,6 +23,8 @@ from app.modules.commerce.router import student_router as commerce_student_route
 from app.modules.courses.router import admin_router as courses_admin_router
 from app.modules.courses.router import public_router as courses_public_router
 from app.modules.courses.router import student_router as courses_student_router
+from app.modules.examevents.router import admin_router as exam_events_admin_router
+from app.modules.examevents.router import router as exam_events_router
 from app.modules.identity.router import auth_router, users_router
 from app.modules.pdf_extraction.router import admin_router as pdf_admin_router
 from app.modules.questions.router import admin_router as questions_admin_router
@@ -61,5 +63,7 @@ api_v1.include_router(recommendations_router)
 api_v1.include_router(readiness_router)
 api_v1.include_router(prerequisites_router)
 api_v1.include_router(prerequisites_admin_router)
+api_v1.include_router(exam_events_router)
+api_v1.include_router(exam_events_admin_router)
 api_v1.include_router(study_plans_router)
 api_v1.include_router(files_router)

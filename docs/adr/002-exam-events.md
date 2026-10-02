@@ -1,6 +1,6 @@
 # ADR 002 — Exam notifications and dates
 
-Status: **proposed** · 2026-10-02 · sketch: `exam_events` in [`phase-10-table-sketches.sql`](phase-10-table-sketches.sql)
+Status: **accepted and built 2026-10-02** (owner: "Build exam events first") · code: `app/modules/examevents/` · migration `de8c2bafcb43` · report: `docs/phase-reports/PHASE_11_REPORT.md`. Differences from the proposal are listed at the end.
 
 ## Context
 Students plan around dates: notification released, application open/close, admit card, exam date, answer key, result. Today the study plan takes the exam date **in the request** (Phase 9.2) and nothing stores it (open owner question). Plan §7 says these dates are data "never hard-coded in logic".
@@ -34,3 +34,8 @@ Events: `exam_event.published` and `exam_event.changed` (outbox) feed reminders 
 
 ## Tests that would be required
 Exam isolation; a superseded event hidden from the upcoming list; IST-date boundary cases; `ends_on >= starts_on` and https-only constraints; staff audit; staleness listing.
+
+## As built: differences from this proposal
+- Corrections: a published event is never edited. `POST /admin/exam-events/{id}/revise` creates a draft that supersedes it; publishing the draft retires the old row in the same transaction. One open revision per event.
+- Added `recheck` (a person re-confirmed the source now) and the staleness list (`GET /admin/exam-events/stale`).
+- Not built: the `exam_event.published/changed` outbox events (nothing consumes them until push exists, ADR 003), the automatic study-plan exam date, and a second-person approval rule (the creator and publisher are recorded but may be the same person; owner decision 1 is open).

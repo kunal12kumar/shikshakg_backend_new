@@ -5,7 +5,7 @@
 | ADR | Topic | My recommendation | Owner decides |
 |---|---|---|---|
 | [001](001-current-affairs.md) | Current affairs | Build, staff-written, exam-tagged, reviewed like questions | Who writes and reviews it |
-| [002](002-exam-events.md) | Exam notifications and dates | Build first: smallest, highest value, feeds plans and reminders | Who enters dates and who checks them |
+| [002](002-exam-events.md) | Exam notifications and dates | **Built (Phase 11)** | Who enters dates and who checks them |
 | [003](003-push-notifications.md) | Push (FCM) | Build after 002, behind explicit consent and caps | Is there a mobile app, or web only? |
 | [004](004-more-languages.md) | More languages | Do not add one until it passes recorded quality checks | Which language, for which exam |
 | [005](005-community.md) | Community | **Do not build yet**; the cost is moderation, not code | Whether to build at all, and who moderates |

@@ -29,6 +29,7 @@ from app.modules.commerce.admin import CommerceAdminService
 from app.modules.commerce.service import CommerceService
 from app.modules.courses.admin import CourseAdminService
 from app.modules.courses.service import CourseService
+from app.modules.examevents.service import ExamEventService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
@@ -79,6 +80,7 @@ class Container:
     recommendations: RecommendationService
     readiness: ReadinessService
     prerequisites: PrerequisiteService
+    exam_events: ExamEventService
     study_plans: StudyPlanService
 
     async def close(self) -> None:
@@ -237,6 +239,7 @@ def build_container(
             negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
         ),
         prerequisites=PrerequisiteService(session_factory),
+        exam_events=ExamEventService(session_factory),
         study_plans=StudyPlanService(
             session_factory,
             MasteryParams(
