@@ -60,7 +60,8 @@ def test_would_create_cycle_looks_at_the_graph_with_the_new_edges() -> None:
 def test_topological_order_puts_prerequisites_first_and_is_stable() -> None:
     order = topological_order(["geometry", "algebra", "arithmetic", "history"], CHAIN)
     assert order.index("arithmetic") < order.index("algebra") < order.index("geometry")
-    assert order == ["arithmetic", "history", "algebra", "geometry"]  # ties break alphabetically
+    # smallest ready node first: a topic follows its prerequisite as soon as it is released
+    assert order == ["arithmetic", "algebra", "geometry", "history"]
     assert topological_order(["geometry", "algebra", "arithmetic", "history"], CHAIN) == order
 
 
@@ -114,3 +115,19 @@ def test_an_unpractised_prerequisite_is_a_gap_and_the_line_is_not_weak() -> None
 
 def test_a_topic_with_no_prerequisites_has_no_gaps() -> None:
     assert foundation_gaps("a", [("a", "b")], {}) == []
+
+
+def test_a_released_topic_is_not_queued_behind_every_unrelated_ready_topic() -> None:
+    # "a2" needs "a1"; fifty unrelated topics are ready from the start. a2 must come straight
+    # after a1 (the smallest ready node), not after all fifty.
+    others = [f"m{i:02d}" for i in range(50)]
+    order = topological_order(["a1", "a2", *others], [("a1", "a2")])
+    assert order[:2] == ["a1", "a2"]
+    assert sorted(order) == sorted(["a1", "a2", *others])
+
+
+def test_labels_decide_the_tie_break_among_ready_topics() -> None:
+    # how the study planner ranks: lower label = higher priority; the prerequisite chain still holds
+    labels = {"00|b": 0, "01|a": 1, "02|c": 2}
+    order = topological_order(list(labels), [("02|c", "00|b")])  # b needs c
+    assert order == ["01|a", "02|c", "00|b"]

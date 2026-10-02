@@ -30,6 +30,7 @@ from app.modules.questions.router import public_router as pyq_public_router
 from app.modules.questions.router import student_router as pyq_student_router
 from app.modules.readiness.router import router as readiness_router
 from app.modules.recommendations.router import router as recommendations_router
+from app.modules.studyplan.router import router as study_plans_router
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
@@ -60,4 +61,5 @@ api_v1.include_router(recommendations_router)
 api_v1.include_router(readiness_router)
 api_v1.include_router(prerequisites_router)
 api_v1.include_router(prerequisites_admin_router)
+api_v1.include_router(study_plans_router)
 api_v1.include_router(files_router)

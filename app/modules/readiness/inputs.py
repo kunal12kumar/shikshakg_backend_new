@@ -25,6 +25,28 @@ RECENT_WINDOW = timedelta(days=30)
 MOCKS_FETCHED = 10  # a few more than the model uses, so changing the parameter needs no re-query
 
 
+async def syllabus_weights(session: AsyncSession, exam_id: uuid.UUID) -> dict[uuid.UUID, Decimal]:
+    """Every syllabus topic of the exam with its weight (two decimals). Topics staff gave no
+    weight take the mean of the known weights, or 1 when none are set, so an unweighted exam
+    treats all its topics alike. One query."""
+    rows = (
+        await session.execute(
+            select(ExamSyllabusTopic.topic_id, func.sum(ExamSyllabusTopic.weightage))
+            .join(ExamStage, ExamStage.id == ExamSyllabusTopic.exam_stage_id)
+            .where(ExamStage.exam_id == exam_id)
+            .group_by(ExamSyllabusTopic.topic_id)
+        )
+    ).all()
+    known = [w for _t, w in rows if w is not None and w > 0]
+    default = (sum(known, Decimal(0)) / len(known)) if known else Decimal(1)
+    return {
+        topic_id: (weight if weight is not None and weight > 0 else default).quantize(
+            Decimal("0.01")
+        )
+        for topic_id, weight in rows
+    }
+
+
 async def collect(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -36,16 +58,7 @@ async def collect(
     mine = (TestAttempt.user_id == user_id, TestAttempt.exam_id == exam_id, closed)
 
     # 1. the syllabus and its weights
-    weight_rows = (
-        await session.execute(
-            select(ExamSyllabusTopic.topic_id, func.sum(ExamSyllabusTopic.weightage))
-            .join(ExamStage, ExamStage.id == ExamSyllabusTopic.exam_stage_id)
-            .where(ExamStage.exam_id == exam_id)
-            .group_by(ExamSyllabusTopic.topic_id)
-        )
-    ).all()
-    known = [w for _t, w in weight_rows if w is not None and w > 0]
-    default_weight = (sum(known, Decimal(0)) / len(known)) if known else Decimal(1)
+    weights = await syllabus_weights(session, exam_id)
 
     # 2. the student's mastery per topic
     mastery = {
@@ -57,15 +70,13 @@ async def collect(
         )
     }
     topics = []
-    for topic_id, weight in sorted(weight_rows, key=lambda r: str(r[0])):
+    for topic_id, weight in sorted(weights.items(), key=lambda r: str(r[0])):
         row = mastery.get(topic_id)
         scored = score_stored(row, now, mastery_params) if row is not None else None
         topics.append(
             TopicInput(
                 topic_id=str(topic_id),
-                weight=(weight if weight is not None and weight > 0 else default_weight).quantize(
-                    Decimal("0.01")
-                ),
+                weight=weight,
                 attempted=row.attempted if row is not None else 0,
                 mastery_pct=scored.mastery_pct if scored is not None else None,
                 confidence_pct=scored.confidence_pct if scored is not None else None,

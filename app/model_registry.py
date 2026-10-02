@@ -89,6 +89,7 @@ from app.modules.questions.models import (
 )
 from app.modules.readiness.models import ReadinessSnapshot
 from app.modules.recommendations.models import RecommendationImpression
+from app.modules.studyplan.models import StudyPlan, StudyPlanTaskDone
 from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
@@ -156,6 +157,8 @@ __all__ = [
     "ReadinessSnapshot",
     "RecommendationImpression",
     "Refund",
+    "StudyPlan",
+    "StudyPlanTaskDone",
     "Subject",
     "Subtopic",
     "Test",

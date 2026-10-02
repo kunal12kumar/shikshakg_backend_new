@@ -6,6 +6,7 @@ and `would_create_cycle` are what the admin endpoint uses to refuse an edit that
 and every other function assumes (and `topological_order` checks) that no cycle exists.
 """
 
+import heapq
 from collections import defaultdict, deque
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
@@ -70,8 +71,11 @@ def would_create_cycle(existing: Collection[Edge], added: Collection[Edge]) -> l
 
 
 def topological_order(nodes: Collection[str], edges: Iterable[Edge]) -> list[str]:
-    """Every node, prerequisites before the topics that need them. Ties break alphabetically so
-    the order is stable. Edges with an endpoint outside `nodes` are ignored. Raises `CycleError`."""
+    """Every node, prerequisites before the topics that need them. Among the nodes that are ready
+    at any moment the smallest (alphabetically) goes first, so a topic comes right after its last
+    prerequisite rather than behind every unrelated ready topic, and the order is stable. Callers
+    that want a different tie-break prefix their labels (the study planner ranks by priority).
+    Edges with an endpoint outside `nodes` are ignored. Raises `CycleError`."""
     members = set(nodes)
     inside = [(a, b) for a, b in edges if a in members and b in members]
     indegree = dict.fromkeys(members, 0)
@@ -79,18 +83,16 @@ def topological_order(nodes: Collection[str], edges: Iterable[Edge]) -> list[str
     for prerequisite, topic in set(inside):
         indegree[topic] += 1
         unlocks[prerequisite].append(topic)
-    ready = sorted(n for n, d in indegree.items() if d == 0)
-    queue = deque(ready)
+    ready = [n for n, d in indegree.items() if d == 0]
+    heapq.heapify(ready)
     order: list[str] = []
-    while queue:
-        node = queue.popleft()
+    while ready:
+        node = heapq.heappop(ready)
         order.append(node)
-        released = []
         for nxt in unlocks[node]:
             indegree[nxt] -= 1
             if indegree[nxt] == 0:
-                released.append(nxt)
-        queue.extend(sorted(released))
+                heapq.heappush(ready, nxt)
     if len(order) != len(members):
         cycle = find_cycle(inside)
         raise CycleError(cycle or sorted(members - set(order)))

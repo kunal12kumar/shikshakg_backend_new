@@ -40,6 +40,7 @@ from app.modules.questions.service import QuestionService
 from app.modules.readiness.service import ReadinessService
 from app.modules.recommendations.cache import RecommendationCache
 from app.modules.recommendations.service import RecommendationService
+from app.modules.studyplan.service import StudyPlanService
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
 from app.platform.payments import RazorpayGateway
@@ -78,6 +79,7 @@ class Container:
     recommendations: RecommendationService
     readiness: ReadinessService
     prerequisites: PrerequisiteService
+    study_plans: StudyPlanService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -235,6 +237,16 @@ def build_container(
             negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
         ),
         prerequisites=PrerequisiteService(session_factory),
+        study_plans=StudyPlanService(
+            session_factory,
+            MasteryParams(
+                half_life_days=settings.ANALYTICS_MASTERY_HALF_LIFE_DAYS,
+                prior_right=settings.ANALYTICS_MASTERY_PRIOR_RIGHT,
+                prior_wrong=settings.ANALYTICS_MASTERY_PRIOR_WRONG,
+                confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
+                ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
+            ),
+        ),
         readiness=ReadinessService(
             session_factory,
             MasteryParams(

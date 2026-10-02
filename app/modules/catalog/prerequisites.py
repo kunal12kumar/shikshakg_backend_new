@@ -70,8 +70,8 @@ class PrerequisiteService:
 
     async def for_topic(self, topic_id: uuid.UUID) -> PrerequisitesOut:
         async with self._sessions() as session:
-            edges = await _all_edges(session)
-            refs = await _refs(session, _ids(edges) | {topic_id})
+            edges = await all_edges(session)
+            refs = await topic_refs(session, _ids(edges) | {topic_id})
             if topic_id not in refs:
                 raise NotFoundError("Topic not found.", code="topic_not_found")
         text_edges = [(str(a), str(b)) for a, b in edges]
@@ -105,9 +105,9 @@ class PrerequisiteService:
                 )
             )
             edges = [
-                (a, b) for a, b in await _all_edges(session) if a in topic_ids and b in topic_ids
+                (a, b) for a, b in await all_edges(session) if a in topic_ids and b in topic_ids
             ]
-            refs = await _refs(session, topic_ids)
+            refs = await topic_refs(session, topic_ids)
         order = graph.topological_order(
             [str(t) for t in topic_ids], [(str(a), str(b)) for a, b in edges]
         )
@@ -139,7 +139,7 @@ class PrerequisiteService:
                     code="unknown_topic",
                     details={"topic_ids": missing},
                 )
-            before = [(a, b) for a, b in await _all_edges(session)]
+            before = [(a, b) for a, b in await all_edges(session)]
             others = [(str(a), str(b)) for a, b in before if b != topic_id]
             added = [(str(p), str(topic_id)) for p in wanted]
             cycle = graph.would_create_cycle(others, added)
@@ -170,10 +170,10 @@ class PrerequisiteService:
 
     async def edges_for(self, session: AsyncSession) -> list[tuple[uuid.UUID, uuid.UUID]]:
         """All edges as (prerequisite, topic), for the planner and adaptive practice."""
-        return await _all_edges(session)
+        return await all_edges(session)
 
 
-async def _all_edges(session: AsyncSession) -> list[tuple[uuid.UUID, uuid.UUID]]:
+async def all_edges(session: AsyncSession) -> list[tuple[uuid.UUID, uuid.UUID]]:
     rows = await session.execute(
         select(TopicPrerequisite.prerequisite_topic_id, TopicPrerequisite.topic_id)
     )
@@ -184,7 +184,7 @@ def _ids(edges: list[tuple[uuid.UUID, uuid.UUID]]) -> set[uuid.UUID]:
     return {x for edge in edges for x in edge}
 
 
-async def _refs(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, TopicRefOut]:
+async def topic_refs(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, TopicRefOut]:
     if not ids:
         return {}
     rows = await session.execute(
