@@ -62,6 +62,7 @@ def create_app(
         app.state.adaptive_practice = container.adaptive_practice
         app.state.recommendations = container.recommendations
         app.state.readiness = container.readiness
+        app.state.prerequisites = container.prerequisites
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

@@ -23,6 +23,7 @@ from app.modules.analytics.service import AnalyticsService
 from app.modules.assessments.admin import AssessmentAdminService
 from app.modules.assessments.service import AssessmentService
 from app.modules.catalog.cache import CatalogCache
+from app.modules.catalog.prerequisites import PrerequisiteService
 from app.modules.catalog.service import CatalogService
 from app.modules.commerce.admin import CommerceAdminService
 from app.modules.commerce.service import CommerceService
@@ -76,6 +77,7 @@ class Container:
     adaptive_practice: AdaptivePracticeService
     recommendations: RecommendationService
     readiness: ReadinessService
+    prerequisites: PrerequisiteService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -232,6 +234,7 @@ def build_container(
             correct_marks=settings.PRACTICE_CORRECT_MARKS,
             negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
         ),
+        prerequisites=PrerequisiteService(session_factory),
         readiness=ReadinessService(
             session_factory,
             MasteryParams(

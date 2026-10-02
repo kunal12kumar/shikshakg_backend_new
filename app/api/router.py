@@ -12,6 +12,8 @@ from app.modules.analytics.router import router as analytics_router
 from app.modules.assessments.router import admin_router as assessments_admin_router
 from app.modules.assessments.router import public_router as assessments_public_router
 from app.modules.assessments.router import student_router as assessments_student_router
+from app.modules.catalog.prerequisites import admin_router as prerequisites_admin_router
+from app.modules.catalog.prerequisites import router as prerequisites_router
 from app.modules.catalog.router import admin_router as catalog_admin_router
 from app.modules.catalog.router import public_router as catalog_public_router
 from app.modules.commerce.router import admin_router as commerce_admin_router
@@ -56,4 +58,6 @@ api_v1.include_router(analytics_router)
 api_v1.include_router(analytics_admin_router)
 api_v1.include_router(recommendations_router)
 api_v1.include_router(readiness_router)
+api_v1.include_router(prerequisites_router)
+api_v1.include_router(prerequisites_admin_router)
 api_v1.include_router(files_router)

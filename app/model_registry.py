@@ -38,6 +38,7 @@ from app.modules.catalog.models import (
     Subject,
     Subtopic,
     Topic,
+    TopicPrerequisite,
 )
 from app.modules.commerce.models import (
     Entitlement,
@@ -163,6 +164,7 @@ __all__ = [
     "TestSection",
     "TestSeries",
     "Topic",
+    "TopicPrerequisite",
     "User",
     "UserConsent",
     "UserExamGoal",
