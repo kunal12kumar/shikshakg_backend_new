@@ -36,6 +36,7 @@ from app.modules.questions.admin import QuestionAdminService
 from app.modules.questions.curation import CurationService
 from app.modules.questions.imports import ImportLimits
 from app.modules.questions.service import QuestionService
+from app.modules.readiness.service import ReadinessService
 from app.modules.recommendations.cache import RecommendationCache
 from app.modules.recommendations.service import RecommendationService
 from app.platform.llm.bedrock import BedrockClient
@@ -74,6 +75,7 @@ class Container:
     mistake_practice: MistakePracticeService
     adaptive_practice: AdaptivePracticeService
     recommendations: RecommendationService
+    readiness: ReadinessService
 
     async def close(self) -> None:
         await self.redis.aclose()
@@ -229,6 +231,16 @@ def build_container(
             seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
             correct_marks=settings.PRACTICE_CORRECT_MARKS,
             negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
+        ),
+        readiness=ReadinessService(
+            session_factory,
+            MasteryParams(
+                half_life_days=settings.ANALYTICS_MASTERY_HALF_LIFE_DAYS,
+                prior_right=settings.ANALYTICS_MASTERY_PRIOR_RIGHT,
+                prior_wrong=settings.ANALYTICS_MASTERY_PRIOR_WRONG,
+                confidence_k=settings.ANALYTICS_MASTERY_CONFIDENCE_K,
+                ai_weight=settings.ANALYTICS_MASTERY_AI_WEIGHT,
+            ),
         ),
         recommendations=RecommendationService(
             session_factory,

@@ -86,6 +86,7 @@ from app.modules.questions.models import (
     QuestionReport,
     QuestionTranslation,
 )
+from app.modules.readiness.models import ReadinessSnapshot
 from app.modules.recommendations.models import RecommendationImpression
 from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
@@ -151,6 +152,7 @@ __all__ = [
     "QuestionStatsDirty",
     "QuestionTranslation",
     "QuestionValidation",
+    "ReadinessSnapshot",
     "RecommendationImpression",
     "Refund",
     "Subject",
