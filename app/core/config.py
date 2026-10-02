@@ -87,6 +87,19 @@ class Settings(BaseSettings):
     NOTIFICATION_FROM_NAME: str = "Shikshag"
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # ── Push notifications (ADR 003) ─────────────────────────────────────────
+    # console = log the title and body, send nothing (local/test only);
+    # fcm = Firebase Cloud Messaging HTTP v1 with a service account.
+    PUSH_PROVIDER: Literal["console", "fcm"] = "console"
+    PUSH_ENABLED: bool = True  # kill switch: false leaves due notifications waiting, unsent
+    FCM_SERVICE_ACCOUNT_JSON: SecretStr | None = None
+    PUSH_DAILY_CAP: int = Field(default=3, ge=1, le=20)  # per student per local day (placeholder)
+    PUSH_QUIET_START_HOUR: int = Field(default=21, ge=0, le=23)  # local time, placeholder
+    PUSH_QUIET_END_HOUR: int = Field(default=7, ge=0, le=23)
+    PUSH_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=20)
+    PUSH_SEND_BATCH: int = Field(default=200, ge=1, le=2000)
+    PUSH_MAX_DEVICES_PER_USER: int = Field(default=10, ge=1, le=50)
+
     # ── Catalog ──────────────────────────────────────────────────────────────
     CATALOG_CACHE_TTL_SECONDS: int = Field(default=600, ge=0)
 
@@ -274,6 +287,12 @@ class Settings(BaseSettings):
             )
         if self.EMAIL_PROVIDER == "resend" and self.RESEND_API_KEY is None:
             problems.append("RESEND_API_KEY is required when EMAIL_PROVIDER=resend")
+        if self.PUSH_PROVIDER == "console" and self.PUSH_ENABLED:
+            problems.append(
+                "PUSH_PROVIDER=console sends nothing; use fcm when deployed, or set PUSH_ENABLED=false"
+            )
+        if self.PUSH_PROVIDER == "fcm" and self.FCM_SERVICE_ACCOUNT_JSON is None:
+            problems.append("FCM_SERVICE_ACCOUNT_JSON is required when PUSH_PROVIDER=fcm")
         if not self.FRONTEND_URL.startswith("https://"):
             problems.append("FRONTEND_URL must be https when deployed (it goes into emailed links)")
         if problems:

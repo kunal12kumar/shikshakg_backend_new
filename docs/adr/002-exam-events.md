@@ -38,4 +38,5 @@ Exam isolation; a superseded event hidden from the upcoming list; IST-date bound
 ## As built: differences from this proposal
 - Corrections: a published event is never edited. `POST /admin/exam-events/{id}/revise` creates a draft that supersedes it; publishing the draft retires the old row in the same transaction. One open revision per event.
 - Added `recheck` (a person re-confirmed the source now) and the staleness list (`GET /admin/exam-events/stale`).
-- Not built: the `exam_event.published/changed` outbox events (nothing consumes them until push exists, ADR 003), the automatic study-plan exam date, and a second-person approval rule (the creator and publisher are recorded but may be the same person; owner decision 1 is open).
+- The `examevents.published` outbox event was added in Phase 12 (push, ADR 003); publishing and a published correction each emit one, a repeat publish emits none.
+- Not built: the automatic study-plan exam date, and a second-person approval rule (the creator and publisher are recorded but may be the same person; owner decision 1 is open).

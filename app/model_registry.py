@@ -74,6 +74,11 @@ from app.modules.identity.models import (
     UserConsent,
     UserExamGoal,
 )
+from app.modules.notifications.models import (
+    NotificationDelivery,
+    NotificationPreference,
+    PushDevice,
+)
 from app.modules.pdf_extraction.models import PdfDocument, PdfPage, PdfQuestion
 from app.modules.questions.models import (
     ExamPaper,
@@ -129,6 +134,8 @@ __all__ = [
     "LectureResource",
     "LectureTopic",
     "MistakeBookEntry",
+    "NotificationDelivery",
+    "NotificationPreference",
     "Order",
     "OrderItem",
     "OutboxEvent",
@@ -142,6 +149,7 @@ __all__ = [
     "Product",
     "ProductComponent",
     "ProductPrice",
+    "PushDevice",
     "PyqPool",
     "PyqPoolExam",
     "PyqPoolSubject",

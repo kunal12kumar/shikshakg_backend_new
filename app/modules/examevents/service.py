@@ -19,9 +19,11 @@ from app.core.time import utcnow
 from app.modules.catalog.models import Exam
 from app.modules.examevents.models import Certainty, EventKind, EventStatus, ExamEvent
 from app.platform.audit import record_admin_action
+from app.platform.outbox import publish_event
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_LIST = 100
+EXAM_EVENT_PUBLISHED = "examevents.published"
 _CLOCK_SKEW = timedelta(minutes=5)
 
 
@@ -319,6 +321,16 @@ class ExamEventService:
             event.published_by = actor
             await session.flush()
             await _audit(session, actor, "exam_events.published", event, before=before)
+            await publish_event(
+                session,
+                event_type=EXAM_EVENT_PUBLISHED,
+                aggregate_type="exam_event",
+                aggregate_id=event.id,
+                payload={
+                    "exam_event_id": str(event.id),
+                    "revision": event.supersedes_id is not None,
+                },
+            )
             return _admin_out(event, slug)
 
     async def retire(self, actor: uuid.UUID, event_id: uuid.UUID) -> AdminEventOut:

@@ -64,6 +64,7 @@ def create_app(
         app.state.readiness = container.readiness
         app.state.prerequisites = container.prerequisites
         app.state.exam_events = container.exam_events
+        app.state.notifications = container.notifications
         app.state.study_plans = container.study_plans
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:

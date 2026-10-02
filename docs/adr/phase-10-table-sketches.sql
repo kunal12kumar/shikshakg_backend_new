@@ -47,47 +47,8 @@ CREATE INDEX ix_current_affairs_items_event_date ON current_affairs_items (event
 -- ADR-002 Exam events: BUILT (migration de8c2bafcb43, app/modules/examevents). Removed from this
 -- file so the sketches stay checkable against the real schema.
 
--- ADR-003 Push notifications ------------------------------------------------------------------
-CREATE TABLE push_devices (
-    id            uuid PRIMARY KEY,
-    user_id       uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    platform      text NOT NULL,
-    token         text NOT NULL,
-    app_version   text,
-    registered_at timestamptz NOT NULL DEFAULT now(),
-    last_seen_at  timestamptz NOT NULL DEFAULT now(),
-    disabled_at   timestamptz,
-    disabled_reason text,
-    CONSTRAINT ck_push_devices_platform CHECK (platform IN ('android', 'ios', 'web')),
-    CONSTRAINT ck_push_devices_disabled CHECK ((disabled_at IS NULL) = (disabled_reason IS NULL)),
-    CONSTRAINT uq_push_devices_token UNIQUE (token)
-);
-CREATE INDEX ix_push_devices_user_id ON push_devices (user_id) WHERE disabled_at IS NULL;
-CREATE TABLE notification_preferences (
-    user_id   uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    category  text NOT NULL,
-    channel   text NOT NULL,
-    enabled   boolean NOT NULL,
-    updated_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, category, channel),
-    CONSTRAINT ck_notification_preferences_category CHECK (category IN (
-        'exam_events', 'revision_due', 'study_plan', 'current_affairs', 'offers')),
-    CONSTRAINT ck_notification_preferences_channel CHECK (channel IN ('push', 'email'))
-);
-CREATE TABLE notification_deliveries (                  -- one row per (event, student, channel)
-    event_id    uuid NOT NULL,
-    user_id     uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    channel     text NOT NULL,
-    category    text NOT NULL,
-    status      text NOT NULL,
-    attempted_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (event_id, user_id, channel),
-    CONSTRAINT ck_notification_deliveries_status CHECK (status IN (
-        'sent', 'skipped_preference', 'skipped_quiet_hours', 'skipped_cap', 'failed'))
-);
--- Query: how many notifications did this student get today (the daily cap).
-CREATE INDEX ix_notification_deliveries_user_id_attempted_at
-    ON notification_deliveries (user_id, attempted_at DESC);
+-- ADR-003 Push notifications: BUILT (migration 6b58c7161fa1, app/modules/notifications). Removed
+-- from this file so the sketches stay checkable against the real schema.
 
 -- ADR-004 More languages ------------------------------------------------------------------------
 CREATE TABLE languages (

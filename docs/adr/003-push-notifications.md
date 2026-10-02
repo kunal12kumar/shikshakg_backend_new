@@ -1,6 +1,6 @@
 # ADR 003 — Push notifications (FCM)
 
-Status: **proposed** · 2026-10-02 · sketch: `push_devices`, `notification_preferences`, `notification_deliveries`
+Status: **accepted and built 2026-10-02** (owner: "Go ahead with push notifications") · code: `app/modules/notifications/`, `app/platform/push/` · migration `6b58c7161fa1` · report: `docs/phase-reports/PHASE_12_REPORT.md`. Differences from the proposal are listed at the end.
 
 ## Context
 V1 sends email only, through the outbox and a Resend consumer (plan §6.2: "email consumers now; in-app/push later"; `FIREBASE_*` settings were dropped "until push notifications"). Useful pushes exist already as events: a due revision, an exam date (ADR 002), a study-plan day. The frontend is a Next.js web app; I do not know whether a mobile app is planned.
@@ -29,3 +29,12 @@ V1 sends email only, through the outbox and a Resend consumer (plan §6.2: "emai
 
 ## Tests that would be required
 Idempotent delivery under duplicate events; caps and quiet hours at timezone edges; disabled token handling with a fake FCM; preference and consent respected; exam isolation of exam-event recipients (goal exams only); no sensitive payload fields.
+
+## As built: differences from this proposal
+- **The mobile-versus-web question was not answered**, so devices accept `android`, `ios` and `web` tokens, all sent through FCM. Nothing is specific to one platform. Whether the product has an app is still open.
+- **Only one category exists: `exam_events`.** The schema allows adding categories by a migration of the check constraint; revision reminders, study-plan and current-affairs pushes were not built. No `channel` column (push is the only channel), no `offers` category.
+- **Consent** is the student's explicit opt-in per category (off by default); `user_consents` was not changed. Whether that satisfies the law has not been checked with a lawyer.
+- **Quiet hours defer instead of dropping.** A notification due during quiet hours waits and goes when they end. The daily cap drops (`skipped_cap`).
+- **`notification_deliveries` is also the send queue** (status `pending`, `not_before`, a lease in `locked_until`), not only a log, so retries and deferrals need no extra table. Its text is built at send time from the exam event, so what a student reads is always current.
+- **Producers:** an outbox event `examevents.published` (publish and revision), and a daily reminder job (08:00 IST) for application close, admit card and exam date, 7 days and 1 day before. A beat task sends what is due every minute.
+- **Not built:** web-push VAPID (FCM only), cleanup of old delivery rows and of devices unused for months, an admin view of failures.

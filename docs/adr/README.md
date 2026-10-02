@@ -6,7 +6,7 @@
 |---|---|---|---|
 | [001](001-current-affairs.md) | Current affairs | Build, staff-written, exam-tagged, reviewed like questions | Who writes and reviews it |
 | [002](002-exam-events.md) | Exam notifications and dates | **Built (Phase 11)** | Who enters dates and who checks them |
-| [003](003-push-notifications.md) | Push (FCM) | Build after 002, behind explicit consent and caps | Is there a mobile app, or web only? |
+| [003](003-push-notifications.md) | Push (FCM) | **Built (Phase 12)** for exam dates; FCM untested against the real service | Is there a mobile app, or web only? |
 | [004](004-more-languages.md) | More languages | Do not add one until it passes recorded quality checks | Which language, for which exam |
 | [005](005-community.md) | Community | **Do not build yet**; the cost is moderation, not code | Whether to build at all, and who moderates |
 | [006](006-ml-ranking.md) | ML ranking | Not yet: log what a model would need first | Whether to invest before there is data |

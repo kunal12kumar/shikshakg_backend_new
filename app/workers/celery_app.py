@@ -34,6 +34,7 @@ celery_app = Celery(
         "app.workers.tasks.ai",
         "app.workers.tasks.analytics",
         "app.workers.tasks.recommendations",
+        "app.workers.tasks.notifications",
     ],
 )
 
@@ -60,6 +61,7 @@ celery_app.conf.update(
         "pdf.*": {"queue": "ingest"},
         "commerce.*": {"queue": "critical"},
         "assessments.*": {"queue": "default"},
+        "notifications.*": {"queue": "default"},
         "ai.sweep_embeddings": {"queue": "default"},
         "ai.sweep_practice_jobs": {"queue": "default"},
         "ai.*": {"queue": "ai"},
@@ -121,6 +123,16 @@ celery_app.conf.update(
             "task": "ai.sweep_embeddings",
             "schedule": 600.0,
             "options": {"expires": 540},
+        },
+        "notifications-send-due": {
+            "task": "notifications.send_due",
+            "schedule": 60.0,
+            "options": {"expires": 55},
+        },
+        "notifications-reminders": {
+            "task": "notifications.schedule_reminders",
+            "schedule": crontab(hour=2, minute=30),  # 08:00 IST, after quiet hours
+            "options": {"expires": 3600},
         },
         "commerce-reconcile-orders": {
             "task": "commerce.reconcile_orders",
