@@ -87,7 +87,7 @@ async def suggested_exam_date(
     """The exam date a plan would use if none is sent, with its source and how certain it is."""
     await enforce_rate_limit(request, "studyplan.read", str(current.id), READ_RULE)
     response.headers["Cache-Control"] = "private, no-store"
-    return await service.suggested_exam_date(exam_slug)
+    return await service.suggested_exam_date(current.user, exam_slug)
 
 
 @router.get("/current")

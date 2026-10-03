@@ -46,6 +46,10 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
         "cancelled": ("Cancelled: {exam}", "{title} has been cancelled."),
         "t7": ("{exam}: 7 days to go", "{title}: {date}{tentative}"),
         "t1": ("{exam}: tomorrow", "{title}: {date}{tentative}"),
+        "plan": (
+            "Study plan updated: {exam}",
+            "The exam date is now {date}{tentative}, so we rebuilt your plan.",
+        ),
     },
     "hi": {
         "new": ("नई तारीख़: {exam}", "{title}: {date}{tentative}"),
@@ -53,6 +57,10 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
         "cancelled": ("रद्द: {exam}", "{title} रद्द कर दिया गया है।"),
         "t7": ("{exam}: 7 दिन बाकी", "{title}: {date}{tentative}"),
         "t1": ("{exam}: कल", "{title}: {date}{tentative}"),
+        "plan": (
+            "स्टडी प्लान अपडेट: {exam}",
+            "परीक्षा की तारीख़ अब {date}{tentative} है, इसलिए आपका प्लान दोबारा बनाया गया।",
+        ),
     },
 }
 MAX_TITLE = 60

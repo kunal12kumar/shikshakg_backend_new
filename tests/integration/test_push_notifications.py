@@ -674,7 +674,9 @@ async def test_publishing_and_correcting_a_date_each_emit_one_event_and_a_repeat
     await act(client, staff, draft["id"], "publish")  # a repeat
     (first,) = await outbox_events(session_factory)
     assert first.aggregate_id == draft["id"]
-    assert first.payload == {"exam_event_id": draft["id"], "revision": False}
+    assert first.payload["exam_event_id"] == draft["id"]
+    assert first.payload["revision"] is False
+    assert first.payload["exam_id"]
 
     revision = (
         await client.post(
@@ -741,13 +743,14 @@ async def test_the_database_enforces_what_the_service_promises(
 
 
 async def test_the_worker_side_is_registered() -> None:
-    import app.workers.tasks.notifications  # noqa: F401 - registers the tasks
+    import app.workers.tasks.examevents
+    import app.workers.tasks.notifications  # noqa: F401
     from app.platform.outbox.registry import route_for
     from app.workers.celery_app import celery_app
 
-    assert route_for("examevents.published").task == "notifications.handle_exam_event_published"
+    assert route_for("examevents.published").task == "examevents.handle_published"
     for name in (
-        "notifications.handle_exam_event_published",
+        "examevents.handle_published",
         "notifications.schedule_reminders",
         "notifications.send_due",
     ):

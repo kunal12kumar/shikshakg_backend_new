@@ -38,13 +38,17 @@ async def upcoming_events(
     service: ExamEventsDep,
     from_date: Annotated[date | None, Query(alias="from")] = None,
     kind: Annotated[list[EventKind] | None, Query()] = None,
+    stage: Annotated[str | None, Query(max_length=64)] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIST)] = MAX_LIST,
 ) -> EventsOut:
     """Published dates for the exam that have not ended, soonest first. Each item links to its
     official source and says when a person last confirmed it. `from` (default today, IST) lets a
-    client look further back."""
+    client look further back. `stage` limits the list to one stage plus the dates that are about
+    the whole exam; each item says which stage it is for (`stage_slug`, null for the whole exam)."""
     response.headers["Cache-Control"] = "private, max-age=60"
-    return await service.upcoming(exam_slug, from_date=from_date, kinds=kind, limit=limit)
+    return await service.upcoming(
+        exam_slug, from_date=from_date, kinds=kind, stage_slug=stage, limit=limit
+    )
 
 
 @admin_router.get("/exams/{exam_slug}/events")

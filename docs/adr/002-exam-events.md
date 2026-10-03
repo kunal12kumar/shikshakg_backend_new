@@ -40,3 +40,5 @@ Exam isolation; a superseded event hidden from the upcoming list; IST-date bound
 - Added `recheck` (a person re-confirmed the source now) and the staleness list (`GET /admin/exam-events/stale`).
 - The `examevents.published` outbox event was added in Phase 12 (push, ADR 003); publishing and a published correction each emit one, a repeat publish emits none.
 - Not built: the automatic study-plan exam date, and a second-person approval rule (the creator and publisher are recorded but may be the same person; owner decision 1 is open).
+
+- Phase 14: an event can be tied to a stage of the exam (`stage_slug`; empty means the whole exam). The stage must belong to the event's exam, enforced by a composite foreign key. Students are matched by the stage in their exam goal.

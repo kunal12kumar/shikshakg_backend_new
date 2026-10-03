@@ -38,3 +38,5 @@ ruff, format, mypy, import-linter, `alembic check`, migration round trip. Full s
 See `PHASE_13_SUMMARY.md`.
 
 Full suite: 1124 passed, 1 skipped (tesseract not installed), run in two halves (831 + 1 skipped, then 293) with nothing else touching the database.
+
+**Update (Phase 14):** the stage limitation above is resolved: dates can be tied to a stage, and plans rebuild themselves when the official date moves. See `PHASE_14_REPORT.md`.

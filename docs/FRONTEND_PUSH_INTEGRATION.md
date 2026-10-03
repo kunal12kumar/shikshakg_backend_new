@@ -1,6 +1,6 @@
-# Frontend guide: exam dates and web push notifications
+# Frontend guide: exam dates, study plans and web push notifications
 
-For the web team (Next.js). Backend phases 11 and 12 are done and verified against real Firebase from a Chrome browser. This guide is everything the website needs to show exam dates and receive push notifications. Mobile app notes are at the end.
+For the web team (Next.js). Backend phases 11 to 14 are done; push was verified against real Firebase from a Chrome browser. This guide is everything the website needs to show exam dates, receive push notifications, and use the official exam date in study plans (section 9). Mobile app notes are in section 8.
 
 Base URL: `/api/v1`. All requests below need `Authorization: Bearer <access token>` (the same token the site already uses). Errors always look like:
 
@@ -28,7 +28,9 @@ Nothing is sent until the student opts in. Opt-in is off by default.
 
 `GET /exams/{exam_slug}/events` (signed in)
 
-Query (all optional): `from=YYYY-MM-DD` (default: today in India; use an earlier date to show past events), `kind=` repeatable (`notification`, `application_open`, `application_close`, `admit_card`, `exam_date`, `answer_key`, `result`), `limit` (1 to 100, default 100).
+Query (all optional): `from=YYYY-MM-DD` (default: today in India; use an earlier date to show past events), `kind=` repeatable (`notification`, `application_open`, `application_close`, `admit_card`, `exam_date`, `answer_key`, `result`), `stage=` a stage slug such as `tier-2` (that stage plus the dates about the whole exam), `limit` (1 to 100, default 100).
+
+`stage_slug` says which stage of the exam a date is for (`tier-1`, `tier-2`…); `null` means the whole exam. Show the stage next to the date, and for a student who chose a stage in their goal, pass `stage=<their stage>` so they only see their own dates.
 
 ```json
 {
@@ -40,6 +42,7 @@ Query (all optional): `from=YYYY-MM-DD` (default: today in India; use an earlier
       "id": "01a1…",
       "kind": "exam_date",
       "title": "Tier 1 examination",
+      "stage_slug": "tier-1",
       "starts_on": "2026-12-09",
       "ends_on": null,
       "certainty": "tentative",
@@ -238,7 +241,7 @@ List of the student's active devices (same fields).
 }
 ```
 
-`variant` is one of `new`, `changed`, `t7` (7 days to go), `t1` (tomorrow). Use `exam_slug` and `event_id` to open the right screen. The page you open must require sign-in as usual; never rely on the notification as proof of anything.
+`variant` is one of `new`, `changed`, `t7` (7 days to go), `t1` (tomorrow), `plan` (their study plan was rebuilt because the exam date moved; the title is "Study plan updated: …", and `event_id` is the new date). Open the study plan screen for `plan`. Use `exam_slug` and `event_id` to open the right screen. The page you open must require sign-in as usual; never rely on the notification as proof of anything.
 
 ---
 
@@ -253,6 +256,7 @@ List of the student's active devices (same fields).
 
 - Delivery depends on the browser and operating system; Safari/iOS web push needs the site installed to the Home Screen and extra setup. Not tested.
 - A notification may arrive up to about a minute after a date is published, and reminders only at 08:00 IST.
+- A date for one stage is only sent to students aiming at that stage (and to students who chose no stage). A date for the whole exam goes to everyone who follows the exam.
 - Quiet hours and the daily limit are fixed for now (21:00 to 07:00, 3 a day); the student cannot change them yet.
 - The Hindi wording has not been reviewed by a Hindi speaker.
 - Only Chrome on Windows has been tested.
@@ -260,3 +264,73 @@ List of the student's active devices (same fields).
 ## 8. Mobile app later
 
 The same endpoints work: register with `platform: "android"` or `"ios"` and the token from the Firebase SDK for that platform. iOS also needs an Apple push key uploaded in Firebase. No backend change is needed.
+
+
+---
+
+## 9. Study plans and the official exam date
+
+A student no longer has to type the exam date. The backend can take it from the exam's published exam dates, using **the stage in the student's goal** (the stage they picked when they added the exam; see the exam-goals endpoints).
+
+### 9.1 Preview the date a plan would use
+
+`GET /study-plans/exam-date?exam_slug=ssc-cgl` (signed in)
+
+```json
+{
+  "exam_slug": "ssc-cgl",
+  "exam_stage_slug": "tier-1",
+  "official": {
+    "event_id": "01a1…",
+    "title": "Tier 1 examination",
+    "exam_date": "2026-12-09",
+    "certainty": "tentative",
+    "source_url": "https://ssc.gov.in/…",
+    "source_checked_at": "2026-10-02T10:15:00Z"
+  },
+  "note": "…"
+}
+```
+
+`official` is `null` when no date is published for the student's stage (or for the whole exam). Rules: a date for the student's own stage beats a date for the whole exam; dates for other stages are never used; a student with no stage in their goal gets the soonest upcoming date. Use this to prefill the plan form ("Your exam: 9 Dec 2026, tentative. Source: …") and let the student change it.
+
+### 9.2 Create a plan
+
+`POST /study-plans` with an `Idempotency-Key` header (as before). `exam_date` is now **optional**:
+
+```json
+{ "exam_slug": "ssc-cgl", "daily_minutes": 90 }
+```
+
+- Omit `exam_date` to use the official date. If there is none: `400 exam_date_required` (show the date picker).
+- Send `exam_date` and it is always used.
+- `400 invalid_exam_date`: the date must be after today and within 730 days.
+- A retry with the same Idempotency-Key returns the original plan (`200`, `reused: true`) even if the official date changed in between.
+
+### 9.3 New fields on every plan (create, `GET /study-plans/current`, `GET /study-plans/{id}`)
+
+| Field | Meaning |
+|---|---|
+| `exam_date_source` | `"official"` (taken from the exam dates) or `"request"` (the student sent it) |
+| `exam_date_certainty` | for an official date: `tentative` or `confirmed` when the plan was made; `null` otherwise. Show "tentative" to the student. |
+| `official_exam_date` | the exam's official date for the student's stage **right now** (same shape as `official` above), or `null` |
+| `official_date_differs` | `true` when `official_exam_date` is not the date this plan was built for |
+| `exam_stage_slug` | the stage from the student's goal that the official date was picked for, or `null` |
+| `rebuilt` | `null`, or `{ replaces_plan_id, reason: "official_date_changed", previous_exam_date }` when the system rebuilt this plan for them |
+
+### 9.4 Plans rebuild themselves
+
+When an admin publishes a corrected exam date, the backend (within about a minute) rebuilds every **active plan that was built from the official date** and whose date changed for the student's stage:
+
+- the new plan starts today and keeps the student's `daily_minutes`;
+- ticks carry over for tasks that still exist in the new schedule (tasks are matched by `key`; tasks that moved to different days start unticked);
+- the old plan becomes `superseded`; **the plan id changes**, so always load the plan through `GET /study-plans/current` rather than caching an id for long;
+- if the student opted in to exam-date notifications they get a push (variant `plan`).
+
+Not rebuilt: a plan the student built with their own date (`exam_date_source: "request"`). For those, show a gentle banner when `official_date_differs` is true ("The official exam date is now 9 Dec 2026. Update your plan?") and rebuild by calling `POST /study-plans` with no `exam_date` and a new Idempotency-Key.
+
+Show a one-time notice when `rebuilt` is not null ("Your plan was updated because the exam date changed from 9 Nov to 9 Dec. Your progress was kept where possible."). Rebuilding does not happen if the new date is more than 730 days away or has been withdrawn; the old plan is kept.
+
+### 9.5 Errors
+
+`400 exam_date_required`, `400 invalid_exam_date`, `409 idempotency_key_reused` (the key was used for a different exam), `404 exam_not_found`, `404 no_active_plan` (for `current`).

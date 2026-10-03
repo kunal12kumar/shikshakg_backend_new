@@ -50,9 +50,7 @@ EVENT_ROUTES: dict[str, EventRoute] = {
         task="recommendations.handle_entitlement_changed", queue="default"
     ),
     # Exam events (Phase 11) -> push notifications (Phase 12).
-    "examevents.published": EventRoute(
-        task="notifications.handle_exam_event_published", queue="default"
-    ),
+    "examevents.published": EventRoute(task="examevents.handle_published", queue="default"),
     "assessments.attempt_submitted": EventRoute(
         task="assessments.handle_attempt_submitted", queue="default"
     ),

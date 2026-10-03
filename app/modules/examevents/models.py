@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, text
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -41,6 +41,8 @@ class ExamEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "exam_events"
 
     exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exams.id", ondelete="CASCADE"))
+    # The stage this date is for (Tier 1, Tier 2...). None means the whole exam.
+    exam_stage_id: Mapped[uuid.UUID | None]
     kind: Mapped[str] = mapped_column(String(20))
     title: Mapped[str] = mapped_column(String(200))
     starts_on: Mapped[date]  # an IST calendar date: official notices give dates, not instants
@@ -59,6 +61,12 @@ class ExamEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)  # staff-only context, never shown to students
 
     __table_args__ = (
+        # A stage always belongs to the event's own exam (the stage table's (id, exam_id) key).
+        ForeignKeyConstraint(
+            ["exam_stage_id", "exam_id"],
+            ["exam_stages.id", "exam_stages.exam_id"],
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(_in("kind", EventKind), name="kind_valid"),
         CheckConstraint(_in("certainty", Certainty), name="certainty_valid"),
         CheckConstraint(_in("status", EventStatus), name="status_valid"),

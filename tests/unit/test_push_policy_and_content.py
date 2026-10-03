@@ -130,3 +130,13 @@ def test_long_text_is_clipped_to_what_a_lock_screen_shows() -> None:
 def test_the_text_contains_nothing_personal() -> None:
     title, body = content.render("en", "new", FACTS)
     assert "@" not in title + body
+
+
+def test_a_rebuilt_plan_notification_names_the_new_date_in_both_languages() -> None:
+    facts = content.EventFacts("SSC CGL", "Tier 1", date(2026, 12, 9), "confirmed")
+    title, body = content.render("en", "plan", facts)
+    assert title == "Study plan updated: SSC CGL"
+    assert "9 Dec 2026" in body
+    title_hi, body_hi = content.render("hi", "plan", facts)
+    assert "दिसंबर" in body_hi
+    assert title_hi.startswith("स्टडी प्लान")

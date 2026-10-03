@@ -105,6 +105,7 @@ async def test_a_draft_is_invisible_and_a_published_event_shows_its_source_and_n
         "id",
         "kind",
         "title",
+        "stage_slug",
         "starts_on",
         "ends_on",
         "certainty",

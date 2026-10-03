@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, UUIDPrimaryKeyMixin
 
+REBUILD_DATE_CHANGED = "official_date_changed"
 ACTIVE = "active"
 SUPERSEDED = "superseded"
 SOURCE_REQUEST = "request"  # the student gave the exam date
@@ -46,6 +47,12 @@ class StudyPlan(UUIDPrimaryKeyMixin, Base):
         ForeignKey("exam_events.id", ondelete="SET NULL")
     )
     exam_date_certainty: Mapped[str | None] = mapped_column(String(10))
+    # Set when the system rebuilt an earlier plan because the official exam date changed.
+    replaces_plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("study_plans.id", ondelete="SET NULL")
+    )
+    rebuild_reason: Mapped[str | None] = mapped_column(String(30))
+    previous_exam_date: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
     __table_args__ = (
@@ -56,6 +63,10 @@ class StudyPlan(UUIDPrimaryKeyMixin, Base):
         CheckConstraint(
             f"exam_date_source IN ('{SOURCE_REQUEST}', '{SOURCE_OFFICIAL}')",
             name="exam_date_source_valid",
+        ),
+        CheckConstraint(
+            "(rebuild_reason IS NULL) = (previous_exam_date IS NULL)",
+            name="rebuild_paired",
         ),
         CheckConstraint(
             f"(exam_date_source = '{SOURCE_OFFICIAL}') = (exam_date_certainty IS NOT NULL)",

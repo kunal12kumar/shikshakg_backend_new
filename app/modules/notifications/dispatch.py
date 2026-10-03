@@ -68,8 +68,11 @@ async def enqueue_for_exam_event(
     dedupe_key: uuid.UUID,
     exam_event_id: uuid.UUID,
     variant: str,
+    user_ids: list[uuid.UUID] | None = None,
 ) -> int:
-    """Queue one notification for each eligible student. Returns how many were newly queued."""
+    """Queue one notification for each eligible student (or only those in `user_ids`). A date for
+    one stage goes to students aiming at that stage and to those who chose no stage; a date for
+    the whole exam goes to every follower. Returns how many were newly queued."""
     async with session_factory() as session, session.begin():
         event = await session.get(ExamEvent, exam_event_id)
         if event is None or event.status != EventStatus.PUBLISHED.value:
@@ -101,6 +104,15 @@ async def enqueue_for_exam_event(
                 has_device,
             )
         )
+        if event.exam_stage_id is not None:
+            eligible = eligible.where(
+                or_(
+                    UserExamGoal.exam_stage_id.is_(None),
+                    UserExamGoal.exam_stage_id == event.exam_stage_id,
+                )
+            )
+        if user_ids is not None:
+            eligible = eligible.where(User.id.in_(user_ids))
         result = await session.execute(
             pg_insert(NotificationDelivery)
             .from_select(["id", "dedupe_key", "user_id", "category", "ref_id", "variant"], eligible)
@@ -108,6 +120,10 @@ async def enqueue_for_exam_event(
             .returning(NotificationDelivery.id)
         )
         return len(result.all())
+
+
+def plan_rebuilt_key(plan_id: uuid.UUID) -> uuid.UUID:
+    return uuid.uuid5(_REMINDER_NAMESPACE, f"plan-rebuilt:{plan_id}")
 
 
 async def schedule_reminders(

@@ -35,6 +35,7 @@ celery_app = Celery(
         "app.workers.tasks.analytics",
         "app.workers.tasks.recommendations",
         "app.workers.tasks.notifications",
+        "app.workers.tasks.examevents",
     ],
 )
 
@@ -62,6 +63,7 @@ celery_app.conf.update(
         "commerce.*": {"queue": "critical"},
         "assessments.*": {"queue": "default"},
         "notifications.*": {"queue": "default"},
+        "examevents.*": {"queue": "default"},
         "ai.sweep_embeddings": {"queue": "default"},
         "ai.sweep_practice_jobs": {"queue": "default"},
         "ai.*": {"queue": "ai"},
