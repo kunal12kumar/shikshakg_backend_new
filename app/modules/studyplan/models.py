@@ -20,6 +20,8 @@ from app.db.base import Base, UUIDPrimaryKeyMixin
 
 ACTIVE = "active"
 SUPERSEDED = "superseded"
+SOURCE_REQUEST = "request"  # the student gave the exam date
+SOURCE_OFFICIAL = "official"  # taken from the exam's published exam-date event
 
 
 class StudyPlan(UUIDPrimaryKeyMixin, Base):
@@ -36,6 +38,14 @@ class StudyPlan(UUIDPrimaryKeyMixin, Base):
     inputs: Mapped[dict[str, Any]]
     plan: Mapped[dict[str, Any]]
     idempotency_key: Mapped[str] = mapped_column(String(128))
+    exam_date_source: Mapped[str] = mapped_column(
+        String(10), server_default=text(f"'{SOURCE_REQUEST}'")
+    )
+    # When the date came from an official event: which one, and how certain it was then.
+    exam_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("exam_events.id", ondelete="SET NULL")
+    )
+    exam_date_certainty: Mapped[str | None] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
     __table_args__ = (
@@ -43,6 +53,14 @@ class StudyPlan(UUIDPrimaryKeyMixin, Base):
         CheckConstraint(f"status IN ('{ACTIVE}', '{SUPERSEDED}')", name="status_valid"),
         CheckConstraint("daily_minutes BETWEEN 15 AND 720", name="daily_minutes_range"),
         CheckConstraint("exam_date > start_date", name="exam_after_start"),
+        CheckConstraint(
+            f"exam_date_source IN ('{SOURCE_REQUEST}', '{SOURCE_OFFICIAL}')",
+            name="exam_date_source_valid",
+        ),
+        CheckConstraint(
+            f"(exam_date_source = '{SOURCE_OFFICIAL}') = (exam_date_certainty IS NOT NULL)",
+            name="official_has_certainty",
+        ),
         # One live plan per student and exam; also serves "my current plan".
         Index(
             "uq_study_plans_one_active",

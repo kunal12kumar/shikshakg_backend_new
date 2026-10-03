@@ -20,10 +20,18 @@ from app.modules.analytics.models import MistakeBookEntry, MistakeStatus, UserTo
 from app.modules.assessments.service import exam_by_slug
 from app.modules.catalog.models import Exam
 from app.modules.catalog.prerequisites import all_edges, topic_refs
+from app.modules.examevents.models import EventKind, EventStatus, ExamEvent
 from app.modules.identity.models import User
 from app.modules.readiness.inputs import syllabus_weights
 from app.modules.studyplan import plan as planner
-from app.modules.studyplan.models import ACTIVE, SUPERSEDED, StudyPlan, StudyPlanTaskDone
+from app.modules.studyplan.models import (
+    ACTIVE,
+    SOURCE_OFFICIAL,
+    SOURCE_REQUEST,
+    SUPERSEDED,
+    StudyPlan,
+    StudyPlanTaskDone,
+)
 
 log = get_logger(__name__)
 DEFAULT_DAILY_MINUTES = 90
@@ -57,11 +65,32 @@ class ProgressOut(BaseModel):
     pct: Decimal
 
 
+class OfficialDateOut(BaseModel):
+    """The exam's next published exam date, with where it came from."""
+
+    event_id: uuid.UUID
+    title: str
+    exam_date: date
+    certainty: str  # tentative or confirmed
+    source_url: str
+    source_checked_at: datetime
+
+
+class ExamDateSuggestionOut(BaseModel):
+    exam_slug: str
+    official: OfficialDateOut | None
+    note: str
+
+
 class PlanOut(BaseModel):
     plan_id: uuid.UUID
     exam_slug: str
     status: str
     exam_date: date
+    exam_date_source: str  # request: the student gave it; official: taken from the exam's dates
+    exam_date_certainty: str | None  # for an official date, how sure it was when the plan was made
+    official_exam_date: OfficialDateOut | None  # the exam's next official date right now
+    official_date_differs: bool  # true when that is not the date this plan was built for
     start_date: date
     daily_minutes: int
     algorithm_version: int
@@ -101,17 +130,14 @@ class StudyPlanService:
         self,
         user: User,
         exam_slug: str,
-        exam_date: date,
+        exam_date: date | None,
         daily_minutes: int | None,
         idempotency_key: str,
     ) -> PlanOut:
         now = utcnow()
         today = now.astimezone(IST).date()
-        if not today < exam_date <= today + timedelta(days=MAX_DAYS_AHEAD):
-            raise BadRequestError(
-                f"The exam date must be after today and within {MAX_DAYS_AHEAD} days.",
-                code="invalid_exam_date",
-            )
+        if exam_date is not None:
+            _check_exam_date(exam_date, today)
         async with self._sessions() as session, session.begin():
             exam = await exam_by_slug(session, exam_slug)
             digest = hashlib.sha256(f"study-plan:{user.id}:{exam.id}".encode()).digest()
@@ -131,6 +157,18 @@ class StudyPlanService:
                         code="idempotency_key_reused",
                     )
                 return await self._out(session, exam_slug, same_key, today, reused=True)
+
+            source, event = SOURCE_REQUEST, None
+            if exam_date is None:
+                event = await official_exam_date(session, exam.id, today)
+                if event is None:
+                    raise BadRequestError(
+                        "No official exam date is published for this exam yet. "
+                        "Send the exam date you are preparing for.",
+                        code="exam_date_required",
+                    )
+                exam_date, source = event.starts_on, SOURCE_OFFICIAL
+                _check_exam_date(exam_date, today)
 
             inputs = await self._inputs(
                 session,
@@ -164,6 +202,9 @@ class StudyPlanService:
                 inputs=inputs.to_json(),
                 plan=built.to_json(),
                 idempotency_key=idempotency_key,
+                exam_date_source=source,
+                exam_event_id=event.id if event is not None else None,
+                exam_date_certainty=event.certainty if event is not None else None,
             )
             session.add(row)
             await session.flush()
@@ -179,6 +220,18 @@ class StudyPlanService:
             warnings=built.summary["warnings"],
         )
         return out
+
+    async def suggested_exam_date(self, exam_slug: str) -> ExamDateSuggestionOut:
+        """The date a plan would use if the student does not send one."""
+        today = utcnow().astimezone(IST).date()
+        async with self._sessions() as session:
+            exam = await exam_by_slug(session, exam_slug)
+            event = await official_exam_date(session, exam.id, today)
+        return ExamDateSuggestionOut(
+            exam_slug=exam_slug,
+            official=_official_out(event),
+            note=_SUGGESTION_NOTE,
+        )
 
     async def current(self, user: User, exam_slug: str) -> PlanOut:
         today = utcnow().astimezone(IST).date()
@@ -304,6 +357,7 @@ class StudyPlanService:
             if t["topic_id"] is not None
         }
         refs = await topic_refs(session, ids)
+        official = await official_exam_date(session, row.exam_id, today)
         days = [
             DayOut(
                 day=date.fromisoformat(d["day"]),
@@ -331,6 +385,10 @@ class StudyPlanService:
             exam_slug=exam_slug,
             status=row.status,
             exam_date=row.exam_date,
+            exam_date_source=row.exam_date_source,
+            exam_date_certainty=row.exam_date_certainty,
+            official_exam_date=_official_out(official),
+            official_date_differs=official is not None and official.starts_on != row.exam_date,
             start_date=row.start_date,
             daily_minutes=row.daily_minutes,
             algorithm_version=row.algorithm_version,
@@ -340,6 +398,51 @@ class StudyPlanService:
             days=days,
             reused=reused,
         )
+
+
+_SUGGESTION_NOTE = (
+    "This is the exam's next published exam date. If the exam has several stages on "
+    "different dates, send the date of the stage you are preparing for."
+)
+
+
+def _check_exam_date(exam_date: date, today: date) -> None:
+    if not today < exam_date <= today + timedelta(days=MAX_DAYS_AHEAD):
+        raise BadRequestError(
+            f"The exam date must be after today and within {MAX_DAYS_AHEAD} days.",
+            code="invalid_exam_date",
+        )
+
+
+async def official_exam_date(
+    session: AsyncSession, exam_id: uuid.UUID, today: date
+) -> ExamEvent | None:
+    """The exam's soonest published exam date after today that is not cancelled."""
+    return await session.scalar(
+        select(ExamEvent)
+        .where(
+            ExamEvent.exam_id == exam_id,
+            ExamEvent.kind == EventKind.EXAM_DATE.value,
+            ExamEvent.status == EventStatus.PUBLISHED.value,
+            ExamEvent.certainty != "cancelled",
+            ExamEvent.starts_on > today,
+        )
+        .order_by(ExamEvent.starts_on, ExamEvent.id)
+        .limit(1)
+    )
+
+
+def _official_out(event: ExamEvent | None) -> OfficialDateOut | None:
+    if event is None:
+        return None
+    return OfficialDateOut(
+        event_id=event.id,
+        title=event.title,
+        exam_date=event.starts_on,
+        certainty=event.certainty,
+        source_url=event.source_url,
+        source_checked_at=event.source_checked_at,
+    )
 
 
 async def _slug(session: AsyncSession, exam_id: uuid.UUID) -> str:

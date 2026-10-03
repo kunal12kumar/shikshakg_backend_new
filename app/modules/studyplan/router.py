@@ -11,7 +11,13 @@ from starlette.requests import Request
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
 from app.modules.identity.dependencies import CurrentUserDep
-from app.modules.studyplan.service import PlanOut, StudyPlanService, TickOut, VerifyOut
+from app.modules.studyplan.service import (
+    ExamDateSuggestionOut,
+    PlanOut,
+    StudyPlanService,
+    TickOut,
+    VerifyOut,
+)
 
 router = APIRouter(prefix="/study-plans", tags=["study-plans"])
 READ_RULE = RateLimitRule(limit=60, period_seconds=60)
@@ -30,7 +36,7 @@ class StudyPlanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     exam_slug: str = Field(min_length=1, max_length=64)
-    exam_date: date
+    exam_date: date | None = None  # omitted: the exam's next official exam date
     daily_minutes: int | None = Field(default=None, ge=15, le=720)
 
 
@@ -51,6 +57,8 @@ async def create_plan(
 ) -> PlanOut:
     """Build a day-by-day plan toward `exam_date` from the caller's mastery, the exam's syllabus
     weights, topic prerequisites and open mistakes. Replaces any earlier active plan for the exam.
+    Leave `exam_date` out to use the exam's next published exam date (400 `exam_date_required`
+    if none is published); the plan records which one it used. A date you send is always used.
     `daily_minutes` defaults to the profile's daily study minutes, else 90. Needs an
     `Idempotency-Key` header; a retry returns the same plan."""
     if not idempotency_key or not idempotency_key.strip():
@@ -66,6 +74,20 @@ async def create_plan(
     if plan.reused:
         response.status_code = status.HTTP_200_OK
     return plan
+
+
+@router.get("/exam-date")
+async def suggested_exam_date(
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    service: StudyPlansDep,
+    exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
+) -> ExamDateSuggestionOut:
+    """The exam date a plan would use if none is sent, with its source and how certain it is."""
+    await enforce_rate_limit(request, "studyplan.read", str(current.id), READ_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await service.suggested_exam_date(exam_slug)
 
 
 @router.get("/current")
