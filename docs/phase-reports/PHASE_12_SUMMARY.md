@@ -2,7 +2,7 @@
 
 Branch `phase/12-push-notifications` (from `phase/11-exam-events`) · 2026-10-02 · you asked for push notifications (decision record `docs/adr/003-push-notifications.md`). Technical detail in [`PHASE_12_REPORT.md`](PHASE_12_REPORT.md).
 
-**Important:** I have checked that the backend can sign in to your real Firebase project and that Firebase accepts our requests (it correctly refused a fake device). **A real notification has now been delivered** to a Chrome browser through our sender (the open test page received it). The whole chain has also been proven: publishing an exam date led to a notification reaching the browser about 46 seconds later through the real queue and worker. Not yet proven: the pop-up when the browser is in the background, and phones.
+**Important:** I have checked that the backend can sign in to your real Firebase project and that Firebase accepts our requests (it correctly refused a fake device). **A real notification has now been delivered** to a Chrome browser through our sender (the open test page received it). The whole chain has also been proven: publishing an exam date led to a notification reaching the browser about 46 seconds later through the real queue and worker. You confirmed the Windows pop-up appeared. Not yet proven: phones and other browsers.
 
 The Firebase key you pasted in chat should be replaced: it is in the chat history. It is stored outside the repository and read from a file path (`FCM_SERVICE_ACCOUNT_FILE`); to rotate it, replace the file.
 
