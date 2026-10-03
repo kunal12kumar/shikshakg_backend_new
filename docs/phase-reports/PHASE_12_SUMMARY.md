@@ -2,7 +2,9 @@
 
 Branch `phase/12-push-notifications` (from `phase/11-exam-events`) · 2026-10-02 · you asked for push notifications (decision record `docs/adr/003-push-notifications.md`). Technical detail in [`PHASE_12_REPORT.md`](PHASE_12_REPORT.md).
 
-**Important:** the sending code for Firebase (FCM) has only been tested against a pretend Firebase. It has never talked to the real service, because there is no Firebase project or key here. Before anyone relies on it, send one real test message from a real project.
+**Important:** I have checked that the backend can sign in to your real Firebase project and that Firebase accepts our requests (it correctly refused a fake device). **A real notification has now been delivered** to a Chrome browser through our sender (the open test page received it). Not yet proven: the pop-up when the browser is in the background, phones, and the whole chain from a published exam date through the worker to a device.
+
+The Firebase key you pasted in chat should be replaced: it is in the chat history. It is stored outside the repository and read from a file path (`FCM_SERVICE_ACCOUNT_FILE`); to rotate it, replace the file.
 
 ## What a student gets now
 
@@ -35,7 +37,7 @@ Branch `phase/12-push-notifications` (from `phase/11-exam-events`) · 2026-10-02
 
 ## Not finished or not verified
 
-- **Real Firebase has not been tried.** The request format, the sign-in token exchange and the error handling follow Google's documentation as I know it, and are checked only against a fake. The first live test may need small fixes.
+- **Only part of the chain is proven live:** our sender to Firebase to a Chrome page. The queue and worker have been tested only with a pretend sender.
 - **You still haven't said whether there is a mobile app or only the website.** I built it to accept Android, iOS and web tokens through Firebase; the app or site must still request the user's permission and give us the token. Web push may need extra setup on the website side.
 - **Only exam dates are covered.** Revision reminders, study-plan nudges and current affairs are not wired, and there are no marketing messages.
 - **Consent:** an explicit opt-in per category, off by default. I have not checked this against Indian law.
@@ -45,6 +47,6 @@ Branch `phase/12-push-notifications` (from `phase/11-exam-events`) · 2026-10-02
 ## Decisions I need from you
 
 1. Is there a mobile app, or only the website? (Decides what the frontend must do and whether web push needs more work.)
-2. Can you provide a Firebase project and service account so I can run one real test?
+2. A real device token to run one real test: needs a small web test page (I can build it) or your app.
 3. Which pushes next: revision reminders, study-plan, current affairs? Are marketing messages wanted at all?
 4. Who reviews the Hindi wording?

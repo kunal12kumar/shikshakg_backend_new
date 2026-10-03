@@ -3,6 +3,7 @@ and how each kind of failure is classified. It proves our side of the protocol a
 Google's documentation; it has not been run against the real service."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -175,6 +176,14 @@ async def test_the_console_sender_records_messages_without_a_network() -> None:
     assert sender.sent == [MESSAGE]
 
 
+def test_the_sender_can_read_the_service_account_from_a_file(tmp_path: Path) -> None:
+    key_file = tmp_path / "account.json"
+    key_file.write_text(json.dumps(Fake().account()), encoding="utf-8")
+    settings = make_settings(PUSH_PROVIDER="fcm", FCM_SERVICE_ACCOUNT_FILE=str(key_file))
+    assert settings.fcm_credentials_configured
+    assert isinstance(create_push_sender(settings), FcmPushSender)
+
+
 def test_the_sender_factory_and_deployed_settings_rules() -> None:
     assert isinstance(create_push_sender(make_settings()), ConsolePushSender)
     fake = Fake()
@@ -193,8 +202,9 @@ def test_the_sender_factory_and_deployed_settings_rules() -> None:
             **kw,
         )
 
+    assert deployed().PUSH_ENABLED is False  # off by default: a deployment that ignores push starts
     with pytest.raises(ValueError, match="PUSH_PROVIDER=console"):
-        deployed()
+        deployed(PUSH_ENABLED=True)
     with pytest.raises(ValueError, match="FCM_SERVICE_ACCOUNT_JSON"):
-        deployed(PUSH_PROVIDER="fcm")
+        deployed(PUSH_PROVIDER="fcm", PUSH_ENABLED=True)
     assert deployed(PUSH_ENABLED=False).PUSH_ENABLED is False  # off is a legitimate choice

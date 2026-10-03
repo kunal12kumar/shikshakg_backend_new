@@ -65,7 +65,11 @@ class Sender:
 
 def settings(**overrides: object) -> Settings:
     """No quiet hours unless a test asks for them, so no test depends on the time of day."""
-    values: dict[str, object] = {"PUSH_QUIET_START_HOUR": 0, "PUSH_QUIET_END_HOUR": 0}
+    values: dict[str, object] = {
+        "PUSH_ENABLED": True,
+        "PUSH_QUIET_START_HOUR": 0,
+        "PUSH_QUIET_END_HOUR": 0,
+    }
     values.update(overrides)
     return make_settings(**values)
 

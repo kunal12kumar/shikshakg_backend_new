@@ -169,7 +169,14 @@ def _error_code(response: httpx.Response) -> str:
 
 def create_push_sender(settings: Settings) -> PushSender:
     if settings.PUSH_PROVIDER == "fcm":
-        if settings.FCM_SERVICE_ACCOUNT_JSON is None:
-            raise RuntimeError("FCM_SERVICE_ACCOUNT_JSON is required when PUSH_PROVIDER=fcm")
-        return FcmPushSender(json.loads(settings.FCM_SERVICE_ACCOUNT_JSON.get_secret_value()))
+        if settings.FCM_SERVICE_ACCOUNT_JSON is not None:
+            raw = settings.FCM_SERVICE_ACCOUNT_JSON.get_secret_value()
+        elif settings.FCM_SERVICE_ACCOUNT_FILE is not None:
+            raw = settings.FCM_SERVICE_ACCOUNT_FILE.read_text(encoding="utf-8")
+        else:
+            raise RuntimeError(
+                "FCM_SERVICE_ACCOUNT_JSON or FCM_SERVICE_ACCOUNT_FILE is required "
+                "when PUSH_PROVIDER=fcm"
+            )
+        return FcmPushSender(json.loads(raw))
     return ConsolePushSender()

@@ -9,6 +9,7 @@ from __future__ import annotations
 from decimal import Decimal
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -91,8 +92,12 @@ class Settings(BaseSettings):
     # console = log the title and body, send nothing (local/test only);
     # fcm = Firebase Cloud Messaging HTTP v1 with a service account.
     PUSH_PROVIDER: Literal["console", "fcm"] = "console"
-    PUSH_ENABLED: bool = True  # kill switch: false leaves due notifications waiting, unsent
+    # Off by default: sending starts only when someone turns it on (with PUSH_PROVIDER=fcm when
+    # deployed). Turning it off again leaves due notifications waiting, unsent.
+    PUSH_ENABLED: bool = False
     FCM_SERVICE_ACCOUNT_JSON: SecretStr | None = None
+    # Alternative to the JSON above: the path of the service-account file (kept outside the repo).
+    FCM_SERVICE_ACCOUNT_FILE: Path | None = None
     PUSH_DAILY_CAP: int = Field(default=3, ge=1, le=20)  # per student per local day (placeholder)
     PUSH_QUIET_START_HOUR: int = Field(default=21, ge=0, le=23)  # local time, placeholder
     PUSH_QUIET_END_HOUR: int = Field(default=7, ge=0, le=23)
@@ -291,13 +296,22 @@ class Settings(BaseSettings):
             problems.append(
                 "PUSH_PROVIDER=console sends nothing; use fcm when deployed, or set PUSH_ENABLED=false"
             )
-        if self.PUSH_PROVIDER == "fcm" and self.FCM_SERVICE_ACCOUNT_JSON is None:
-            problems.append("FCM_SERVICE_ACCOUNT_JSON is required when PUSH_PROVIDER=fcm")
+        if self.PUSH_PROVIDER == "fcm" and not self.fcm_credentials_configured:
+            problems.append(
+                "FCM_SERVICE_ACCOUNT_JSON or FCM_SERVICE_ACCOUNT_FILE is required "
+                "when PUSH_PROVIDER=fcm"
+            )
         if not self.FRONTEND_URL.startswith("https://"):
             problems.append("FRONTEND_URL must be https when deployed (it goes into emailed links)")
         if problems:
             raise ValueError("Refusing to start: " + "; ".join(problems))
         return self
+
+    @property
+    def fcm_credentials_configured(self) -> bool:
+        return (
+            self.FCM_SERVICE_ACCOUNT_JSON is not None or self.FCM_SERVICE_ACCOUNT_FILE is not None
+        )
 
     @property
     def is_deployed(self) -> bool:
