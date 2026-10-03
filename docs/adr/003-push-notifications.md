@@ -38,3 +38,5 @@ Idempotent delivery under duplicate events; caps and quiet hours at timezone edg
 - **`notification_deliveries` is also the send queue** (status `pending`, `not_before`, a lease in `locked_until`), not only a log, so retries and deferrals need no extra table. Its text is built at send time from the exam event, so what a student reads is always current.
 - **Producers:** an outbox event `examevents.published` (publish and revision), and a daily reminder job (08:00 IST) for application close, admit card and exam date, 7 days and 1 day before. A beat task sends what is due every minute.
 - **Not built:** web-push VAPID (FCM only), cleanup of old delivery rows and of devices unused for months, an admin view of failures.
+
+For the website team: [`docs/FRONTEND_PUSH_INTEGRATION.md`](../FRONTEND_PUSH_INTEGRATION.md).

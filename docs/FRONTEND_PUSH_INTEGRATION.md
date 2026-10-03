@@ -1,0 +1,262 @@
+# Frontend guide: exam dates and web push notifications
+
+For the web team (Next.js). Backend phases 11 and 12 are done and verified against real Firebase from a Chrome browser. This guide is everything the website needs to show exam dates and receive push notifications. Mobile app notes are at the end.
+
+Base URL: `/api/v1`. All requests below need `Authorization: Bearer <access token>` (the same token the site already uses). Errors always look like:
+
+```json
+{ "error": { "code": "invalid_push_token", "message": "…", "details": null, "request_id": "…" } }
+```
+
+A `429` has a `Retry-After` header (seconds). A `401` means refresh the token as the site already does.
+
+---
+
+## 1. What the student gets
+
+1. **Exam dates list** for the exam they follow (application opens/closes, admit card, exam date, answer key, result), each with an official link and "last checked" date.
+2. **Optional push notifications**, only if they turn them on:
+   - when staff publish a new date or correct one ("New date: SSC CGL", "Date changed: SSC CGL", "Cancelled: SSC CGL");
+   - a reminder **7 days** and **1 day** before an application deadline, admit card date or exam date, at 08:00 IST.
+3. Limits that protect them: at most **3 notifications a day**, none between **21:00 and 07:00** in their time zone (they wait until morning instead), no personal data in the text. The language follows their profile language (English or Hindi).
+
+Nothing is sent until the student opts in. Opt-in is off by default.
+
+---
+
+## 2. Showing the exam dates
+
+`GET /exams/{exam_slug}/events` (signed in)
+
+Query (all optional): `from=YYYY-MM-DD` (default: today in India; use an earlier date to show past events), `kind=` repeatable (`notification`, `application_open`, `application_close`, `admit_card`, `exam_date`, `answer_key`, `result`), `limit` (1 to 100, default 100).
+
+```json
+{
+  "exam_slug": "ssc-cgl",
+  "as_of": "2026-10-03",
+  "notice": "Dates come from the official source linked on each item. Check it before you act.",
+  "events": [
+    {
+      "id": "01a1…",
+      "kind": "exam_date",
+      "title": "Tier 1 examination",
+      "starts_on": "2026-12-09",
+      "ends_on": null,
+      "certainty": "tentative",
+      "source_url": "https://ssc.gov.in/…",
+      "source_checked_at": "2026-10-02T10:15:00Z",
+      "days_until": 67
+    }
+  ]
+}
+```
+
+Display rules (please follow them; wrong dates cost students a year):
+
+- Always show the **source link** and the **"checked on"** date, and show the `notice`.
+- `certainty: "tentative"` must read as tentative ("expected"). `"cancelled"` must read as cancelled, not hidden.
+- `starts_on` / `ends_on` are **calendar dates in India**, not instants. Format them as dates; do not convert them through the browser time zone.
+- `days_until` is negative once the event has started. For an application window, `ends_on` is the deadline.
+- Events that have ended are already left out of the default list.
+- Cache for up to 60 seconds (the response says `Cache-Control: private, max-age=60`).
+
+Other errors: `404 exam_not_found`.
+
+---
+
+## 3. Turning on push: the flow
+
+Do not ask for permission when the page loads. Ask when the student clicks something like "Notify me about exam dates".
+
+```
+click "Notify me"
+   └─ Notification.requestPermission()           // browser prompt
+        ├─ "denied"  → explain how to re-enable in browser settings; stop
+        └─ "granted" → register service worker
+             └─ getToken()                       // Firebase gives a device token
+                  └─ POST /notifications/devices            // tell our backend
+                       └─ PUT /notifications/preferences/exam_events {enabled:true}
+```
+
+On every sign-in (and whenever the token changes), call `POST /notifications/devices` again. It is safe to repeat: it refreshes the device. On sign-out, call `DELETE /notifications/devices/{id}`.
+
+### 3.1 One-time setup
+
+1. Use the existing Firebase project **shikshakg-404ab** and its **Web app** (already created). The web config is public and can live in the frontend:
+
+   ```js
+   const firebaseConfig = {
+     apiKey: "AIzaSyDPK3vRFE5jVeWSGMQYxkyvvKHmKRTm91c",
+     authDomain: "shikshakg-404ab.firebaseapp.com",
+     projectId: "shikshakg-404ab",
+     storageBucket: "shikshakg-404ab.firebasestorage.app",
+     messagingSenderId: "664905422822",
+     appId: "1:664905422822:web:4c886326181a6d93936827",
+   };
+   ```
+
+2. **Web push key (VAPID).** In the Firebase console: Project settings → Cloud Messaging → Web configuration → Web Push certificates → **Generate key pair**. Put the public key in an environment variable, for example `NEXT_PUBLIC_FIREBASE_VAPID_KEY`. (The Phase 12 test page worked without it, but set it for production so tokens are tied to your site.)
+
+3. Ask the backend owner to add the site origin to `CORS_ORIGINS` for each environment (for example `http://localhost:3000`, and the production domain).
+
+4. **HTTPS is required** in production. `localhost` is allowed for development.
+
+### 3.2 The service worker
+
+It must be served from the **site root**, with exactly this file name: `public/firebase-messaging-sw.js`.
+
+```js
+// public/firebase-messaging-sw.js
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+
+firebase.initializeApp({ /* the firebaseConfig above */ });
+firebase.messaging(); // shows notifications that arrive while no tab is in front
+
+// Optional: open the right page when the student clicks the notification.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const fcm = event.notification.data && event.notification.data.FCM_MSG;
+  const data = (fcm && fcm.data) || {};
+  // data.type === "exam_event"; data.exam_slug; data.event_id; data.variant
+  const path = data.exam_slug ? `/exams/${data.exam_slug}/dates` : "/"; // use your real route
+  event.waitUntil(clients.openWindow(path));
+});
+```
+
+The exact place the click data sits (`FCM_MSG`) comes from the Firebase SDK; check it in the browser once with the test page before relying on it. If you keep the SDK's default click behaviour, a click simply opens the site.
+
+Keep the Firebase SDK version in the worker the same as the one the app uses.
+
+### 3.3 Getting the token and registering it (client)
+
+```ts
+import { initializeApp } from "firebase/app";
+import { getMessaging, getToken, onMessage } from "firebase/messaging";
+
+const app = initializeApp(firebaseConfig);
+
+export async function enablePush(api: (path: string, init?: RequestInit) => Promise<Response>) {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    return { ok: false, reason: "unsupported" } as const;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return { ok: false, reason: permission } as const;
+
+  const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  await navigator.serviceWorker.ready;
+
+  const token = await getToken(getMessaging(app), {
+    vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+    serviceWorkerRegistration: registration,
+  });
+
+  const device = await api("/notifications/devices", {
+    method: "POST",
+    body: JSON.stringify({ token, platform: "web", app_version: "web-1" }),
+  }).then((r) => r.json());
+  localStorage.setItem("push_device_id", device.id);
+
+  await api("/notifications/preferences/exam_events", {
+    method: "PUT",
+    body: JSON.stringify({ enabled: true }),
+  });
+  return { ok: true, deviceId: device.id } as const;
+}
+
+// Messages that arrive while the site is open in front are NOT shown by the browser.
+// Show your own toast/banner here.
+onMessage(getMessaging(app), (payload) => {
+  // payload.notification.title / .body ; payload.data.exam_slug / .event_id
+});
+```
+
+Use the site's existing API helper so the `Authorization` header and refresh-on-401 logic apply.
+
+### 3.4 Sign-out and turning off
+
+- **Sign out:** `DELETE /notifications/devices/{id}` using the id saved at registration (`204`). Do this before clearing the access token.
+- **Turn the alerts off but keep signed in:** `PUT /notifications/preferences/exam_events` with `{"enabled": false}`.
+- If the student blocks notifications in the browser later, nothing breaks; the backend finds out when Firebase rejects the token and stops using that device.
+
+---
+
+## 4. Endpoint reference
+
+All are rate limited (reads 60 per minute, writes 20 per minute, per student). The notification endpoints (except the delete) return `Cache-Control: private, no-store`.
+
+### `GET /notifications/preferences`
+
+```json
+{
+  "categories": [{ "category": "exam_events", "enabled": false }],
+  "quiet_hours_start": 21,
+  "quiet_hours_end": 7,
+  "timezone": "Asia/Kolkata",
+  "daily_limit": 3,
+  "has_active_device": true
+}
+```
+
+Use it to draw the settings screen: the toggle, the quiet hours and limit as read-only text, and a hint ("add this browser") when `has_active_device` is false. A category is `enabled: false` until the student turns it on.
+
+### `PUT /notifications/preferences/{category}`
+
+Body `{ "enabled": true }`. Currently the only category is `exam_events`. Returns the same shape as `GET`. An unknown category is `422`.
+
+### `POST /notifications/devices`
+
+Body:
+
+```json
+{ "token": "<FCM token>", "platform": "web", "app_version": "optional, up to 40 characters" }
+```
+
+`platform` is `web`, `android` or `ios`. Returns `200` with `{ id, platform, app_version, registered_at, last_seen_at }`.
+
+- Repeating it with the same token refreshes the device (same `id`).
+- A token belongs to one student: if someone else signs in on the same browser and registers, the token moves to them.
+- A student keeps at most **10** devices; the least recently used are switched off.
+- `400 invalid_push_token`: the token is not in a valid format (16 to 4096 characters from letters, digits and `_ - : . = %`). Real FCM tokens always pass.
+
+### `GET /notifications/devices`
+
+List of the student's active devices (same fields).
+
+### `DELETE /notifications/devices/{id}`
+
+`204`. Someone else's or unknown id is `404 device_not_found`.
+
+---
+
+## 5. What a notification looks like
+
+```json
+{
+  "notification": { "title": "New date: SSC CGL", "body": "Tier 1 examination: 9 Dec 2026 (tentative)" },
+  "data": { "type": "exam_event", "exam_slug": "ssc-cgl", "event_id": "01a1…", "variant": "new" }
+}
+```
+
+`variant` is one of `new`, `changed`, `t7` (7 days to go), `t1` (tomorrow). Use `exam_slug` and `event_id` to open the right screen. The page you open must require sign-in as usual; never rely on the notification as proof of anything.
+
+---
+
+## 6. Testing
+
+- A working reference is `tools/push-test/` in the backend repo: run `python -m http.server 5500` inside it, open `http://localhost:5500/index.html`, allow notifications, copy the token.
+- With the backend running locally (`docker compose up`), register the token through the API and have an admin publish a date: the notification arrives in under a minute (the sender runs every minute). Reminders only fire at 08:00 IST.
+- Check three states: tab in front (your `onMessage` runs, no system pop-up), tab in the background (system pop-up from the service worker), browser closed (pop-up still appears if the browser process is running).
+- Test the denied path: block notifications for the site and make sure the UI explains how to re-enable.
+
+## 7. Known limits (be honest with users)
+
+- Delivery depends on the browser and operating system; Safari/iOS web push needs the site installed to the Home Screen and extra setup. Not tested.
+- A notification may arrive up to about a minute after a date is published, and reminders only at 08:00 IST.
+- Quiet hours and the daily limit are fixed for now (21:00 to 07:00, 3 a day); the student cannot change them yet.
+- The Hindi wording has not been reviewed by a Hindi speaker.
+- Only Chrome on Windows has been tested.
+
+## 8. Mobile app later
+
+The same endpoints work: register with `platform: "android"` or `"ios"` and the token from the Firebase SDK for that platform. iOS also needs an Apple push key uploaded in Firebase. No backend change is needed.
