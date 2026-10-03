@@ -36,3 +36,5 @@ ruff, format, mypy, import-linter, `alembic check`, migration round trip. Full s
 
 ## Open owner decisions
 See `PHASE_13_SUMMARY.md`.
+
+Full suite: 1124 passed, 1 skipped (tesseract not installed), run in two halves (831 + 1 skipped, then 293) with nothing else touching the database.
