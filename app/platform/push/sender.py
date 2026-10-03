@@ -60,6 +60,18 @@ class ConsolePushSender:
         log.info("push.console", title=message.title, body=message.body, data=message.data)
 
 
+class UnavailablePushSender:
+    """Stands in when the push credentials cannot be loaded (for example a key file that is not
+    mounted into the container). Workers keep running; `process_due` sees this sender and leaves
+    notifications waiting instead of failing them."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+
+    async def send(self, message: PushMessage) -> None:
+        raise TransientPushError(f"push is unavailable: {self.reason}")
+
+
 class FcmPushSender:
     def __init__(
         self,
@@ -165,6 +177,18 @@ def _error_code(response: httpx.Response) -> str:
         return str(error.get("status", ""))
     except (ValueError, AttributeError):
         return ""
+
+
+def create_push_sender_safely(settings: Settings) -> PushSender:
+    """`create_push_sender`, but a missing or broken credential becomes an
+    `UnavailablePushSender` and a loud log line, so one bad setting cannot stop every worker task
+    (emails, the outbox relay, payments) from running."""
+    try:
+        return create_push_sender(settings)
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+        log.error("push.sender_unavailable", reason=reason)
+        return UnavailablePushSender(reason)
 
 
 def create_push_sender(settings: Settings) -> PushSender:

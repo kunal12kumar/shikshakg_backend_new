@@ -8,7 +8,9 @@ from app.platform.push.sender import (
     PushMessage,
     PushSender,
     TransientPushError,
+    UnavailablePushSender,
     create_push_sender,
+    create_push_sender_safely,
 )
 
 __all__ = [
@@ -19,5 +21,7 @@ __all__ = [
     "PushMessage",
     "PushSender",
     "TransientPushError",
+    "UnavailablePushSender",
     "create_push_sender",
+    "create_push_sender_safely",
 ]

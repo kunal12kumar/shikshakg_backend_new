@@ -19,7 +19,9 @@ from app.platform.push import (
     PermanentPushError,
     PushMessage,
     TransientPushError,
+    UnavailablePushSender,
     create_push_sender,
+    create_push_sender_safely,
 )
 from tests.conftest import make_settings
 from tests.helpers import new_rsa_key
@@ -208,3 +210,27 @@ def test_the_sender_factory_and_deployed_settings_rules() -> None:
     with pytest.raises(ValueError, match="FCM_SERVICE_ACCOUNT_JSON"):
         deployed(PUSH_PROVIDER="fcm", PUSH_ENABLED=True)
     assert deployed(PUSH_ENABLED=False).PUSH_ENABLED is False  # off is a legitimate choice
+
+
+async def test_a_missing_key_file_makes_push_unavailable_instead_of_crashing_the_worker(
+    tmp_path: Path,
+) -> None:
+    settings = make_settings(
+        PUSH_PROVIDER="fcm", FCM_SERVICE_ACCOUNT_FILE=str(tmp_path / "not-there.json")
+    )
+    with pytest.raises(FileNotFoundError):
+        create_push_sender(settings)  # the strict factory still says exactly what is wrong
+    sender = create_push_sender_safely(settings)
+    assert isinstance(sender, UnavailablePushSender)
+    assert "not-there.json" in sender.reason
+    with pytest.raises(TransientPushError):
+        await sender.send(MESSAGE)
+
+
+def test_a_key_file_that_is_not_json_is_also_handled_safely(tmp_path: Path) -> None:
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    sender = create_push_sender_safely(
+        make_settings(PUSH_PROVIDER="fcm", FCM_SERVICE_ACCOUNT_FILE=str(broken))
+    )
+    assert isinstance(sender, UnavailablePushSender)

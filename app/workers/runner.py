@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import ProcessRole, Settings, get_settings
 from app.db.session import create_engine, create_session_factory
 from app.platform.email import EmailSender, create_email_sender
-from app.platform.push import PushSender, create_push_sender
+from app.platform.push import PushSender, create_push_sender_safely
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +52,7 @@ def _get_resources() -> WorkerResources:
             engine,
             create_session_factory(engine),
             create_email_sender(settings),
-            create_push_sender(settings),
+            create_push_sender_safely(settings),
         )
     return _resources
 

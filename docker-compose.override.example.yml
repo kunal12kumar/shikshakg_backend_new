@@ -1,0 +1,11 @@
+# Copy to docker-compose.override.yml (which Git ignores). `docker compose up` merges that file
+# in automatically, so the worker can read the Firebase key from your own computer.
+#
+# The path before the colon is where YOUR key file lives on the host; keep it outside this repo.
+# Do not put the key itself in any file that is committed.
+services:
+  worker:
+    volumes:
+      - C:/path/to/your/secrets/shikshag-fcm.json:/run/secrets/fcm.json:ro
+    environment:
+      FCM_SERVICE_ACCOUNT_FILE: /run/secrets/fcm.json

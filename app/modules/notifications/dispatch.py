@@ -39,6 +39,7 @@ from app.platform.push import (
     PushMessage,
     PushSender,
     TransientPushError,
+    UnavailablePushSender,
 )
 
 log = get_logger(__name__)
@@ -189,6 +190,9 @@ async def process_due(
     """Send everything that is due. Several workers can run this at once."""
     if not settings.PUSH_ENABLED:
         return {"disabled": 1}
+    if isinstance(sender, UnavailablePushSender):
+        log.error("push.not_sending", reason=sender.reason)
+        return {"unavailable": 1}  # leave everything waiting; the error was logged at startup
     totals = Counter[str]()
     for _ in range(_MAX_ROUNDS):
         moment = now or utcnow()

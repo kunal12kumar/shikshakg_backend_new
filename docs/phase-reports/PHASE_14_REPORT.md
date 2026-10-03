@@ -41,3 +41,10 @@ ruff, format, mypy (208 files), import-linter, `alembic check`, migration round 
 See `PHASE_14_SUMMARY.md`.
 
 Full suite: 1141 passed, 1 skipped (tesseract not installed), run in two halves (832 + 1 skipped, then 309) with nothing else touching the database.
+
+## Follow-up: a missing push key no longer breaks the worker (2026-10-03)
+Found when the owner restarted the stack with a plain `docker compose up`: the worker could not read the Firebase key (the `.env` holds a Windows path that does not exist inside the container), and because the push sender was built with the worker's other resources, **every** worker task failed, including the outbox relay and emails.
+- `create_push_sender_safely` turns any failure to load the credential into an `UnavailablePushSender` and one loud error log; the worker keeps running. `process_due` sees that sender and returns `{"unavailable": 1}` without claiming anything, so notifications wait (they are not failed or counted as attempts) and go out once the key is fixed. Tests: missing file, file that is not JSON, and the waiting-then-sent sequence.
+- `docker-compose.override.yml` (git-ignored, holds the host path to the key) mounts the key read-only at `/run/secrets/fcm.json` and sets `FCM_SERVICE_ACCOUNT_FILE` for the worker; `docker-compose.override.example.yml` is the committed template. Compose merges the override automatically.
+- Verified on the rebuilt stack: api, worker and beat healthy, no error lines, the worker builds an `FcmPushSender`.
+- Full suite after the fix: 1144 passed, 1 skipped (834 + 1 skipped, then 310). One earlier run showed a failure and 12 errors in the first half while I was running a repository-wide file scan at the same time; the same files passed alone and the whole half passed when rerun with nothing else running (6 min 25 s against 10 min 37 s), so I believe it was load, but I did not prove that.

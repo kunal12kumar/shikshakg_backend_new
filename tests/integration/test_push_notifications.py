@@ -554,6 +554,26 @@ async def test_the_kill_switch_leaves_everything_waiting(
     }
 
 
+async def test_when_push_credentials_are_unavailable_notifications_wait_untouched(
+    client: AsyncClient, staff: dict[str, Any], new_student: Any, session_factory: Sessions
+) -> None:
+    from app.platform.push import UnavailablePushSender
+
+    await ready_student(client, new_student, token(1))
+    await queue(session_factory, await event_id(client, staff))
+    broken = UnavailablePushSender("FileNotFoundError: key file missing")
+    assert await dispatch.process_due(session_factory, broken, settings(), now=later()) == {
+        "unavailable": 1
+    }
+    (row,) = await deliveries(session_factory)
+    assert (row.status, row.attempts, row.locked_until) == ("pending", 0, None)  # not failed
+    # Once the credential is fixed the same notification goes out.
+    sender = Sender()
+    assert await dispatch.process_due(session_factory, sender, settings(), now=later()) == {
+        "sent": 1
+    }
+
+
 async def test_several_workers_at_once_never_send_the_same_notification_twice(
     client: AsyncClient, staff: dict[str, Any], new_student: Any, session_factory: Sessions
 ) -> None:
