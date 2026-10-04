@@ -37,4 +37,4 @@ OCR for scanned PDFs; images, tables and formulas in PDFs; a ClamAV server (comp
 
 ## Full suite
 
-The full suite was still running when this branch was pushed. The new tests and the migration tests passed. The full result will be added in a follow-up commit.
+1317 passed, 1 skipped (Tesseract is not installed here), 46 minutes 30 seconds (slow because other work shared the machine).
