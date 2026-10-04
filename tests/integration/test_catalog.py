@@ -391,3 +391,41 @@ async def test_a_blueprint_version_can_be_read_back_with_its_sections(
 
     missing = await client.get(f"{BLUEPRINTS}/99", headers=bearer(staff))
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "blueprint_not_found")
+
+
+async def test_the_taxonomy_read_carries_descriptions_and_hindi_names(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    h = bearer(staff)
+    subject = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-subject", "name": "Subject", "localized_names": {"hi": "विषय"}})
+    assert subject.status_code == 201, subject.text
+    topic = await client.post("/api/v1/admin/subjects/e15-subject/topics", headers=h, json={"slug": "e15-topic", "name": "Topic", "description": "What it covers", "localized_names": {"hi": "टॉपिक"}})
+    assert topic.status_code == 201, topic.text
+    sub = await client.post(f"/api/v1/admin/topics/{topic.json()['id']}/subtopics", headers=h, json={"slug": "e15-sub", "name": "Sub", "localized_names": {"hi": "उप"}})
+    assert sub.status_code == 201, sub.text
+
+    tree = (await client.get("/api/v1/admin/subjects", headers=h)).json()
+    s = next(x for x in tree if x["slug"] == "e15-subject")
+    t = s["topics"][0]
+    assert (s["localized_names"], t["description"], t["localized_names"]) == ({"hi": "विषय"}, "What it covers", {"hi": "टॉपिक"})
+    assert t["subtopics"][0]["localized_names"] == {"hi": "उप"}
+
+    # A rename leaves the Hindi name and the description alone.
+    renamed = await client.patch(f"/api/v1/admin/topics/{t['id']}", headers=h, json={"name": "Topic renamed"})
+    assert renamed.status_code == 200
+    again = next(x for x in (await client.get("/api/v1/admin/subjects", headers=h)).json() if x["slug"] == "e15-subject")["topics"][0]
+    assert (again["name"], again["description"], again["localized_names"]) == ("Topic renamed", "What it covers", {"hi": "टॉपिक"})
+
+
+async def test_a_description_is_refused_where_none_is_stored(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    """Subjects and subtopics have no description column, so asking for one is an error, not a silent drop."""
+    h = bearer(staff)
+    refused = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-other", "name": "Other", "description": "lost"})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (400, "unsupported_field")
+    ok = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-other", "name": "Other"})
+    assert ok.status_code == 201
+    topic = await client.post("/api/v1/admin/subjects/e15-other/topics", headers=h, json={"slug": "t", "name": "T"})
+    refused_sub = await client.post(f"/api/v1/admin/topics/{topic.json()['id']}/subtopics", headers=h, json={"slug": "s", "name": "S", "description": "lost"})
+    assert (refused_sub.status_code, refused_sub.json()["error"]["code"]) == (400, "unsupported_field")

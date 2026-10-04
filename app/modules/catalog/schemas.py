@@ -205,12 +205,16 @@ class TaxonomySubtopicOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    localized_names: dict[str, Any] = {}
 
 
 class TaxonomyTopicOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    # Only topics store a description; subjects and subtopics have none.
+    description: str | None = None
+    localized_names: dict[str, Any] = {}
     subtopics: list[TaxonomySubtopicOut]
 
 
@@ -218,6 +222,7 @@ class TaxonomySubjectOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    localized_names: dict[str, Any] = {}
     topics: list[TaxonomyTopicOut]
 
 

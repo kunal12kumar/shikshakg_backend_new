@@ -81,6 +81,12 @@ async def resolve_exam_stage(
     return exam, stage
 
 
+def _refuse_description(data: TaxonomyNodeCreateIn) -> None:
+    """Subjects and subtopics have no description column. Say so instead of dropping the text."""
+    if data.description:
+        raise BadRequestError("Only topics have a description.", code="unsupported_field")
+
+
 def _exam_admin_summary(exam: Exam, category_slug: str) -> ExamSummaryAdminOut:
     return ExamSummaryAdminOut(
         slug=exam.slug,
@@ -651,18 +657,37 @@ class CatalogService:
             subtopics = (await session.scalars(select(Subtopic).order_by(Subtopic.name))).all()
         subs: dict[uuid.UUID, list[TaxonomySubtopicOut]] = defaultdict(list)
         for s in subtopics:
-            subs[s.topic_id].append(TaxonomySubtopicOut(id=s.id, slug=s.slug, name=s.name))
+            subs[s.topic_id].append(
+                TaxonomySubtopicOut(
+                    id=s.id, slug=s.slug, name=s.name, localized_names=s.localized_names
+                )
+            )
         tops: dict[uuid.UUID, list[TaxonomyTopicOut]] = defaultdict(list)
         for t in topics:
             tops[t.subject_id].append(
-                TaxonomyTopicOut(id=t.id, slug=t.slug, name=t.name, subtopics=subs[t.id])
+                TaxonomyTopicOut(
+                    id=t.id,
+                    slug=t.slug,
+                    name=t.name,
+                    description=t.description,
+                    localized_names=t.localized_names,
+                    subtopics=subs[t.id],
+                )
             )
         return [
-            TaxonomySubjectOut(id=s.id, slug=s.slug, name=s.name, topics=tops[s.id])
+            TaxonomySubjectOut(
+                id=s.id,
+                slug=s.slug,
+                name=s.name,
+                localized_names=s.localized_names,
+                topics=tops[s.id],
+            )
             for s in subjects
         ]
 
     async def create_subject(self, actor: uuid.UUID, data: TaxonomyNodeCreateIn) -> CreatedOut:
+        _refuse_description(data)
+
         async def work(session: AsyncSession) -> CreatedOut:
             subject = Subject(id=uuid7(), **data.model_dump(exclude={"description"}))
             session.add(subject)
@@ -708,6 +733,8 @@ class CatalogService:
     async def create_subtopic(
         self, actor: uuid.UUID, topic_id: uuid.UUID, data: TaxonomyNodeCreateIn
     ) -> CreatedOut:
+        _refuse_description(data)
+
         async def work(session: AsyncSession) -> CreatedOut:
             if await session.get(Topic, topic_id) is None:
                 raise NotFoundError("Topic not found.", code="topic_not_found")
