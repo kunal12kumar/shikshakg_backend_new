@@ -366,3 +366,27 @@ A push that arrives while the site is open is already in the inbox: do not add i
 The rule: a day (India time, midnight to midnight) is **active** when the student answered at least their goal in tests they finished (submitted, or submitted by the timer). A daily quiz and an AI practice test are tests, so they count the same. Today does not break a run until the day is over. The streak is worked out from the attempts each time, not stored, so changing the goal changes which past days count. The default goal is 10 questions. The longest streak looks back about 800 days.
 
 `last_7_days` runs from six days ago to today, oldest first. `count` is questions answered that day.
+
+## 11. The daily quiz and announcements (phase 17)
+
+### 11.1 Today's quiz (students)
+
+`GET /exams/{slug}/daily-quiz` (signed in, never cached) answers
+
+```json
+{ "date": "2026-10-05", "test_id": "…", "title": "…", "question_count": 10,
+  "duration_minutes": 15, "attempted": false, "in_progress_attempt_id": null }
+```
+
+- The date is the India date. The quiz changes at midnight India time.
+- **404 `no_daily_quiz`** means there is no quiz today (none was set, or its test was archived). Show a calm "no quiz today", not an error. 404 `exam_not_found` for a bad slug.
+- The quiz is an ordinary test: start it with `POST /tests/{test_id}/attempts`, answer and submit through the normal attempt routes. It is always a free test, so no purchase is needed.
+- If `in_progress_attempt_id` is set, resume that attempt instead of starting another. `attempted` is true once the student has finished it (submitted, or submitted by the timer).
+- Finishing it counts toward the streak like any finished test (section 10).
+
+### 11.2 Announcements in the inbox and as push
+
+- An announcement is an inbox row with `category: "announcement"` and a `deep_link` that is an app path (follow it only if it starts with `/` and not `//`). It reaches every student, or the students who follow the exam it names, whatever their push settings.
+- **A second push category.** `GET /notifications/preferences` now lists `exam_events` **and** `announcements`, both off until the student turns them on (`PUT /notifications/preferences/announcements` with `{"enabled": true}`). The settings screen needs a switch for it.
+- **The push message** has `data.type = "announcement"`, `data.announcement_id` and `data.deep_link` (empty when there is none). The website's `deepLinkFor` returns `/notifications` for any type it does not know, so when `data.type` is `announcement` and `data.deep_link` starts with `/`, open that path instead; otherwise `/notifications`. Keep `public/firebase-messaging-sw.js` (`pathFor`) in step.
+- An announcement push counts toward the same daily limit as exam-date pushes, and respects quiet hours.

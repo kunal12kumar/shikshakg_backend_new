@@ -12,7 +12,8 @@ The routes named below are proposals. The screens already follow them, so a chan
 |---|---|
 | 15 | Done on `phase/15-fixes-and-small-gaps`. 15.10 turned out not to be a backend bug (see its report). |
 | 16 | Done on `phase/16-inbox-streak-goal`. Two departures from this plan: the streak is derived from test attempts instead of a stored per-day table, and inbox rows go to every follower regardless of push settings. Both are explained in its summary. |
-| 17 to 21 | Not started. |
+| 17 | Done on `phase/17-announcements-daily-quiz`: daily quiz (staff schedule, student route), announcements (inbox delivery, scheduling, sweep) and announcement push as a second opt-in category. Links are app paths only, and the quiz test must be free. |
+| 18 to 21 | Not started. |
 
 ## How the order was chosen
 

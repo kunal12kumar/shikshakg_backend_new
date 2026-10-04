@@ -31,7 +31,7 @@ async def list_announcements(
     status: Annotated[AnnouncementStatus | None, Query()] = None,
 ) -> dict[str, Any]:
     """Newest first; `status` filters. `read_count` is filled once an announcement is sent."""
-    return await service.list(page, status.value if status else None)
+    return await service.list_page(page, status.value if status else None)
 
 
 @admin_router.post("", status_code=201)

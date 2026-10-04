@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import exists, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -44,6 +44,8 @@ _APP_PATH = re.compile(r"^/(?!/)\S*$")
 
 
 class AnnouncementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=120)
     body: str = Field(min_length=1, max_length=1000)
     deep_link: str | None = Field(default=None, max_length=500)
@@ -97,7 +99,7 @@ class AnnouncementService:
 
     # ── staff ────────────────────────────────────────────────────────────────────────────────
 
-    async def list(self, page: PageParams, status: str | None) -> dict[str, Any]:
+    async def list_page(self, page: PageParams, status: str | None) -> dict[str, Any]:
         after = cast(uuid.UUID, decode_cursor(page.cursor, [uuid.UUID])[0]) if page.cursor else None
         query = select(Announcement).order_by(Announcement.id.desc()).limit(page.limit + 1)
         if status is not None:

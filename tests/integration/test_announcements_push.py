@@ -76,7 +76,7 @@ async def test_announcements_are_a_second_category_that_is_off_until_turned_on(
 async def test_only_students_who_opted_in_and_have_a_device_are_queued_but_everyone_gets_the_inbox_row(
     client: AsyncClient, staff: dict[str, Any], new_student: NewStudent, session_factory: Sessions
 ) -> None:
-    ready, no_device, not_opted, exam_only = (await new_student() for _ in range(4))
+    ready, no_device, not_opted, exam_only = [await new_student() for _ in range(4)]
     await opt_in_announcements(client, ready)
     await add_device(client, ready, token("ready"))
     await opt_in_announcements(client, no_device)

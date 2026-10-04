@@ -46,7 +46,7 @@ class DailyQuizService:
 
     # ── staff ────────────────────────────────────────────────────────────────────────────────
 
-    async def list(self, exam_slug: str, start: date, end: date) -> list[QuizDayOut]:
+    async def list_days(self, exam_slug: str, start: date, end: date) -> list[QuizDayOut]:
         if end < start:
             raise BadRequestError("The end of the range is before its start.", code="invalid_range")
         if (end - start).days > MAX_RANGE_DAYS:

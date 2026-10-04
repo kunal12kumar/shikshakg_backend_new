@@ -5,7 +5,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.requests import Request
 
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
@@ -26,6 +26,8 @@ DailyQuizDep = Annotated[DailyQuizService, Depends(get_daily_quiz)]
 
 
 class ScheduleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     test_id: uuid.UUID
 
 
@@ -53,7 +55,7 @@ async def list_days(
     end: Annotated[date, Query(alias="to")],
 ) -> list[QuizDayOut]:
     """The days in the range (at most 120) that have a quiz."""
-    return await service.list(exam_slug, start, end)
+    return await service.list_days(exam_slug, start, end)
 
 
 @admin_router.put("/exams/{exam_slug}/daily-quizzes/{day}")
