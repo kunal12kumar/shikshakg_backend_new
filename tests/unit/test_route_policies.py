@@ -80,6 +80,21 @@ def test_public_routes_do_not_quietly_require_auth_and_all_exist() -> None:
     assert all(get_current_user not in routes[key] for key in PUBLIC_ROUTES)
 
 
+def test_every_route_sits_under_the_baseline_rate_limit() -> None:
+    """The baseline is a dependency of the /api/v1 router itself, so no route can opt out by
+    forgetting it. This fails if it is removed, or if routes are mounted outside that router."""
+    from app.api.router import api_v1
+    from app.core.rate_limit import baseline_limit
+
+    assert baseline_limit in [dependency.dependency for dependency in api_v1.dependencies]
+    outside = [
+        f"{route.path} ({route.methods})"
+        for route in create_app(make_settings()).routes
+        if isinstance(route, APIRoute) and route.path.startswith("/api/")
+    ]
+    assert outside == []  # every /api/v1 route arrives through api_v1, as a wrapped router
+
+
 def test_admin_routes_require_a_staff_role() -> None:
     missing = [
         f"{method} {path}"

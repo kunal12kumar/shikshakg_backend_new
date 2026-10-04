@@ -91,7 +91,7 @@ class RequestContextMiddleware:
         try:
             await self.app(scope, receive, send_with_request_id)
         except Exception:
-            log.exception("http.unhandled_exception", path=scope.get("path"))
+            log.exception("http.unhandled_exception", path=self._route_label(scope))
             if response_started:
                 raise
             response = JSONResponse(

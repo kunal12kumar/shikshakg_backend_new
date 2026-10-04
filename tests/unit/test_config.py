@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from tests.conftest import make_settings
+from tests.conftest import SAFE_DEPLOYED, make_settings
 
 STRONG_SECRET = "k" * 48
 
@@ -31,14 +31,6 @@ def test_local_env_allows_developer_defaults() -> None:
     settings = make_settings(ENV="local", JWT_SECRET_KEY="dev", DB_ECHO=True)
     assert settings.is_deployed is False
     assert settings.log_json is False
-
-
-SAFE_DEPLOYED = {
-    "JWT_SECRET_KEY": STRONG_SECRET,
-    "EMAIL_PROVIDER": "resend",
-    "RESEND_API_KEY": "re_test_key",
-    "FRONTEND_URL": "https://shikshag.example",
-}
 
 
 def test_production_defaults_to_json_logs_and_hides_docs() -> None:
@@ -120,3 +112,56 @@ def test_embedding_dimensions_reject_values_titan_v2_cannot_produce(
 def test_celery_broker_defaults_to_redis_url() -> None:
     settings = make_settings(REDIS_URL="redis://example:6379/3")
     assert settings.celery_broker_url == "redis://example:6379/3"
+
+
+# ── the launch gates (phase 21) ─────────────────────────────────────────────────────────────────
+
+
+def test_a_fully_configured_deployment_starts() -> None:
+    for env in ("staging", "production"):
+        assert make_settings(ENV=env, **SAFE_DEPLOYED).is_deployed
+
+
+def test_a_deployment_needs_real_https_cors_origins() -> None:
+    for origins in ("", "http://shikshag.example", "https://ok.example,http://bad.example"):
+        with pytest.raises(ValidationError, match="CORS_ORIGINS must list the real https origins"):
+            make_settings(ENV="staging", **{**SAFE_DEPLOYED, "CORS_ORIGINS": origins})
+
+
+def test_a_deployment_must_know_it_is_behind_a_proxy() -> None:
+    with pytest.raises(ValidationError, match="TRUSTED_PROXY_HOPS must be at least 1"):
+        make_settings(ENV="production", **{**SAFE_DEPLOYED, "TRUSTED_PROXY_HOPS": 0})
+
+
+def test_a_deployment_must_scan_uploads_and_fail_closed() -> None:
+    for change in ({"CLAMAV_HOST": None}, {"UPLOAD_SCAN_REQUIRED": False}):
+        with pytest.raises(ValidationError, match="UPLOAD_SCAN_REQUIRED=true are required"):
+            make_settings(ENV="staging", **{**SAFE_DEPLOYED, **change})
+
+
+def test_razorpay_settings_come_together_and_production_needs_live_keys() -> None:
+    for missing in ("RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "RAZORPAY_KEY_ID"):
+        with pytest.raises(ValidationError, match="must be set together"):
+            make_settings(ENV="staging", **{**SAFE_DEPLOYED, missing: None})
+    test_key = {**SAFE_DEPLOYED, "RAZORPAY_KEY_ID": "rzp_test_abcdef123456"}
+    assert make_settings(ENV="staging", **test_key).is_deployed  # staging may use test keys
+    with pytest.raises(ValidationError, match="must be a live key"):
+        make_settings(ENV="production", **test_key)
+    none = {k: v for k, v in SAFE_DEPLOYED.items() if not k.startswith("RAZORPAY")}
+    assert make_settings(ENV="staging", **none).is_deployed  # staging can run without payments
+    with pytest.raises(ValidationError, match="required in production"):
+        make_settings(ENV="production", **none)
+
+
+def test_every_problem_is_reported_at_once() -> None:
+    with pytest.raises(ValidationError) as caught:
+        make_settings(ENV="production", **{**SAFE_DEPLOYED, "CORS_ORIGINS": "", "TRUSTED_PROXY_HOPS": 0, "CLAMAV_HOST": None})
+    message = str(caught.value)
+    assert all(part in message for part in ("CORS_ORIGINS", "TRUSTED_PROXY_HOPS", "CLAMAV_HOST"))
+
+
+def test_a_deployment_protects_metrics_or_turns_them_off() -> None:
+    with pytest.raises(ValidationError, match="METRICS_TOKEN is required"):
+        make_settings(ENV="production", **{**SAFE_DEPLOYED, "METRICS_TOKEN": None})
+    off = make_settings(ENV="production", **{**SAFE_DEPLOYED, "METRICS_TOKEN": None, "METRICS_ENABLED": False})
+    assert off.is_deployed

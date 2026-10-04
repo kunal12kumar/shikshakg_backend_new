@@ -23,7 +23,7 @@ from app.platform.push import (
     create_push_sender,
     create_push_sender_safely,
 )
-from tests.conftest import make_settings
+from tests.conftest import SAFE_DEPLOYED, make_settings
 from tests.helpers import new_rsa_key
 
 TOKEN_URI = "https://oauth2.example.test/token"
@@ -195,14 +195,7 @@ def test_the_sender_factory_and_deployed_settings_rules() -> None:
         create_push_sender(make_settings(PUSH_PROVIDER="fcm"))
 
     def deployed(**kw: object) -> Settings:
-        return make_settings(
-            ENV="production",
-            JWT_SECRET_KEY="k9Zq4vLm" * 8,
-            EMAIL_PROVIDER="resend",
-            RESEND_API_KEY="re_test",
-            FRONTEND_URL="https://app.example.com",
-            **kw,
-        )
+        return make_settings(ENV="production", **{**SAFE_DEPLOYED, **kw})
 
     assert deployed().PUSH_ENABLED is False  # off by default: a deployment that ignores push starts
     with pytest.raises(ValueError, match="PUSH_PROVIDER=console"):

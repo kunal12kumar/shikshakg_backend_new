@@ -56,7 +56,15 @@ class Settings(BaseSettings):
     LOG_JSON: bool | None = None  # None → JSON when deployed, console text locally
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(default_factory=list)
     TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0, le=5)
+    # A baseline for every /api/v1 route, on top of the stricter limits some routes set for
+    # themselves: requests per minute per bearer token and per client address (0 turns one
+    # off). An address limit must stay generous, since a campus or a mobile carrier shares one.
+    BASELINE_LIMIT_PER_TOKEN: int = Field(default=240, ge=0)
+    BASELINE_LIMIT_PER_IP: int = Field(default=1200, ge=0)
     METRICS_ENABLED: bool = True
+    # Bearer token the Prometheus scraper must send to /metrics. Required when deployed and
+    # metrics are on, because /metrics shares the public port.
+    METRICS_TOKEN: SecretStr | None = None
 
     # ── Security / auth ──────────────────────────────────────────────────────
     JWT_SECRET_KEY: SecretStr
@@ -318,9 +326,50 @@ class Settings(BaseSettings):
             )
         if not self.FRONTEND_URL.startswith("https://"):
             problems.append("FRONTEND_URL must be https when deployed (it goes into emailed links)")
+        problems += self._launch_gate_problems()
         if problems:
             raise ValueError("Refusing to start: " + "; ".join(problems))
         return self
+
+    def _launch_gate_problems(self) -> list[str]:
+        """What a deployment (staging mirrors production) must have, found by the launch review
+        (phase 21): each item is a way the service would run but be unsafe or wrong."""
+        problems: list[str] = []
+        if not self.CORS_ORIGINS or any(
+            not origin.startswith("https://") for origin in self.CORS_ORIGINS
+        ):
+            problems.append(
+                "CORS_ORIGINS must list the real https origins when deployed (none, or a "
+                "non-https one, was given)"
+            )
+        if self.METRICS_ENABLED and self.METRICS_TOKEN is None:
+            problems.append(
+                "METRICS_TOKEN is required when deployed with METRICS_ENABLED (/metrics is on "
+                "the public port and would otherwise show every route and its traffic to anyone)"
+            )
+        if self.TRUSTED_PROXY_HOPS < 1:
+            problems.append(
+                "TRUSTED_PROXY_HOPS must be at least 1 when deployed: behind a load balancer "
+                "with 0 every client shares the balancer's address, so rate limits and logs "
+                "see one person"
+            )
+        if not self.CLAMAV_HOST or not self.UPLOAD_SCAN_REQUIRED:
+            problems.append(
+                "CLAMAV_HOST and UPLOAD_SCAN_REQUIRED=true are required when deployed "
+                "(uploaded PDFs must be scanned, and refused when the scanner is down)"
+            )
+        payments = (self.RAZORPAY_KEY_ID, self.RAZORPAY_KEY_SECRET, self.RAZORPAY_WEBHOOK_SECRET)
+        if any(payments) and not all(payments):
+            problems.append(
+                "RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET must be set "
+                "together (a missing webhook secret means paid orders are never confirmed)"
+            )
+        if self.ENV is Environment.PRODUCTION:
+            if not all(payments):
+                problems.append("Razorpay keys and the webhook secret are required in production")
+            elif not (self.RAZORPAY_KEY_ID or "").startswith("rzp_live_"):
+                problems.append("RAZORPAY_KEY_ID must be a live key (rzp_live_...) in production")
+        return problems
 
     @property
     def fcm_credentials_configured(self) -> bool:

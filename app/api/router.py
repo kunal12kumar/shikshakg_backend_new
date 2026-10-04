@@ -1,8 +1,9 @@
 """The /api/v1 router. Domain routers are mounted here as each phase lands (plan §10)."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.files import router as files_router
+from app.core.rate_limit import baseline_limit
 from app.modules.ai.router import admin_router as ai_admin_router
 from app.modules.ai.router import explain_router as ai_explain_router
 from app.modules.ai.router import insight_router as ai_insight_router
@@ -44,7 +45,7 @@ from app.modules.readiness.router import router as readiness_router
 from app.modules.recommendations.router import router as recommendations_router
 from app.modules.studyplan.router import router as study_plans_router
 
-api_v1 = APIRouter(prefix="/api/v1")
+api_v1 = APIRouter(prefix="/api/v1", dependencies=[Depends(baseline_limit)])
 api_v1.include_router(auth_router)
 api_v1.include_router(users_router)
 api_v1.include_router(catalog_public_router)
