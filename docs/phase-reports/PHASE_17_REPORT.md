@@ -51,7 +51,7 @@ Changed: `test_push_notifications.py::test_everything_is_off_until_the_student_t
 | Check | Result |
 |---|---|
 | The 30 new tests, migrations round trip and models match, route guards | pass |
-| Full backend suite | FULL_SUITE_RESULT |
+| Full backend suite (`python -m uv run pytest`, 14 min) | 1215 passed, 1 skipped (the Tesseract test, no Tesseract installed): the 1185 of phase 16 plus the 30 new tests |
 
 ## Files
 

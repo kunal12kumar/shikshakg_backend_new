@@ -51,7 +51,7 @@ Branch `phase/17-announcements-daily-quiz` (from `phase/16-inbox-streak-goal`) Â
 - **An announcement is in one language,** the one staff wrote it in.
 - **A very large audience** is written in chunks of 1000, each in its own transaction. This is fine for tens of thousands and untested beyond that.
 - **No retention** for inbox rows, as in phase 16.
-- **Full suite:** see the report.
+- **Full suite:** 1215 passed, 1 skipped (Tesseract not installed).
 
 ## Decisions I need from you
 
