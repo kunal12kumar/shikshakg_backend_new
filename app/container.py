@@ -12,6 +12,7 @@ from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.ai.explanations import ExplanationService
+from app.modules.aitutor.service import TutorService
 from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
@@ -82,6 +83,7 @@ class Container:
     ai_quota: QuotaService
     ai_practice: PracticeService
     ai_explanations: ExplanationService
+    ai_tutor: TutorService
     ai_insights: InsightService
     analytics: AnalyticsService
     mistake_practice: MistakePracticeService
@@ -215,6 +217,16 @@ def build_container(
             semaphore=DistributedSemaphore(
                 redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
             ),
+        ),
+        ai_tutor=TutorService(
+            session_factory,
+            bedrock=BedrockClient(settings),
+            model_id=settings.LLM_MODEL_TUTOR,
+            semaphore=DistributedSemaphore(
+                redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
+            ),
+            policies=ai_policies,
+            quota=ai_quota,
         ),
         ai_insights=InsightService(
             session_factory,

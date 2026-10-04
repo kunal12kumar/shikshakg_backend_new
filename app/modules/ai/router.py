@@ -140,7 +140,7 @@ async def get_quota(
     current: CurrentUserDep,
     practice: PracticeDep,
     exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
-    kind: Annotated[Literal["practice", "explanations"], Query()] = "practice",
+    kind: Annotated[Literal["practice", "explanations", "tutor"], Query()] = "practice",
 ) -> QuotaOut:
     return await practice.quota_status(current.user, exam_slug, kind)
 

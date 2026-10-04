@@ -70,6 +70,7 @@ from app.modules.currentaffairs.models import (
     CurrentAffairsItemExam,
     CurrentAffairsTranslation,
 )
+from app.modules.aitutor.models import TutorMessage, TutorSession
 from app.modules.dailyquiz.models import DailyQuiz
 from app.modules.engagement.models import UserDailyGoal
 from app.modules.examevents.models import ExamEvent
@@ -148,6 +149,8 @@ __all__ = [
     "CurrentAffairsItemExam",
     "CurrentAffairsTranslation",
     "DailyQuiz",
+    "TutorMessage",
+    "TutorSession",
     "InboxItem",
     "NotificationDelivery",
     "NotificationPreference",

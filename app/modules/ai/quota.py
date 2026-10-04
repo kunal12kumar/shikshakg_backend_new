@@ -32,6 +32,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 FREE_MONTHLY_KEY = "free_monthly"
 EXPLAIN_DAILY_KEY = "explain_daily"
+TUTOR_FREE_KEY = "tutor_free_daily"
 
 
 def exam_daily_key(exam_id: uuid.UUID) -> str:
@@ -96,6 +97,14 @@ def explain_charge(policy: PolicyValues, *, has_exam_access: bool) -> QuotaCharg
     if has_exam_access:
         return None
     return QuotaCharge(EXPLAIN_DAILY_KEY, policy.free_explanations_daily, Period.DAILY)
+
+
+def tutor_charge(policy: PolicyValues, exam_id: uuid.UUID, *, has_exam_access: bool) -> QuotaCharge:
+    """One unit per tutor reply, daily. Students with the exam's product have a larger allowance
+    (counted per exam); everyone else a small free one."""
+    if has_exam_access:
+        return QuotaCharge(f"exam:{exam_id}:tutor_daily", policy.tutor_exam_daily_units, Period.DAILY)
+    return QuotaCharge(TUTOR_FREE_KEY, policy.tutor_free_daily_units, Period.DAILY)
 
 
 _DEBIT_COUNTER = text(

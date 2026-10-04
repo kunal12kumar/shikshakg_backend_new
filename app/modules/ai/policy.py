@@ -39,6 +39,13 @@ class PolicyValues(BaseModel):
     # confirmed the cap exists, 2026-10-01, but not the number). Entitled students are uncapped.
     free_explanations_daily: int = Field(default=5, ge=0)
 
+    # ── the AI tutor (one unit = one reply). PLACEHOLDERS, owner to confirm; set the free number
+    # to 0 to make the tutor paid-only. ─────────────────────────────────────────────────────────
+    tutor_free_daily_units: int = Field(default=5, ge=0)
+    tutor_exam_daily_units: int = Field(default=30, ge=0)
+    tutor_max_output_tokens: int = Field(default=700, ge=64, le=4096)
+    tutor_history_messages: int = Field(default=10, ge=0, le=40)
+
     # ── generation bounds (plan §12.5; starting points, tuned on the golden set) ─────────────
     max_repair_attempts: int = Field(default=1, ge=0, le=3)
     max_job_output_tokens: int = Field(default=60_000, ge=1)

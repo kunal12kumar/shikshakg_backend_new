@@ -36,7 +36,13 @@ from app.core.time import utcnow
 from app.db.errors import UNIQUE_VIOLATION, violation
 from app.modules.ai.models import AiGenerationRun, RunMode, RunStatus
 from app.modules.ai.policy import EffectivePolicy, PolicyService
-from app.modules.ai.quota import QuotaService, QuotaStatus, charges_for, explain_charge
+from app.modules.ai.quota import (
+    QuotaService,
+    QuotaStatus,
+    charges_for,
+    explain_charge,
+    tutor_charge,
+)
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
 from app.modules.assessments.models import (
     Test,
@@ -210,6 +216,16 @@ class PracticeService:
                 [status] = await self._quota.status(session, user.id, [charge])
                 return QuotaOut(
                     quota="explain_daily",
+                    used=status.used,
+                    limit=status.limit,
+                    remaining=status.remaining,
+                    resets_at=status.resets_at,
+                )
+            if kind == "tutor":
+                charge = tutor_charge(policy.values, exam.id, has_exam_access=has_access)
+                [status] = await self._quota.status(session, user.id, [charge])
+                return QuotaOut(
+                    quota="tutor_daily",
                     used=status.used,
                     limit=status.limit,
                     remaining=status.remaining,

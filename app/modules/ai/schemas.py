@@ -34,7 +34,7 @@ class QuotaOut(BaseModel):
     """`limit`, `remaining` and `resets_at` are null when the quota is unlimited for this student
     (explanations for students who bought the exam)."""
 
-    quota: Literal["free_monthly", "exam_daily", "explain_daily"]
+    quota: Literal["free_monthly", "exam_daily", "explain_daily", "tutor_daily"]
     used: int
     limit: int | None
     remaining: int | None

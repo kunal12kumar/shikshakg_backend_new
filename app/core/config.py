@@ -231,6 +231,9 @@ class Settings(BaseSettings):
     # unusable output (1 of 10 usable) while Nova Pro gave 10 of 10, so explanations use Pro. They
     # are cached and shared, so the cost is a one-off per question and wrong choice.
     LLM_MODEL_EXPLAIN: str = "apac.amazon.nova-pro-v1:0"
+    # The tutor chats with students, so it needs the instruction-following of Pro (see the
+    # injection tests); it is quota-limited per student per day.
+    LLM_MODEL_TUTOR: str = "apac.amazon.nova-pro-v1:0"
     LLM_MODEL_CLASSIFY: str = "apac.amazon.nova-lite-v1:0"
     # Titan V2 (Q11, 2026-09-29): Titan V1 from D7 is not offered in ap-south-1. V2 runs
     # on-demand in-region (no apac. profile needed), normalized, 256/512/1024 dimensions.
