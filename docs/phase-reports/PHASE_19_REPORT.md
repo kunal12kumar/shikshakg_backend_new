@@ -22,4 +22,4 @@ List (`exam_slug`, `status`), create (201, draft), get, patch (draft or in_revie
 
 ## Full suite
 
-The full suite was still running when this branch was pushed. The 12 new tests and the migration tests passed. The full result will be added in a follow-up commit.
+1253 passed, 1 skipped (Tesseract is not installed here), 16 minutes 55 seconds.
