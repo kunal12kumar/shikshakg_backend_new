@@ -114,7 +114,8 @@ async def main() -> int:
         }
         report.append(row)
         flag = ""
-        if bad or (total and (total - codes.get(200, 0) - throttled) / total > 0.01) or row["p95_ms"] > args.p95_ms:
+        fine = codes.get(200, 0) + throttled + (codes.get(404, 0) if "/pattern" in route else 0)  # a stage may have no pattern yet
+        if bad or (total and (total - fine) / total > 0.01) or row["p95_ms"] > args.p95_ms:
             failed, flag = True, "  <-- check"
         print(f"{route:58} {total:>6} {row['rps']:>7} {row['p50_ms']:>7} {row['p95_ms']:>7} {row['p99_ms']:>7}  {codes}{flag}")
     out = Path(__file__).resolve().parents[1] / "evals" / "reports" / f"load_{datetime.now(UTC):%Y%m%d_%H%M%S}.json"

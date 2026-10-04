@@ -26,7 +26,7 @@ Walks the real app's routes (259 under `/api/v1`, 143 of them admin), substitute
 
 Website: type check and production build pass; `npm run e2e` has 4 failures, `/study-plan` and `/dates` at 360 and 1280 px, all `color-contrast` on `.bg-success/10` (the "confirmed" badge). I rebuilt on the old lockfile (Next.js 16.3.1) and the same four fail, so they are not caused by the update. Console: type check and build pass; its e2e run is recorded below.
 
-The console's e2e suite was **not run** before this push.
+Console e2e (`npm run e2e`, 6.7 minutes, mock mode): **112 passed, 2 skipped, 1 failed**. The failure is `imports.spec.ts` "A3: JSON imports, a bad file is explained before upload; a mixed file imports what it can and explains the rest": after the mixed import the list of failed records is empty where one row was expected. It fails the same way when I rebuild the console on its previous lockfile (Next.js 16.3.1), so it is not caused by the update. The cause was not investigated; it looks like a mock-data or date problem in the console.
 
 ## Backup and restore drill
 
@@ -34,7 +34,7 @@ The console's e2e suite was **not run** before this push.
 
 ## Load test (`scripts/load_test.py`)
 
-GET-only, httpx, per-route p50/p95/p99, request rate and status counts, exit 1 on any 5xx, more than 1 % unexpected statuses or a p95 above the limit; optional sign-in for the profile, inbox count, streak, daily goal, attempts and quota routes. It has **not been run** against a server yet (the test suite was using the machine); run it on staging with several accounts.
+GET-only, httpx, per-route p50/p95/p99, request rate and status counts, exit 1 on any 5xx, more than 1 % unexpected statuses or a p95 above the limit; optional sign-in for the profile, inbox count, streak, daily goal, attempts and quota routes. Run on 2026-10-04 on a quiet machine against the local Docker API on port 8020 (an old image: it predates the baseline limit and everything after phase 14), public catalog routes only (no account was given, so the signed-in routes were not exercised), 20 concurrent workers for 30 s, about 9,100 requests: **no server errors**, p50 41 to 77 ms, p95 159 to 202 ms, p99 296 to 343 ms, about 44 requests a second per route (about 305 in total; an earlier 30 s run on the same machine gave 55 per route and p95 105 to 147 ms, so expect 25 % run-to-run noise). `/exams/{slug}/pattern` answers 404 because the first exam's first stage has no pattern entered yet; the script treats that as acceptable. The slowest route is the PYQ paper list. This is one laptop running the API, worker, database and Redis in Docker, so it shows the code is not doing anything pathological on these routes (no 5xx, no growth in latency), not what staging will do. Run it on staging with `--email` and `--password` of a test student for the signed-in routes, and with a higher `BASELINE_LIMIT_PER_TOKEN` or several accounts so the limiter does not answer 429.
 
 ## Lighthouse (first successful run)
 
@@ -55,4 +55,4 @@ AWS staging and everything that waits on it; real Razorpay keys, purchase and re
 
 ## Full suite
 
-The full suite was still running when this branch was pushed. The new and changed tests passed (authorization matrix, rate limit, route policies, config, middleware). The full result will be added in a follow-up commit.
+1334 passed, 1 skipped (Tesseract is not installed here), 46 minutes 53 seconds (slow because other work shared the machine).

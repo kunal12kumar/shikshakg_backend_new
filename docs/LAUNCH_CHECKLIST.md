@@ -61,9 +61,10 @@ States: **Done** (built and tested here) · **Owner** (needs you: a key, an acco
 
 | # | Item | State |
 |---|---|---|
-| 6.1 | Load test of the hot student routes | Script **Done** (`scripts/load_test.py`, public catalog and signed-in routes). It has not been run against a server yet. Run it on staging with several accounts, not on a laptop |
+| 6.1 | Load test of the hot student routes | Script **Done** (`scripts/load_test.py`, public catalog and signed-in routes). Run once on a laptop against the local Docker API (public routes only): no errors, p95 159 to 202 ms at 20 concurrent users. That shows nothing pathological, not what AWS will do. Run it on staging with several accounts |
 | 6.2 | Lighthouse budget on the website | **Run for the first time on 2026-10-04, and it misses.** Mobile, simulated slow network, production build served locally: performance 45 (home), 62 (about), 66 (exams), 47 (login); accessibility 98 to 100; best practices 92; SEO 100 (63 on login, which is meant to be hidden from search). Largest contentful paint 6.4 to 20.7 seconds. Causes found: the home page moves 3.5 MB, of which the Lottie player's WebAssembly is 1.2 MB, plus about 490 KB of avoidable image weight, about 380 KB of unused JavaScript and 4.3 s of script start-up. The login page has no `main` landmark. No budget number was ever agreed, so none is claimed as missed; these are the figures to improve. Engineering (frontend). Details in `PHASE_21_REPORT.md` |
 | 6.3 | The website and console still on sample data for current affairs, daily quiz, announcements, inbox, streak, tutor, quiz-from-notes and the staff screens: each needs its mock switched off and its route path checked against `docs/FRONTEND_PUSH_INTEGRATION.md` (sections 10 to 14) and `shikshakg_admin_frontend/docs/BACKEND_NEEDS.md` | Engineering (frontend). Open. One mock flag covers the whole website; per-feature flags are needed first |
+| 6.5 | One console e2e test fails (`imports.spec.ts` A3, the mixed JSON import's failed-records list is empty); it failed identically before the Next.js update | Engineering (frontend). Open |
 | 6.4 | Two accessibility checks (contrast on a "confirmed" badge) fail on `/dates` and `/study-plan` in the website's e2e run, identically before and after the Next.js update | Engineering (frontend). Open |
 
 ## 7. Open owner decisions that change behaviour
