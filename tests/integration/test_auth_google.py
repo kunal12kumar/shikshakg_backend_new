@@ -156,3 +156,42 @@ async def test_google_sign_in_can_be_disabled(
     response = await client_without_google.post(GOOGLE, json={"id_token": google_token(google_key)})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "google_signin_disabled"
+
+
+async def test_a_google_sign_up_without_the_checkbox_can_accept_the_terms_afterwards(
+    client: AsyncClient, google_key: rsa.RSAPrivateKey, session_factory: Sessions
+) -> None:
+    """Google sign-up has no checkbox on the form, so acceptance arrives later and is recorded once."""
+    first = await client.post(GOOGLE, json={"id_token": google_token(google_key)})
+    assert first.status_code == 200, first.text
+    me = bearer(first.json())
+    assert await _count(session_factory, UserConsent) == 0
+
+    before = (await client.get("/api/v1/users/me/consents", headers=me)).json()
+    assert (before["up_to_date"], before["terms"]["accepted_version"]) == (False, None)
+    assert before["terms"]["current_version"] and before["privacy"]["current_version"]
+
+    # Refusing, or leaving the field out, records nothing.
+    for body in ({"accept_terms": False}, {}):
+        refused = await client.post("/api/v1/users/me/consents", headers=me, json=body)
+        assert refused.status_code == 422, body
+    assert await _count(session_factory, UserConsent) == 0
+
+    accepted = await client.post("/api/v1/users/me/consents", headers=me, json={"accept_terms": True})
+    assert accepted.status_code == 200, accepted.text
+    status = accepted.json()
+    assert status["up_to_date"] is True
+    assert status["terms"]["accepted_version"] == status["terms"]["current_version"]
+    assert status["terms"]["accepted_at"] and status["privacy"]["accepted_at"]
+    assert await _count(session_factory, UserConsent) == 2
+
+    # Repeating changes nothing (two tabs, a retry).
+    again = await client.post("/api/v1/users/me/consents", headers=me, json={"accept_terms": True})
+    assert again.status_code == 200 and again.json() == status
+    assert await _count(session_factory, UserConsent) == 2
+    assert (await client.get("/api/v1/users/me/consents", headers=me)).json() == status
+
+
+async def test_consent_routes_need_a_signed_in_user(client: AsyncClient) -> None:
+    assert (await client.get("/api/v1/users/me/consents")).status_code == 401
+    assert (await client.post("/api/v1/users/me/consents", json={"accept_terms": True})).status_code == 401
