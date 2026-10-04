@@ -88,6 +88,14 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "status <> 'active' OR email_verified_at IS NOT NULL", name="active_requires_verified"
         ),
         Index("uq_users_phone", "phone", unique=True, postgresql_where=text("phone IS NOT NULL")),
+        # Query: staff searching people by part of an email or name (ILIKE '%text%').
+        Index("ix_users_email_trgm", "email", postgresql_using="gin", postgresql_ops={"email": "gin_trgm_ops"}),
+        Index(
+            "ix_users_full_name_trgm",
+            "full_name",
+            postgresql_using="gin",
+            postgresql_ops={"full_name": "gin_trgm_ops"},
+        ),
     )
 
 

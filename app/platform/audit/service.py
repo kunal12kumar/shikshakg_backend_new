@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.request_context import get_request_id
 from app.platform.audit.models import AdminAuditLog
+from app.platform.audit.redact import redact
 
 
 async def record_admin_action(
@@ -24,8 +25,8 @@ async def record_admin_action(
             action=action,
             entity_type=entity_type,
             entity_id=str(entity_id),
-            before=before,
-            after=after,
+            before=redact(before),
+            after=redact(after),
             request_id=get_request_id(),
         )
     )

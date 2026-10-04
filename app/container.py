@@ -37,6 +37,9 @@ from app.modules.announcements.service import AnnouncementService
 from app.modules.dailyquiz.service import DailyQuizService
 from app.modules.engagement.service import EngagementService
 from app.modules.notifications.inbox import InboxService
+from app.modules.staffops.actionlog import ActionLogService
+from app.modules.staffops.dashboard import DashboardService
+from app.modules.staffops.users import StaffUsersService
 from app.modules.notifications.service import NotificationService
 from app.modules.pdf_extraction.service import PdfExtractionService
 from app.modules.questions.admin import QuestionAdminService
@@ -91,6 +94,9 @@ class Container:
     engagement: EngagementService
     daily_quiz: DailyQuizService
     announcements: AnnouncementService
+    staff_users: StaffUsersService
+    action_log: ActionLogService
+    dashboard: DashboardService
     study_plans: StudyPlanService
 
     async def close(self) -> None:
@@ -261,6 +267,9 @@ def build_container(
         engagement=EngagementService(session_factory),
         daily_quiz=DailyQuizService(session_factory),
         announcements=AnnouncementService(session_factory),
+        staff_users=StaffUsersService(session_factory),
+        action_log=ActionLogService(session_factory),
+        dashboard=DashboardService(session_factory),
         study_plans=StudyPlanService(
             session_factory,
             MasteryParams(

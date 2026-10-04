@@ -31,6 +31,7 @@ from app.modules.dailyquiz.router import admin_router as daily_quiz_admin_router
 from app.modules.dailyquiz.router import router as daily_quiz_router
 from app.modules.engagement.router import router as engagement_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.staffops.router import admin_router as staffops_admin_router
 from app.modules.pdf_extraction.router import admin_router as pdf_admin_router
 from app.modules.questions.router import admin_router as questions_admin_router
 from app.modules.questions.router import public_router as pyq_public_router
@@ -75,5 +76,6 @@ api_v1.include_router(engagement_router)
 api_v1.include_router(daily_quiz_router)
 api_v1.include_router(daily_quiz_admin_router)
 api_v1.include_router(announcements_admin_router)
+api_v1.include_router(staffops_admin_router)
 api_v1.include_router(study_plans_router)
 api_v1.include_router(files_router)
