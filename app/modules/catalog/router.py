@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
+from app.core.security import InvalidAccessTokenError
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
     BlueprintOut,
@@ -38,44 +39,69 @@ CatalogDep = Annotated[CatalogService, Depends(get_catalog_service)]
 
 # Public catalog data changes rarely; let browsers and CDNs keep it briefly.
 _PUBLIC_CACHE = {"Cache-Control": "public, max-age=60"}
+# Staff change the catalog and must see their own edit at once, so a request that carries a
+# staff token is never cached. (The token is only read to choose this header; it does not
+# change the answer, and the role is re-checked from the database on every staff-only route.)
+_STAFF_NO_STORE = {"Cache-Control": "private, no-store"}
+_STAFF_ROLES = frozenset({"admin", "content_editor"})
 
 
-def _public(payload: Any) -> JSONResponse:
-    return JSONResponse(payload, headers=_PUBLIC_CACHE)
+def _carries_staff_token(request: Request) -> bool:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return False
+    try:
+        claims = request.app.state.identity.access_tokens.decode(token.strip())
+    except InvalidAccessTokenError:
+        return False
+    return claims.role in _STAFF_ROLES
+
+
+def _public(payload: Any, request: Request) -> JSONResponse:
+    headers = _STAFF_NO_STORE if _carries_staff_token(request) else _PUBLIC_CACHE
+    return JSONResponse(payload, headers=headers)
 
 
 public_router = APIRouter(tags=["catalog"])
 
 
 @public_router.get("/exam-categories", response_model=list[CategoryOut])
-async def list_categories(catalog: CatalogDep) -> JSONResponse:
-    return _public(await catalog.list_categories())
+async def list_categories(request: Request, catalog: CatalogDep) -> JSONResponse:
+    return _public(await catalog.list_categories(), request)
 
 
 @public_router.get("/exams", response_model=list[ExamSummaryOut])
 async def list_exams(
-    catalog: CatalogDep, category: Annotated[str | None, Query(max_length=64)] = None
+    request: Request,
+    catalog: CatalogDep,
+    category: Annotated[str | None, Query(max_length=64)] = None,
 ) -> JSONResponse:
-    return _public(await catalog.list_exams(category))
+    return _public(await catalog.list_exams(category), request)
 
 
 @public_router.get("/exams/{exam_slug}", response_model=ExamOut)
-async def get_exam(exam_slug: str, catalog: CatalogDep) -> JSONResponse:
-    return _public(await catalog.get_exam(exam_slug))
+async def get_exam(exam_slug: str, request: Request, catalog: CatalogDep) -> JSONResponse:
+    return _public(await catalog.get_exam(exam_slug), request)
 
 
 @public_router.get("/exams/{exam_slug}/syllabus", response_model=SyllabusOut)
 async def get_syllabus(
-    exam_slug: str, catalog: CatalogDep, stage: Annotated[str | None, Query(max_length=64)] = None
+    exam_slug: str,
+    request: Request,
+    catalog: CatalogDep,
+    stage: Annotated[str | None, Query(max_length=64)] = None,
 ) -> JSONResponse:
-    return _public(await catalog.get_syllabus(exam_slug, stage))
+    return _public(await catalog.get_syllabus(exam_slug, stage), request)
 
 
 @public_router.get("/exams/{exam_slug}/pattern", response_model=PatternOut)
 async def get_pattern(
-    exam_slug: str, catalog: CatalogDep, stage: Annotated[str | None, Query(max_length=64)] = None
+    exam_slug: str,
+    request: Request,
+    catalog: CatalogDep,
+    stage: Annotated[str | None, Query(max_length=64)] = None,
 ) -> JSONResponse:
-    return _public(await catalog.get_pattern(exam_slug, stage))
+    return _public(await catalog.get_pattern(exam_slug, stage), request)
 
 
 admin_router = APIRouter(prefix="/admin", tags=["admin: catalog"])

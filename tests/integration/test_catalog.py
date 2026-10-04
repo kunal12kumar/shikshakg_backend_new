@@ -286,3 +286,33 @@ async def test_blueprint_validation(
     response = await client.post(BLUEPRINTS, headers=bearer(staff), json=outside)
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "topics_outside_syllabus"
+
+
+async def test_staff_reads_of_the_catalog_are_never_cached(
+    client: AsyncClient,
+    seeded: None,
+    staff: dict[str, Any],
+    editor: dict[str, Any],
+    student: dict[str, Any],
+) -> None:
+    """Students and visitors may reuse the catalog for a minute; staff must see their own edit at once."""
+    # The role is written into a token when it is issued; the fixtures grant it afterwards, so
+    # refresh to get tokens that carry it, as a real sign-in does.
+    async def with_role(tokens: dict[str, Any]) -> dict[str, Any]:
+        refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+        assert refreshed.status_code == 200, refreshed.text
+        return refreshed.json()
+
+    staff, editor = await with_role(staff), await with_role(editor)
+    paths = ["/api/v1/exam-categories", "/api/v1/exams", "/api/v1/exams/ssc-cgl", "/api/v1/exams/ssc-cgl/syllabus?stage=tier-1"]
+    for path in paths:
+        anon = await client.get(path)
+        assert anon.status_code == 200, path
+        assert anon.headers["Cache-Control"] == "public, max-age=60", path
+        assert (await client.get(path, headers=bearer(student))).headers["Cache-Control"] == "public, max-age=60", path
+        assert (await client.get(path, headers={"Authorization": "Bearer not-a-token"})).headers["Cache-Control"] == "public, max-age=60", path
+        for who in (staff, editor):
+            staffed = await client.get(path, headers=bearer(who))
+            assert staffed.status_code == 200, path
+            assert staffed.headers["Cache-Control"] == "private, no-store", path
+            assert staffed.json() == anon.json(), path
