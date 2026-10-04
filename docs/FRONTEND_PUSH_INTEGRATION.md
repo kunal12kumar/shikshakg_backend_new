@@ -390,3 +390,19 @@ The rule: a day (India time, midnight to midnight) is **active** when the studen
 - **A second push category.** `GET /notifications/preferences` now lists `exam_events` **and** `announcements`, both off until the student turns them on (`PUT /notifications/preferences/announcements` with `{"enabled": true}`). The settings screen needs a switch for it.
 - **The push message** has `data.type = "announcement"`, `data.announcement_id` and `data.deep_link` (empty when there is none). The website's `deepLinkFor` returns `/notifications` for any type it does not know, so when `data.type` is `announcement` and `data.deep_link` starts with `/`, open that path instead; otherwise `/notifications`. Keep `public/firebase-messaging-sw.js` (`pathFor`) in step.
 - An announcement push counts toward the same daily limit as exam-date pushes, and respects quiet hours.
+
+## 12. Current affairs (phase 19)
+
+`GET /current-affairs?exam_slug=...` (signed in, `exam_slug` required) answers `{ "items": [...], "next_cursor": null, "has_more": false }`. Optional: `from` (India date, included), `topic_id`, `importance` (exactly 1, 2 or 3), `limit`, `cursor`. Cached privately for 60 seconds.
+
+```json
+{ "id": "...", "headline": "...", "summary": "...", "importance": 3,
+  "topic": { "id": "...", "name": "..." }, "source_name": "PIB",
+  "source_url": "https://...", "published_on": "2026-10-04", "language": "en" }
+```
+
+- Newest news first (day, then a stable order inside a day). Paging with `cursor` does not repeat or skip items when something is published in between.
+- Only published items of that exam appear. `language` is the student's preferred language when the item has it, otherwise `en`: show it so a mixed feed is not confusing.
+- `topic` is `null` when none was set. Open `source_url` in a new tab with `rel="noopener noreferrer"`.
+- 404 `exam_not_found` for a bad slug; 422 for a bad `importance` or a missing `exam_slug`; 400 for a bad `cursor`.
+- This matches the website's existing mock shape, so switching it from mock to real needs only the route flag.
