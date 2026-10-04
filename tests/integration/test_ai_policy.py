@@ -199,3 +199,39 @@ async def test_crashed_holder_frees_its_slot_when_the_lease_expires(redis_client
 
 async def test_app_exposes_ai_services(app: FastAPI) -> None:
     assert isinstance(app.state.ai_policies, PolicyService)
+
+
+async def test_staff_can_name_the_exam_by_slug(
+    client: AsyncClient, staff: dict[str, Any], session_factory: Sessions, exam_id: uuid.UUID
+) -> None:
+    """The console only knows an exam's slug, so the policy routes accept it as well as the id."""
+    async with session_factory() as session:
+        slug = await session.scalar(select(Exam.slug).where(Exam.id == exam_id))
+    published = await client.put(
+        "/api/v1/admin/ai/policy",
+        headers=bearer(staff),
+        json={"exam_slug": slug, "values": {"exam_daily_units": 7}, "note": "by slug"},
+    )
+    assert published.status_code == 200
+    body = published.json()
+    assert (body["source"], body["exam_slug"], body["exam_id"]) == ("exam", slug, str(exam_id))
+    assert body["values"]["exam_daily_units"] == 7
+
+    by_slug = await client.get(f"/api/v1/admin/ai/policy?exam_slug={slug}", headers=bearer(staff))
+    by_id = await client.get(f"/api/v1/admin/ai/policy?exam_id={exam_id}", headers=bearer(staff))
+    assert by_slug.json() == by_id.json()
+    global_policy = await client.get("/api/v1/admin/ai/policy", headers=bearer(staff))
+    assert (global_policy.json()["source"], global_policy.json()["exam_slug"]) == ("default", None)
+
+
+async def test_a_wrong_or_conflicting_exam_is_refused_in_plain_terms(
+    client: AsyncClient, staff: dict[str, Any], exam_id: uuid.UUID
+) -> None:
+    unknown = await client.get("/api/v1/admin/ai/policy?exam_slug=no-such-exam", headers=bearer(staff))
+    assert (unknown.status_code, unknown.json()["error"]["code"]) == (404, "exam_not_found")
+    clash = await client.put(
+        "/api/v1/admin/ai/policy",
+        headers=bearer(staff),
+        json={"exam_id": str(uuid.uuid4()), "exam_slug": "ssc-cgl", "values": {}},
+    )
+    assert (clash.status_code, clash.json()["error"]["code"]) == (400, "exam_mismatch")

@@ -131,6 +131,20 @@ class PolicyService:
             return _effective(row, "global")
         return EffectivePolicy(None, 0, exam_id, "default", PolicyValues())
 
+    async def exam_id_for_slug(self, slug: str) -> uuid.UUID:
+        """Staff name exams by slug; the policy tables key on the id."""
+        async with self._sessions() as session:
+            exam_id = await session.scalar(select(Exam.id).where(Exam.slug == slug))
+        if exam_id is None:
+            raise NotFoundError("Exam not found.", code="exam_not_found")
+        return exam_id
+
+    async def exam_slug_for_id(self, exam_id: uuid.UUID | None) -> str | None:
+        if exam_id is None:
+            return None
+        async with self._sessions() as session:
+            return await session.scalar(select(Exam.slug).where(Exam.id == exam_id))
+
     async def publish_version(
         self,
         actor: uuid.UUID | None,

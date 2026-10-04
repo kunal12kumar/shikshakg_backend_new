@@ -33,6 +33,7 @@ class PolicyOut(BaseModel):
     policy_id: uuid.UUID | None
     version: int
     exam_id: uuid.UUID | None
+    exam_slug: str | None = None
     source: str
     values: dict[str, Any]
     thresholds_calibrated: bool
@@ -41,16 +42,29 @@ class PolicyOut(BaseModel):
 class PolicyPublishIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # Name the exam by slug (what staff see) or by id; leave both out for the all-exams policy.
     exam_id: uuid.UUID | None = None
+    exam_slug: str | None = Field(default=None, max_length=64)
     values: PolicyValues
     note: str | None = Field(default=None, max_length=300)
 
 
-def _out(policy: EffectivePolicy) -> PolicyOut:
+async def _scope(policies: PolicyService, exam_id: uuid.UUID | None, exam_slug: str | None) -> uuid.UUID | None:
+    """The exam a request names, by id or by slug. Naming it both ways must agree."""
+    if exam_slug is None:
+        return exam_id
+    by_slug = await policies.exam_id_for_slug(exam_slug)
+    if exam_id is not None and exam_id != by_slug:
+        raise BadRequestError("exam_id and exam_slug name different exams.", code="exam_mismatch")
+    return by_slug
+
+
+async def _out(policies: PolicyService, policy: EffectivePolicy) -> PolicyOut:
     return PolicyOut(
         policy_id=policy.policy_id,
         version=policy.version,
         exam_id=policy.exam_id,
+        exam_slug=await policies.exam_slug_for_id(policy.exam_id),
         source=policy.source,
         values=policy.snapshot(),
         thresholds_calibrated=policy.values.thresholds_calibrated,
@@ -59,10 +73,14 @@ def _out(policy: EffectivePolicy) -> PolicyOut:
 
 @admin_router.get("/policy")
 async def get_effective_policy(
-    _admin: AdminDep, policies: PoliciesDep, exam_id: Annotated[uuid.UUID | None, Query()] = None
+    _admin: AdminDep,
+    policies: PoliciesDep,
+    exam_id: Annotated[uuid.UUID | None, Query()] = None,
+    exam_slug: Annotated[str | None, Query(max_length=64)] = None,
 ) -> PolicyOut:
-    """The policy in force for an exam (or the global one), and where it came from."""
-    return _out(await policies.get_effective(exam_id))
+    """The policy in force for an exam (by slug or id) or the global one, and where it came from."""
+    scope = await _scope(policies, exam_id, exam_slug)
+    return await _out(policies, await policies.get_effective(scope))
 
 
 @admin_router.put("/policy")
@@ -70,10 +88,11 @@ async def publish_policy(
     admin: AdminDep, policies: PoliciesDep, body: PolicyPublishIn
 ) -> PolicyOut:
     """Publish a new version for the scope. Old versions are kept for reproducibility."""
+    scope = await _scope(policies, body.exam_id, body.exam_slug)
     published = await policies.publish_version(
-        admin.id, exam_id=body.exam_id, values=body.values, note=body.note
+        admin.id, exam_id=scope, values=body.values, note=body.note
     )
-    return _out(published)
+    return await _out(policies, published)
 
 
 # ── students ─────────────────────────────────────────────────────────────────────────────────
