@@ -65,6 +65,11 @@ from app.modules.courses.models import (
     LectureTopic,
     VideoAsset,
 )
+from app.modules.currentaffairs.models import (
+    CurrentAffairsItem,
+    CurrentAffairsItemExam,
+    CurrentAffairsTranslation,
+)
 from app.modules.dailyquiz.models import DailyQuiz
 from app.modules.engagement.models import UserDailyGoal
 from app.modules.examevents.models import ExamEvent
@@ -139,6 +144,9 @@ __all__ = [
     "LectureTopic",
     "MistakeBookEntry",
     "Announcement",
+    "CurrentAffairsItem",
+    "CurrentAffairsItemExam",
+    "CurrentAffairsTranslation",
     "DailyQuiz",
     "InboxItem",
     "NotificationDelivery",

@@ -69,6 +69,7 @@ def create_app(
         app.state.engagement = container.engagement
         app.state.daily_quiz = container.daily_quiz
         app.state.announcements = container.announcements
+        app.state.current_affairs = container.current_affairs
         app.state.staff_users = container.staff_users
         app.state.action_log = container.action_log
         app.state.dashboard = container.dashboard
