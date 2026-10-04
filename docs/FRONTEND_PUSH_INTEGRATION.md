@@ -334,3 +334,35 @@ Show a one-time notice when `rebuilt` is not null ("Your plan was updated becaus
 ### 9.5 Errors
 
 `400 exam_date_required`, `400 invalid_exam_date`, `409 idempotency_key_reused` (the key was used for a different exam), `404 exam_not_found`, `404 no_active_plan` (for `current`).
+
+## 10. The inbox, the streak and the daily goal (phase 16)
+
+These replace the mock adapters in the website (`src/lib/mock/inbox.ts`, `src/lib/mock/streak.ts`). The shapes are the ones the mocks already use, so no screen changes.
+
+### 10.1 The inbox (the bell)
+
+Every exam-date, reminder and "plan rebuilt" notification is also written to the student's inbox. **The inbox does not depend on push:** a student who never turned push on, or has no device, still gets the row for every exam they follow (and for their stage). Rows are written in the student's language (`preferred_language`) when the notification is created.
+
+| Route | Answer |
+|---|---|
+| `GET /notifications/inbox?limit&cursor&unread_only` | `{ items, next_cursor, has_more }`, newest first. Item: `{ id, category, title, body, deep_link, created_at, read_at }` |
+| `GET /notifications/inbox/unread-count` | `{ "count": 3 }` (cheap; poll it for the bell badge) |
+| `POST /notifications/inbox/{id}/read` | the item with `read_at`; repeating keeps the first time |
+| `POST /notifications/inbox/read-all` | `{ "marked": 3 }` |
+| `DELETE /notifications/inbox/{id}` | `204` |
+
+`category` is `exam_events` today (`announcement` and `general` come later). `deep_link` is an app path (`/dates?exam=ssc-cgl`, or `/study-plan` for a rebuilt plan); follow it only if it starts with `/` and not `//`. Someone else's id is `404 notification_not_found`. All answers are `Cache-Control: private, no-store`.
+
+A push that arrives while the site is open is already in the inbox: do not add it locally when the real routes are on (that is what `addLocal` is for in the mock), or the row shows twice.
+
+### 10.2 Streak and daily goal
+
+| Route | Answer |
+|---|---|
+| `GET /users/me/streak` | `{ current_streak, longest_streak, last_7_days: [{ date, active, count }], today: { done, target, unit: "questions" } }` |
+| `GET /users/me/daily-goal` | `{ target, unit: "questions", is_default }` |
+| `PUT /users/me/daily-goal` | body `{ target: 1..500, unit?: "questions" }`, answers like the GET |
+
+The rule: a day (India time, midnight to midnight) is **active** when the student answered at least their goal in tests they finished (submitted, or submitted by the timer). A daily quiz and an AI practice test are tests, so they count the same. Today does not break a run until the day is over. The streak is worked out from the attempts each time, not stored, so changing the goal changes which past days count. The default goal is 10 questions. The longest streak looks back about 800 days.
+
+`last_7_days` runs from six days ago to today, oldest first. `count` is questions answered that day.
