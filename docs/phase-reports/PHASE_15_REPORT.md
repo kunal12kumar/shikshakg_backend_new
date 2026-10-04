@@ -70,7 +70,7 @@ Measured against the running stack: item creation, job completion and question-l
 | `tests/unit/test_route_policies.py` (route-coverage guard) | pass |
 | Models match migrations (`test_orm_models_match_the_migrated_schema`) | pass |
 | Admin console end-to-end suite (115 checks, against the Phase 14 backend) | pass; it does not exercise the Phase 15 routes yet |
-| Full backend suite | FULL_SUITE_RESULT |
+| Full backend suite (`python -m uv run pytest`, 14 min) | 1158 passed, 1 skipped (the Tesseract test, no Tesseract installed). An earlier run stopped at one failure in `test_pyq.py::test_concurrent_reports_pull_a_question_into_review_exactly_once`, which passes alone and did not fail again in the full run: a load-dependent flake, not caused by this phase |
 
 New test functions: 14, plus an extended refund test and the `editor` fixture.
 

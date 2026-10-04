@@ -35,7 +35,7 @@ Branch `phase/15-fixes-and-small-gaps` (from `phase/14-stage-dates-auto-rebuild`
 | 4 | I had reported that a finished import job showed before its questions could be listed. Measured against the live API, the job's items, its completion and the question list all agree within about 70 ms. The admin test had clicked the first row of the job list, which was a finished job from an earlier run. | No backend change. The test now opens the job by its own file name. The wrong row was removed from the console's list of backend gaps. |
 | 5 | Subjects and subtopics have no description column, but creating one with a description succeeded and discarded the text. | Creating one with a description is refused, the same way updating already was. Topics, the only level with a description, keep it. |
 | 6 | A new blueprint version showed `2` in the create answer and `2.000` when read back. | The create path reloads the stored row, so both read the same. |
-| 7 | One full-suite run stopped at a concurrency test about question reports, which passes on its own and passed again alone. | Treated as a load flake and recorded below; the run was repeated without stopping at the first failure. |
+| 7 | One full-suite run stopped at a concurrency test about question reports, which passes on its own and passed again alone. | The full suite was run again without stopping at the first failure and passed (1158 passed, 1 skipped), so it was a load flake. It is still the test to look at first if the suite fails under load. |
 
 ## Not finished or not verified
 
