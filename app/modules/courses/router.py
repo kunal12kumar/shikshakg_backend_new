@@ -331,6 +331,14 @@ async def update_lecture(
     return await admin.update_lecture(staff.id, lecture_id, data)
 
 
+@admin_router.delete("/lectures/{lecture_id}")
+async def delete_lecture(
+    lecture_id: uuid.UUID, staff: StaffDep, admin: CoursesAdminDep
+) -> CourseAdminOut:
+    """Delete a draft or archived lecture no student has touched; answers with the new outline."""
+    return await admin.delete_lecture(staff.id, lecture_id)
+
+
 @admin_router.put("/lectures/{lecture_id}/topics")
 async def set_lecture_topics(
     lecture_id: uuid.UUID, data: LectureTopicsIn, staff: StaffDep, admin: CoursesAdminDep

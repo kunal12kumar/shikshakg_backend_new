@@ -24,7 +24,10 @@ from app.modules.courses.models import (
     ContentStatus,
     Course,
     CourseSection,
+    Bookmark,
     Lecture,
+    LectureNote,
+    LectureProgress,
     LectureResource,
     LectureTopic,
     ResourceKind,
@@ -357,6 +360,71 @@ class CourseAdminService:
     async def get_lecture(self, lecture_id: uuid.UUID) -> LectureAdminOut:
         async with self._sessions() as session:
             return await _admin_lecture(session, await _lecture(session, lecture_id))
+
+    async def delete_lecture(self, actor: uuid.UUID, lecture_id: uuid.UUID) -> CourseAdminOut:
+        """Remove a draft or archived lecture that no student has touched.
+
+        A published lecture is refused (unpublish it first: a published course must keep a
+        published lecture). Progress, notes and bookmarks belong to students, so a lecture that
+        has any is archived instead of deleted. The video and files are removed from storage
+        after the database commit."""
+        async with self._sessions() as session, session.begin():
+            lecture = await _lecture(session, lecture_id, lock=True)
+            await _course(session, lecture.course_id, lock=True)
+            if lecture.status == ContentStatus.PUBLISHED:
+                raise ConflictError(
+                    "Move the lecture back to draft or archive it before deleting it.",
+                    code="lecture_published",
+                )
+            counts = {
+                "progress": await session.scalar(
+                    select(func.count()).where(LectureProgress.lecture_id == lecture.id)
+                ),
+                "notes": await session.scalar(
+                    select(func.count()).where(LectureNote.lecture_id == lecture.id)
+                ),
+                "bookmarks": await session.scalar(
+                    select(func.count()).where(Bookmark.lecture_id == lecture.id)
+                ),
+            }
+            if any(counts.values()):
+                raise ConflictError(
+                    "Students have progress, notes or bookmarks on this lecture. Archive it instead.",
+                    code="lecture_has_student_data",
+                    details=counts,
+                )
+            keys = list(
+                await session.scalars(
+                    select(LectureResource.storage_key).where(
+                        LectureResource.lecture_id == lecture.id,
+                        LectureResource.storage_key.is_not(None),
+                    )
+                )
+            )
+            asset = (
+                await session.get(VideoAsset, lecture.video_asset_id)
+                if lecture.video_asset_id
+                else None
+            )
+            course_id, title = lecture.course_id, lecture.title
+            await session.delete(lecture)  # topics and resources go with it (ON DELETE CASCADE)
+            await session.flush()
+            if asset is not None:
+                keys.append(asset.storage_key)
+                await session.delete(asset)
+                await session.flush()
+            await _audit(
+                session,
+                actor,
+                "lecture_deleted",
+                "lecture",
+                lecture_id,
+                before={"title": title, "status": str(lecture.status)},
+            )
+            out = await _admin_course(session, course_id)
+        for key in keys:
+            await self._storage.delete(key)
+        return out
 
     async def reorder_lectures(
         self, actor: uuid.UUID, chapter_id: uuid.UUID, data: ReorderIn

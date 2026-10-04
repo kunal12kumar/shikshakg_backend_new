@@ -1,6 +1,7 @@
 """Courses end to end over HTTP: the public outline, access-gated playback and downloads, progress,
 bookmarks, notes, related links and the admin build/order/upload flow."""
 
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -10,7 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.catalog.models import Topic
-from app.modules.courses.models import LectureProgress
+from app.modules.courses.models import Lecture, LectureProgress
+from app.platform.storage.local import ObjectNotFoundError
 from tests.assessment_helpers import import_paper
 from tests.course_helpers import (
     FORBIDDEN_IN_OUTLINE,
@@ -572,3 +574,58 @@ async def test_a_different_student_sees_their_own_progress_only(
     )
     assert progress.json()["completed_lectures"] == 0
     assert progress.json()["lectures"] == []
+
+
+async def test_a_lecture_can_be_deleted_only_when_it_is_not_published_and_no_student_touched_it(
+    app: Any,
+    client: AsyncClient,
+    staff: dict[str, Any],
+    learner: dict[str, Any],
+    course: dict[str, Any],
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    from app.modules.courses.models import VideoAsset
+
+    first, second = course["lectures"]
+    h = bearer(staff)
+
+    # Published: refused with the way out.
+    refused = await client.delete(f"/api/v1/admin/lectures/{second}", headers=h)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "lecture_published")
+
+    # A student's progress, note or bookmark keeps it (archive instead).
+    await client.put(
+        f"/api/v1/lectures/{first}/progress",
+        headers=bearer(learner),
+        json={"position_seconds": 10, "watched_seconds": 10, "client_seq": 1},
+    )
+    await client.patch(f"/api/v1/admin/lectures/{first}", headers=h, json={"status": "draft"})
+    kept = await client.delete(f"/api/v1/admin/lectures/{first}", headers=h)
+    assert (kept.status_code, kept.json()["error"]["code"]) == (409, "lecture_has_student_data")
+    assert kept.json()["error"]["details"]["progress"] == 1
+
+    # Draft with nothing from students: gone, with its video row and file, and the outline says so.
+    async with session_factory() as session:
+        key = await session.scalar(
+            select(VideoAsset.storage_key)
+            .join(Lecture, Lecture.video_asset_id == VideoAsset.id)
+            .where(Lecture.id == uuid.UUID(second))
+        )
+    assert key and app.state.storage.path_for(key).is_file()
+    await client.patch(f"/api/v1/admin/lectures/{second}", headers=h, json={"status": "draft"})
+    deleted = await client.delete(f"/api/v1/admin/lectures/{second}", headers=h)
+    assert deleted.status_code == 200, deleted.text
+    remaining = [
+        lecture["id"]
+        for section in deleted.json()["sections"]
+        for chapter in section["chapters"]
+        for lecture in chapter["lectures"]
+    ]
+    assert remaining == [first]
+    async with session_factory() as session:
+        assert await session.get(Lecture, uuid.UUID(second)) is None
+        assert await session.scalar(select(VideoAsset.id).where(VideoAsset.storage_key == key)) is None
+    with pytest.raises(ObjectNotFoundError):  # the file is gone
+        app.state.storage.path_for(key)
+    assert (await client.delete(f"/api/v1/admin/lectures/{second}", headers=h)).status_code == 404
+    assert (await client.delete(f"/api/v1/admin/lectures/{first}", headers=bearer(learner))).status_code == 403
