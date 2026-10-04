@@ -45,6 +45,14 @@ class ActionLogService:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = session_factory
 
+    async def entity_types(self) -> list[str]:
+        """The kinds of thing the log has entries for, so a filter lists what really exists."""
+        async with self._sessions() as session:
+            rows = await session.scalars(
+                select(AdminAuditLog.entity_type).distinct().order_by(AdminAuditLog.entity_type)
+            )
+            return list(rows.all())
+
     async def list_page(
         self,
         page: PageParams,

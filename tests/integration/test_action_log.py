@@ -158,3 +158,15 @@ async def test_only_administrators_can_read_the_log(
     assert (await client.get(LOG, headers=bearer(editor))).status_code == 403
     assert (await client.get(LOG, headers=bearer(staff))).status_code == 200
 
+
+
+async def test_the_entity_types_are_the_ones_the_log_really_has(
+    client: AsyncClient, staff: dict[str, Any], session_factory: Sessions
+) -> None:
+    await log(session_factory, actor_user_id=None, action="x.y", entity_type="zebra_thing", entity_id="1")
+    await log(session_factory, actor_user_id=None, action="x.y", entity_type="alpha_thing", entity_id="1")
+    await log(session_factory, actor_user_id=None, action="x.y", entity_type="alpha_thing", entity_id="2")
+    types = (await client.get(f"{LOG}/entity-types", headers=bearer(staff))).json()
+    assert types == sorted(set(types)) and {"alpha_thing", "zebra_thing", "user"} <= set(types)
+    assert types.count("alpha_thing") == 1
+    assert (await client.get(f"{LOG}/entity-types")).status_code == 401

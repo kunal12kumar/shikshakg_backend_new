@@ -103,6 +103,12 @@ async def action_log(
     )
 
 
+@admin_router.get("/action-log/entity-types")
+async def action_log_entity_types(_admin: AdminDep, service: LogDep) -> list[str]:
+    """The kinds of thing the log has entries for, alphabetically."""
+    return await service.entity_types()
+
+
 @admin_router.get("/dashboard/stats")
 async def dashboard_stats(
     staff: StaffDep, service: DashboardDep, response: Response
