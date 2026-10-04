@@ -17,7 +17,7 @@ The routes named below are proposals. The screens already follow them, so a chan
 | 19 | Done on `phase/19-current-affairs`: the student feed and staff authoring with a review step. Built on the default for D4 (editors write, administrators publish), still to be confirmed by the owner. |
 | 20a | Done on `phase/20a-ai-tutor`: the six student routes, a separate daily tutor quota, safety checks on every reply, and an administrator review screen's routes. Quota numbers are still placeholders (owner to confirm). |
 | 20b | Done on `phase/20b-quiz-from-notes`: a quiz from pasted notes or a PDF. Departure from the plan: the PDF goes up as the raw request body (the backend has no multipart reader), so the website sends text as JSON and a PDF as `application/pdf`. Scanned PDFs are not read yet (no OCR). |
-| 21 | Not started. |
+| 21 | Engineering part done on `phase/21-launch-readiness`: startup gates, a rate-limit floor, authorization tests on every route, dependency audits (both frontends moved to Next.js 16.3.8), a restore drill, a load-test script, the runbook and `docs/LAUNCH_CHECKLIST.md`. Payments, keys, AWS, legal and Hindi review, antivirus and video need you; the checklist lists each. |
 
 ## How the order was chosen
 
