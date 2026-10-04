@@ -48,7 +48,8 @@ The route-policy guard now lists `/admin/users`, `/admin/staff` and `/admin/acti
 | Check | Result |
 |---|---|
 | The 26 new tests, the migration checks and the route guards | pass |
-| Full backend suite | FULL_SUITE_RESULT |
+| Full backend suite (`python -m uv run pytest`, 16 min, run on commit `2a69347`) | 1240 passed, 1 skipped (the Tesseract test, no Tesseract installed): the 1215 of phase 17 plus 25 new tests |
+| The record-kinds route and its test (added after that run) | `test_action_log.py` (8 tests) and the route guards pass together (12 tests) |
 
 ## Files
 

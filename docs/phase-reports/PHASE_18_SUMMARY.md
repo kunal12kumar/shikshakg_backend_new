@@ -50,7 +50,7 @@ The routes and rules are in `shikshakg_admin_frontend/docs/BACKEND_NEEDS.md` (se
 - **"Seen this week"** means last sign-in. A student who stays signed in through a refresh token for weeks without signing in again is not counted, because the sign-in time is set when someone activates, signs in with a password or signs in with Google, not when their session is refreshed.
 - **Reactivating** a person does not restore their old sessions: they sign in again.
 - **Anonymised accounts** cannot be changed here at all.
-- **Full suite:** see the report.
+- **Full suite:** 1240 passed, 1 skipped (Tesseract not installed) on the main commit; the record-kinds route, added after that run, passes its own tests.
 
 ## Decisions I need from you
 
