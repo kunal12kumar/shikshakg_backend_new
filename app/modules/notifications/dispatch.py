@@ -23,6 +23,7 @@ from app.core.config import Settings
 from app.core.logging import get_logger
 from app.core.ids import uuid7
 from app.core.time import utcnow
+from app.modules.announcements.models import Announcement
 from app.modules.catalog.models import Exam
 from app.modules.examevents.models import EventKind, EventStatus, ExamEvent
 from app.modules.examevents.service import today_ist
@@ -257,6 +258,7 @@ class _Claimed:
     ref_id: uuid.UUID
     variant: str
     attempts: int
+    category: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,6 +322,7 @@ async def _claim(
                     NotificationDelivery.ref_id,
                     NotificationDelivery.variant,
                     NotificationDelivery.attempts,
+                    NotificationDelivery.category,
                 )
             )
         ).all()
@@ -341,15 +344,18 @@ async def _deliver(
             u.id: u
             for u in (await session.scalars(select(User).where(User.id.in_(user_ids)))).all()
         }
-        enabled = set(
-            await session.scalars(
-                select(NotificationPreference.user_id).where(
-                    NotificationPreference.user_id.in_(user_ids),
-                    NotificationPreference.category == Category.EXAM_EVENTS.value,
-                    NotificationPreference.enabled.is_(True),
+        # Which categories each student has turned on: (student, category) pairs.
+        enabled = {
+            (uid, category)
+            for uid, category in (
+                await session.execute(
+                    select(NotificationPreference.user_id, NotificationPreference.category).where(
+                        NotificationPreference.user_id.in_(user_ids),
+                        NotificationPreference.enabled.is_(True),
+                    )
                 )
-            )
-        )
+            ).all()
+        }
         devices: dict[uuid.UUID, list[PushDevice]] = defaultdict(list)
         for device in (
             await session.scalars(
@@ -381,11 +387,19 @@ async def _deliver(
                 )
             ).all()
         }
+        announcements = {
+            a.id: a
+            for a in (
+                await session.scalars(select(Announcement).where(Announcement.id.in_(ref_ids)))
+            ).all()
+        }
 
     for claimed in batch:
         user = users.get(claimed.user_id)
-        pair = events.get(claimed.ref_id)
-        if user is None or pair is None:
+        is_announcement = claimed.category == Category.ANNOUNCEMENTS.value
+        pair = None if is_announcement else events.get(claimed.ref_id)
+        announcement = announcements.get(claimed.ref_id) if is_announcement else None
+        if user is None or (pair is None and announcement is None):
             outcome = _Outcome(DeliveryStatus.SKIPPED_STALE, "event or student is gone")
             invalid: list[uuid.UUID] = []
         else:
@@ -397,7 +411,8 @@ async def _deliver(
                 claimed,
                 user,
                 pair,
-                enabled=user.id in enabled,
+                announcement=announcement,
+                enabled=(user.id, claimed.category) in enabled,
                 devices=devices.get(user.id, []),
                 sent_today=sent_today,
                 now=now,
@@ -414,22 +429,29 @@ async def _decide_and_send(
     settings: Settings,
     claimed: _Claimed,
     user: User,
-    pair: tuple[ExamEvent, Exam],
+    pair: tuple[ExamEvent, Exam] | None,
     *,
+    announcement: Announcement | None = None,
     enabled: bool,
     devices: list[PushDevice],
     sent_today: int,
     now: datetime,
     tz: ZoneInfo | timezone,
 ) -> tuple[_Outcome, list[uuid.UUID]]:
-    event, exam = pair
     today = now.astimezone(policy.IST).date()
-    if event.status != EventStatus.PUBLISHED.value:
-        return _Outcome(DeliveryStatus.SKIPPED_STALE, "event is no longer published"), []
-    when = event_date(event.kind, event.starts_on, event.ends_on)
-    offset = next((d for d, v in REMINDER_OFFSETS.items() if v == claimed.variant), None)
-    if offset is not None and (when - today).days not in (offset, offset - 1):
-        return _Outcome(DeliveryStatus.SKIPPED_STALE, "the date has moved or passed"), []
+    if announcement is not None:
+        # A cancelled announcement is never delivered; a sent or sending one is.
+        if announcement.status not in ("sending", "sent"):
+            return _Outcome(DeliveryStatus.SKIPPED_STALE, "the announcement was not sent"), []
+    else:
+        assert pair is not None  # noqa: S101
+        event, exam = pair
+        if event.status != EventStatus.PUBLISHED.value:
+            return _Outcome(DeliveryStatus.SKIPPED_STALE, "event is no longer published"), []
+        when = event_date(event.kind, event.starts_on, event.ends_on)
+        offset = next((d for d, v in REMINDER_OFFSETS.items() if v == claimed.variant), None)
+        if offset is not None and (when - today).days not in (offset, offset - 1):
+            return _Outcome(DeliveryStatus.SKIPPED_STALE, "the date has moved or passed"), []
     if not enabled:
         return _Outcome(DeliveryStatus.SKIPPED_PREFERENCE, "turned off"), []
     if not devices:
@@ -445,18 +467,29 @@ async def _decide_and_send(
     if quiet_end is not None:
         return _Outcome(DeliveryStatus.PENDING, "quiet hours", not_before=quiet_end), []
 
-    exam_name = _exam_name(exam, user.preferred_language)
-    title, body = content.render(
-        user.preferred_language,
-        claimed.variant,
-        content.EventFacts(exam_name, event.title, when, event.certainty),
-    )
-    data = {
-        "type": "exam_event",
-        "exam_slug": exam.slug,
-        "event_id": str(event.id),
-        "variant": claimed.variant,
-    }
+    data: dict[str, str]
+    if announcement is not None:
+        title = content.clip(announcement.title, content.MAX_TITLE)
+        body = content.clip(announcement.body, content.MAX_BODY)
+        data = {
+            "type": "announcement",
+            "announcement_id": str(announcement.id),
+            "deep_link": announcement.deep_link or "",
+        }
+    else:
+        assert pair is not None  # noqa: S101
+        exam_name = _exam_name(exam, user.preferred_language)
+        title, body = content.render(
+            user.preferred_language,
+            claimed.variant,
+            content.EventFacts(exam_name, event.title, when, event.certainty),
+        )
+        data = {
+            "type": "exam_event",
+            "exam_slug": exam.slug,
+            "event_id": str(event.id),
+            "variant": claimed.variant,
+        }
     delivered = 0
     transient = 0
     invalid: list[uuid.UUID] = []

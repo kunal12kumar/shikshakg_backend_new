@@ -67,6 +67,8 @@ def create_app(
         app.state.notifications = container.notifications
         app.state.inbox = container.inbox
         app.state.engagement = container.engagement
+        app.state.daily_quiz = container.daily_quiz
+        app.state.announcements = container.announcements
         app.state.study_plans = container.study_plans
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:

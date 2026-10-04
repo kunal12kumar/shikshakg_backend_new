@@ -95,3 +95,7 @@ def render(language: str, variant: str, facts: EventFacts) -> tuple[str, str]:
 
 def _clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+# For text that is not built from an exam event (an announcement is written by staff).
+clip = _clip

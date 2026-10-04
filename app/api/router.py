@@ -26,6 +26,9 @@ from app.modules.courses.router import student_router as courses_student_router
 from app.modules.examevents.router import admin_router as exam_events_admin_router
 from app.modules.examevents.router import router as exam_events_router
 from app.modules.identity.router import auth_router, users_router
+from app.modules.announcements.router import admin_router as announcements_admin_router
+from app.modules.dailyquiz.router import admin_router as daily_quiz_admin_router
+from app.modules.dailyquiz.router import router as daily_quiz_router
 from app.modules.engagement.router import router as engagement_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.pdf_extraction.router import admin_router as pdf_admin_router
@@ -69,5 +72,8 @@ api_v1.include_router(exam_events_router)
 api_v1.include_router(exam_events_admin_router)
 api_v1.include_router(notifications_router)
 api_v1.include_router(engagement_router)
+api_v1.include_router(daily_quiz_router)
+api_v1.include_router(daily_quiz_admin_router)
+api_v1.include_router(announcements_admin_router)
 api_v1.include_router(study_plans_router)
 api_v1.include_router(files_router)

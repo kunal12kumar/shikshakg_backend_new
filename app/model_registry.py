@@ -28,6 +28,7 @@ from app.modules.assessments.models import (
     TestSection,
     TestSeries,
 )
+from app.modules.announcements.models import Announcement
 from app.modules.catalog.models import (
     BlueprintSection,
     Exam,
@@ -64,6 +65,7 @@ from app.modules.courses.models import (
     LectureTopic,
     VideoAsset,
 )
+from app.modules.dailyquiz.models import DailyQuiz
 from app.modules.engagement.models import UserDailyGoal
 from app.modules.examevents.models import ExamEvent
 from app.modules.identity.models import (
@@ -136,6 +138,8 @@ __all__ = [
     "LectureResource",
     "LectureTopic",
     "MistakeBookEntry",
+    "Announcement",
+    "DailyQuiz",
     "InboxItem",
     "NotificationDelivery",
     "NotificationPreference",

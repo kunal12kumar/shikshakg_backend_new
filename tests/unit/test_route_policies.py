@@ -91,7 +91,7 @@ def test_admin_routes_require_a_staff_role() -> None:
 
 
 # Money and refunds are for administrators only; content editors are staff but must not reach them.
-ADMIN_ONLY_PREFIXES = ("/api/v1/admin/products", "/api/v1/admin/orders", "/api/v1/admin/refunds", "/api/v1/admin/entitlements", "/api/v1/admin/ai", "/api/v1/admin/analytics")
+ADMIN_ONLY_PREFIXES = ("/api/v1/admin/products", "/api/v1/admin/orders", "/api/v1/admin/refunds", "/api/v1/admin/entitlements", "/api/v1/admin/ai", "/api/v1/admin/analytics", "/api/v1/admin/announcements")
 
 
 def _allowed_roles(calls: set[Callable[..., Any]]) -> set[str]:

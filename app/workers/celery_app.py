@@ -36,6 +36,7 @@ celery_app = Celery(
         "app.workers.tasks.recommendations",
         "app.workers.tasks.notifications",
         "app.workers.tasks.examevents",
+        "app.workers.tasks.announcements",
     ],
 )
 
@@ -64,6 +65,7 @@ celery_app.conf.update(
         "assessments.*": {"queue": "default"},
         "notifications.*": {"queue": "default"},
         "examevents.*": {"queue": "default"},
+        "announcements.*": {"queue": "default"},
         "ai.sweep_embeddings": {"queue": "default"},
         "ai.sweep_practice_jobs": {"queue": "default"},
         "ai.*": {"queue": "ai"},
@@ -135,6 +137,11 @@ celery_app.conf.update(
             "task": "notifications.schedule_reminders",
             "schedule": crontab(hour=2, minute=30),  # 08:00 IST, after quiet hours
             "options": {"expires": 3600},
+        },
+        "announcements-send-due": {
+            "task": "announcements.send_due",
+            "schedule": 60.0,
+            "options": {"expires": 55},
         },
         "commerce-reconcile-orders": {
             "task": "commerce.reconcile_orders",

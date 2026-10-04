@@ -159,7 +159,10 @@ async def test_everything_is_off_until_the_student_turns_it_on(
 ) -> None:
     assert (await client.get(PREFS)).status_code == 401
     prefs = (await client.get(PREFS, headers=bearer(student))).json()
-    assert prefs["categories"] == [{"category": "exam_events", "enabled": False}]
+    assert prefs["categories"] == [
+        {"category": "exam_events", "enabled": False},
+        {"category": "announcements", "enabled": False},
+    ]
     assert prefs["has_active_device"] is False
     assert (prefs["quiet_hours_start"], prefs["quiet_hours_end"]) == (21, 7)
     assert prefs["daily_limit"] == 3

@@ -33,6 +33,8 @@ from app.modules.examevents.service import ExamEventService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
+from app.modules.announcements.service import AnnouncementService
+from app.modules.dailyquiz.service import DailyQuizService
 from app.modules.engagement.service import EngagementService
 from app.modules.notifications.inbox import InboxService
 from app.modules.notifications.service import NotificationService
@@ -87,6 +89,8 @@ class Container:
     notifications: NotificationService
     inbox: InboxService
     engagement: EngagementService
+    daily_quiz: DailyQuizService
+    announcements: AnnouncementService
     study_plans: StudyPlanService
 
     async def close(self) -> None:
@@ -255,6 +259,8 @@ def build_container(
         ),
         inbox=InboxService(session_factory),
         engagement=EngagementService(session_factory),
+        daily_quiz=DailyQuizService(session_factory),
+        announcements=AnnouncementService(session_factory),
         study_plans=StudyPlanService(
             session_factory,
             MasteryParams(

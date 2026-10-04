@@ -31,6 +31,7 @@ class Platform(StrEnum):
 
 class Category(StrEnum):
     EXAM_EVENTS = "exam_events"
+    ANNOUNCEMENTS = "announcements"
 
 
 class DeliveryStatus(StrEnum):
@@ -95,8 +96,8 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, Base):
     dedupe_key: Mapped[uuid.UUID]  # one per producing event or reminder
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     category: Mapped[str] = mapped_column(String(20))
-    ref_id: Mapped[uuid.UUID]  # what it is about (the exam event); the text is built at send time
-    variant: Mapped[str] = mapped_column(String(10))  # new, changed, t7, t1, plan
+    ref_id: Mapped[uuid.UUID]  # what it is about (the exam event, or the announcement); text is built at send time
+    variant: Mapped[str] = mapped_column(String(10))  # new, changed, t7, t1, plan, announce
     status: Mapped[str] = mapped_column(
         String(20), server_default=text(f"'{DeliveryStatus.PENDING}'")
     )
@@ -111,7 +112,9 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, Base):
         UniqueConstraint("dedupe_key", "user_id"),
         CheckConstraint(_in("category", Category), name="category_valid"),
         CheckConstraint(_in("status", DeliveryStatus), name="status_valid"),
-        CheckConstraint("variant IN ('new', 'changed', 't7', 't1', 'plan')", name="variant_valid"),
+        CheckConstraint(
+            "variant IN ('new', 'changed', 't7', 't1', 'plan', 'announce')", name="variant_valid"
+        ),
         CheckConstraint("(status = 'sent') = (sent_at IS NOT NULL)", name="sent_consistent"),
         # Query: the due notifications (the sender's claim).
         Index(
