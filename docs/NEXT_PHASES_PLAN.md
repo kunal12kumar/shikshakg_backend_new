@@ -6,6 +6,14 @@ Sources: `shikshakg_admin_frontend/docs/BACKEND_NEEDS.md` (route contracts and r
 
 The routes named below are proposals. The screens already follow them, so a change is cheap now and costs a frontend edit later. Every phase follows the usual workflow: a `PHASE_n_SUMMARY.md` (problems and fixes) and a report, then a `phase/<n>-...` branch pushed to GitHub, never a pull request.
 
+## Status
+
+| Phase | Status |
+|---|---|
+| 15 | Done on `phase/15-fixes-and-small-gaps`. 15.10 turned out not to be a backend bug (see its report). |
+| 16 | Done on `phase/16-inbox-streak-goal`. Two departures from this plan: the streak is derived from test attempts instead of a stored per-day table, and inbox rows go to every follower regardless of push settings. Both are explained in its summary. |
+| 17 to 21 | Not started. |
+
 ## How the order was chosen
 
 1. **Cheap fixes first.** Eleven small items are blocking, misleading or insecure. One phase clears them all.
