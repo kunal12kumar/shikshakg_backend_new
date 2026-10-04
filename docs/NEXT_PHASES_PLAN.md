@@ -16,7 +16,8 @@ The routes named below are proposals. The screens already follow them, so a chan
 | 18 | Done on `phase/18-staff-operations`: users and roles (with the last-administrator rule under a lock), the action log with secrets hidden, and the home numbers. The blocked state is `suspended`, the existing one, not "disabled". |
 | 19 | Done on `phase/19-current-affairs`: the student feed and staff authoring with a review step. Built on the default for D4 (editors write, administrators publish), still to be confirmed by the owner. |
 | 20a | Done on `phase/20a-ai-tutor`: the six student routes, a separate daily tutor quota, safety checks on every reply, and an administrator review screen's routes. Quota numbers are still placeholders (owner to confirm). |
-| 20b and 21 | Not started. |
+| 20b | Done on `phase/20b-quiz-from-notes`: a quiz from pasted notes or a PDF. Departure from the plan: the PDF goes up as the raw request body (the backend has no multipart reader), so the website sends text as JSON and a PDF as `application/pdf`. Scanned PDFs are not read yet (no OCR). |
+| 21 | Not started. |
 
 ## How the order was chosen
 
@@ -173,6 +174,7 @@ Most of this is not code. Start the owner items now because they take calendar t
 | Real payments | The `rzp_test_` key is rejected with 401. Get valid test keys, run one real purchase and one real refund end to end, then go live with live keys and the webhook secret. The website's buy test and the console's refund screen have never run against real Razorpay. |
 | Key rotation | Rotate the Firebase service key that was shared in chat. Generate the VAPID key for web push. |
 | Video at scale | Presigned direct-to-S3 multipart upload with progress for the console, then HLS transcoding and a CDN, replacing the single MP4 on local disk. |
+| Antivirus | Run a ClamAV (`clamd`) server next to the API and set `CLAMAV_HOST` and `UPLOAD_SCAN_REQUIRED=true`. Until then uploaded PDFs only get the structural screen. |
 | Environment | AWS staging, then production: secrets in the secret store, `TRUSTED_PROXY_HOPS` set for the real proxy chain, CORS limited to the real origins, backups and a restore drill. |
 | Security pass | Rate limits on every new route, an authorisation test per admin route (editor, student and anonymous each refused), dependency audit, and a review of what each new route logs. |
 | Content | Lawyer review of `/terms` and `/privacy`, native-speaker review of the Hindi strings, and a real Hindi compilation PDF trial through the extraction screen. |

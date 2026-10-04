@@ -426,3 +426,21 @@ All routes need a signed-in student. They match the website's `lib/api/tutor.ts`
 - **Errors to show kindly:** 429 `ai_quota_exceeded` (`details.resets_at`, `details.limit`; a limit of 0 means the tutor is for students who bought the exam), 502 `tutor_unavailable` and 502 `tutor_reply_blocked` (neither stores the message nor costs anything: let the student try again or rephrase), 404 `session_not_found` (also for someone else's chat).
 - Replies are plain text with optional `**bold**` and `-` bullets. They never contain links; do not turn text into links.
 - Each reply costs one unit. The free and paid daily numbers are policy values (`tutor_free_daily_units`, `tutor_exam_daily_units`), placeholders until the owner confirms them.
+
+## 14. Quiz from notes or a PDF (phase 20b)
+
+Two routes, one job, polled like any practice test. **This differs from `lib/api/fromSource.ts`, which sends one multipart form: the backend has no multipart reader, so text is JSON and a PDF is the raw body.** All need a signed-in student and an `Idempotency-Key` header (400 `idempotency_key_required` without one). A retry with the same key returns the same job and charges once.
+
+| Route | Body |
+|---|---|
+| `POST /ai/practice-tests/from-source` | JSON `{exam_slug, text, count, difficulty}` |
+| `POST /ai/practice-tests/from-source/pdf?exam_slug=...&count=...&difficulty=...` | the PDF file as the body, `Content-Type: application/pdf` |
+
+`count` is 1 to 100 (the exam's policy caps it, default 30: 400 `count_too_large`), `difficulty` is `easy`, `medium`, `hard` or `mixed` (default). Both answer **202** with the same job as `/ai/practice-tests`: `{job_id, status, test_id, test_status, requested, selected, error_code, created_at}`. Poll `GET /ai/practice-tests/{job_id}` (the same route), and when `test_status` is `ready` start the test with `POST /tests/{test_id}/attempts`.
+
+- **Limits (the website's `SOURCE_LIMITS` are right):** text 200 to 20,000 characters, PDF up to 10 MB and 30 pages.
+- **Refused on the request** (nothing is charged or stored): `text_too_short`, `text_too_long`, `empty_file`, `invalid_pdf`, `too_many_pages`, `unsafe_file` (the PDF has scripts or embedded files, or failed the antivirus check; tell the student to print it to a new PDF), `scan_unavailable` (try later), `unsupported_media_type`, 413 `file_too_large`, 404 `exam_not_found`, 429 `ai_quota_exceeded` or `rate_limited` (4 requests a minute).
+- **Job ends `failed`** (the unit is given back): `no_text_layer` (a scanned PDF: say "paste the text instead"), `no_questions_generated` (the notes had too few facts or nothing usable), `model_unavailable`, `internal_error`. `partial` means fewer questions than asked: show how many (`selected`).
+- **Quota:** the same AI quota as practice tests, one unit per request. Read it with `GET /ai/quota?exam_slug=...`.
+- **Language:** the student's preferred language. The quiz is private: it never appears for anyone else, and does not change topic mastery or readiness. Each question's explanation (shown after submitting) ends with the sentence from the notes that backs the answer.
+- Questions on a PDF's text only: images, tables read as images and scanned pages are not read.
