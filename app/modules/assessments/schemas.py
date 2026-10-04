@@ -265,6 +265,18 @@ class QuestionReplaceIn(BaseModel):
     question_id: uuid.UUID
 
 
+class TestQuestionAdminOut(BaseModel):
+    """One slot of a test, for staff: where it sits and which question fills it."""
+
+    position: int
+    question_id: uuid.UUID
+    section_id: uuid.UUID
+    status: str
+    preview: str
+    marks: Decimal
+    negative_marks: Decimal
+
+
 class TestAdminOut(TestSummaryOut):
     exam_slug: str
     test_series_id: uuid.UUID | None
@@ -275,3 +287,5 @@ class TestAdminOut(TestSummaryOut):
     locked_at: datetime | None
     owner_user_id: uuid.UUID | None
     sections: list[SectionOut]
+    # Filled when one test is read; left out of the list, where it would cost a query per test.
+    questions: list[TestQuestionAdminOut] | None = None

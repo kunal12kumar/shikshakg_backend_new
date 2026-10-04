@@ -602,3 +602,39 @@ async def test_revoking_the_entitlement_blocks_new_attempts_but_keeps_the_result
         f"/api/v1/attempts/{attempt['attempt_id']}/result", headers=bearer(entitled)
     )
     assert result.status_code == 200, "a student keeps their own past results"
+
+
+async def test_admin_test_detail_lists_each_slot_and_the_list_does_not(
+    client: AsyncClient,
+    staff: dict[str, Any],
+    test_row: dict[str, Any],
+    session_factory: Sessions,
+) -> None:
+    """Staff replace a question by position, so reading one test shows what sits in each slot."""
+    url = f"/api/v1/admin/tests/{test_row['id']}"
+    detail = (await client.get(url, headers=bearer(staff))).json()
+    slots = detail["questions"]
+    assert [s["position"] for s in slots] == list(range(1, detail["total_questions"] + 1))
+    assert all(s["status"] == "published" and s["preview"] for s in slots)
+    assert {s["section_id"] for s in slots} <= {s["id"] for s in detail["sections"]}
+    assert len({s["question_id"] for s in slots}) == len(slots)
+
+    await import_paper(client, staff, session_factory, "SSC_CGL_2023_T1_S2", year=2023, count=1)
+    async with session_factory() as session:
+        spare_id = str(
+            await session.scalar(
+                select(Question.id)
+                .join(ExamPaper, ExamPaper.id == Question.paper_id)
+                .where(ExamPaper.paper_code == "SSC_CGL_2023_T1_S2")
+            )
+        )
+    replaced = await client.put(
+        f"{url}/questions/2", headers=bearer(staff), json={"question_id": spare_id}
+    )
+    assert replaced.status_code == 200, replaced.text
+    assert {s["position"]: s["question_id"] for s in replaced.json()["questions"]}[2] == spare_id
+    after = (await client.get(url, headers=bearer(staff))).json()["questions"]
+    assert after[1]["question_id"] == spare_id and after[0]["question_id"] == slots[0]["question_id"]
+
+    listed = (await client.get("/api/v1/admin/tests", headers=bearer(staff))).json()["items"]
+    assert listed and all(t["questions"] is None for t in listed)

@@ -32,6 +32,7 @@ from app.modules.assessments.schemas import (
     SeriesCreateIn,
     SeriesUpdateIn,
     TestAdminOut,
+    TestQuestionAdminOut,
     TestFromPaperIn,
     TestUpdateIn,
 )
@@ -42,6 +43,7 @@ from app.modules.questions.models import (
     PaperStatus,
     Question,
     QuestionStatus,
+    QuestionTranslation,
     SourceType,
 )
 from app.platform.audit import record_admin_action
@@ -242,7 +244,10 @@ class AssessmentAdminService:
             items, next_cursor, has_more = build_page(
                 rows, limit=page.limit, cursor_key=lambda t: (t.id,)
             )
-            out = [(await _admin_out(session, t)).model_dump(mode="json") for t in items]
+            out = [
+                (await _admin_out(session, t, with_questions=False)).model_dump(mode="json")
+                for t in items
+            ]
         return {"items": out, "next_cursor": next_cursor, "has_more": has_more}
 
     async def get_test(self, test_id: uuid.UUID) -> TestAdminOut:
@@ -491,7 +496,40 @@ async def _staff_test(session: AsyncSession, test_id: uuid.UUID, *, lock: bool =
     return test
 
 
-async def _admin_out(session: AsyncSession, test: Test) -> TestAdminOut:
+async def _slots(session: AsyncSession, test_id: uuid.UUID) -> list[TestQuestionAdminOut]:
+    rows = (
+        await session.execute(
+            select(TestQuestion, Question.status)
+            .join(Question, Question.id == TestQuestion.question_id)
+            .where(TestQuestion.test_id == test_id)
+            .order_by(TestQuestion.position)
+        )
+    ).all()
+    ids = [r.TestQuestion.question_id for r in rows]
+    stems: dict[uuid.UUID, str] = {}
+    if ids:
+        # English where there is one, otherwise the first language, as the question list does.
+        for t in await session.scalars(
+            select(QuestionTranslation)
+            .where(QuestionTranslation.question_id.in_(ids))
+            .order_by(QuestionTranslation.language.desc())
+        ):
+            stems[t.question_id] = t.stem
+    return [
+        TestQuestionAdminOut(
+            position=r.TestQuestion.position,
+            question_id=r.TestQuestion.question_id,
+            section_id=r.TestQuestion.section_id,
+            status=r.status,
+            preview=" ".join(stems.get(r.TestQuestion.question_id, "").split())[:160],
+            marks=r.TestQuestion.marks,
+            negative_marks=r.TestQuestion.negative_marks,
+        )
+        for r in rows
+    ]
+
+
+async def _admin_out(session: AsyncSession, test: Test, *, with_questions: bool = True) -> TestAdminOut:
     exam = await session.get_one(Exam, test.exam_id)
     sections = (
         await session.scalars(
@@ -509,6 +547,7 @@ async def _admin_out(session: AsyncSession, test: Test) -> TestAdminOut:
         locked_at=test.locked_at,
         owner_user_id=test.owner_user_id,
         sections=[section_out(s) for s in sections],
+        questions=await _slots(session, test.id) if with_questions else None,
     )
 
 
