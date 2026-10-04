@@ -88,3 +88,26 @@ def test_admin_routes_require_a_staff_role() -> None:
         and not any(getattr(call, "__qualname__", "").startswith("require_roles") for call in calls)
     ]
     assert missing == []
+
+
+# Money and refunds are for administrators only; content editors are staff but must not reach them.
+ADMIN_ONLY_PREFIXES = ("/api/v1/admin/products", "/api/v1/admin/orders", "/api/v1/admin/refunds", "/api/v1/admin/entitlements", "/api/v1/admin/ai", "/api/v1/admin/analytics")
+
+
+def _allowed_roles(calls: set[Callable[..., Any]]) -> set[str]:
+    roles: set[str] = set()
+    for call in calls:
+        if getattr(call, "__qualname__", "").startswith("require_roles"):
+            for cell in call.__closure__ or ():
+                if isinstance(cell.cell_contents, set):
+                    roles |= cell.cell_contents
+    return roles
+
+
+def test_money_and_ai_admin_routes_are_admin_only() -> None:
+    wrong = [
+        f"{method} {path} allows {sorted(_allowed_roles(calls))}"
+        for method, path, calls in _api_routes()
+        if path.startswith(ADMIN_ONLY_PREFIXES) and _allowed_roles(calls) != {"admin"}
+    ]
+    assert wrong == []

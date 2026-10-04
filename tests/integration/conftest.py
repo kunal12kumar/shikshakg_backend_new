@@ -172,6 +172,15 @@ async def staff(app: FastAPI, client: AsyncClient, mailbox: Mailbox) -> dict[str
 
 
 @pytest.fixture
+async def editor(app: FastAPI, client: AsyncClient, mailbox: Mailbox) -> dict[str, Any]:
+    """An activated content-editor account: staff, but not an admin."""
+    email = unique_email("editor")
+    tokens = await register_and_activate(client, mailbox, email)
+    await app.state.identity.grant_role(email, "Editor", Role.CONTENT_EDITOR)
+    return tokens
+
+
+@pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as http:

@@ -131,3 +131,17 @@ async def test_entitlement_grant_and_revoke_require_staff(
     )
     assert revoked.status_code == 200
     assert revoked.json()["status"] == "revoked"
+
+
+ADMIN_ONLY_READS = ("/api/v1/admin/products", "/api/v1/admin/orders", "/api/v1/admin/refunds", "/api/v1/admin/entitlements")
+
+
+async def test_a_content_editor_cannot_reach_the_commerce_admin_routes(
+    commerce_client: AsyncClient, editor: dict, staff: dict
+) -> None:
+    for path in ADMIN_ONLY_READS:
+        refused = await commerce_client.get(path, headers=bearer(editor))
+        assert refused.status_code == 403, path
+        assert refused.json()["error"]["code"] == "permission_denied", path
+        allowed = await commerce_client.get(path, headers=bearer(staff))
+        assert allowed.status_code == 200, path

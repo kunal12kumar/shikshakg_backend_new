@@ -42,7 +42,7 @@ from app.modules.commerce.webhook import (
     WebhookSignatureError,
     handle_razorpay_webhook,
 )
-from app.modules.identity.dependencies import CurrentUserDep, StaffDep
+from app.modules.identity.dependencies import AdminDep, CurrentUserDep
 
 _PUBLIC_CACHE = {"Cache-Control": "public, max-age=60"}
 _WEBHOOK_MAX_BYTES = 256 * 1024
@@ -217,14 +217,14 @@ admin_router = APIRouter(prefix="/admin", tags=["admin: commerce"])
 
 @admin_router.post("/products", status_code=status.HTTP_201_CREATED)
 async def create_product(
-    data: ProductCreateIn, staff: StaffDep, commerce: CommerceAdminDep
+    data: ProductCreateIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> ProductAdminOut:
     return await commerce.create_product(staff.id, data)
 
 
 @admin_router.get("/products")
 async def list_admin_products(
-    staff: StaffDep,
+    staff: AdminDep,
     commerce: CommerceAdminDep,
     page: PageDep,
     exam: Annotated[str | None, Query(max_length=64)] = None,
@@ -235,28 +235,28 @@ async def list_admin_products(
 
 @admin_router.get("/products/{code}")
 async def get_admin_product(
-    code: str, staff: StaffDep, commerce: CommerceAdminDep
+    code: str, staff: AdminDep, commerce: CommerceAdminDep
 ) -> ProductAdminOut:
     return await commerce.get_product(code)
 
 
 @admin_router.patch("/products/{code}")
 async def update_product(
-    code: str, data: ProductUpdateIn, staff: StaffDep, commerce: CommerceAdminDep
+    code: str, data: ProductUpdateIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> ProductAdminOut:
     return await commerce.update_product(staff.id, code, data)
 
 
 @admin_router.post("/products/{code}/prices", status_code=status.HTTP_201_CREATED)
 async def set_price(
-    code: str, data: PriceCreateIn, staff: StaffDep, commerce: CommerceAdminDep
+    code: str, data: PriceCreateIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> ProductAdminOut:
     return await commerce.set_price(staff.id, code, data)
 
 
 @admin_router.get("/orders")
 async def list_admin_orders(
-    staff: StaffDep,
+    staff: AdminDep,
     commerce: CommerceAdminDep,
     page: PageDep,
     user_email: Annotated[str | None, Query(max_length=320)] = None,
@@ -267,14 +267,14 @@ async def list_admin_orders(
 
 @admin_router.get("/orders/{order_id}")
 async def get_admin_order(
-    order_id: uuid.UUID, staff: StaffDep, commerce: CommerceAdminDep
+    order_id: uuid.UUID, staff: AdminDep, commerce: CommerceAdminDep
 ) -> OrderAdminOut:
     return await commerce.get_order(order_id)
 
 
 @admin_router.get("/refunds")
 async def list_refunds(
-    staff: StaffDep,
+    staff: AdminDep,
     commerce: CommerceAdminDep,
     page: PageDep,
     refund_status: Annotated[RefundStatus, Query(alias="status")] = RefundStatus.REQUESTED,
@@ -284,21 +284,21 @@ async def list_refunds(
 
 @admin_router.post("/refunds/{refund_id}/process")
 async def process_refund(
-    refund_id: uuid.UUID, data: RefundProcessIn, staff: StaffDep, commerce: CommerceAdminDep
+    refund_id: uuid.UUID, data: RefundProcessIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> RefundAdminOut:
     return await commerce.process_refund(staff.id, refund_id, data)
 
 
 @admin_router.post("/refunds/{refund_id}/reject")
 async def reject_refund(
-    refund_id: uuid.UUID, data: RefundRejectIn, staff: StaffDep, commerce: CommerceAdminDep
+    refund_id: uuid.UUID, data: RefundRejectIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> RefundAdminOut:
     return await commerce.reject_refund(staff.id, refund_id, data)
 
 
 @admin_router.get("/entitlements")
 async def list_admin_entitlements(
-    staff: StaffDep,
+    staff: AdminDep,
     commerce: CommerceAdminDep,
     page: PageDep,
     user_email: Annotated[str | None, Query(max_length=320)] = None,
@@ -309,7 +309,7 @@ async def list_admin_entitlements(
 
 @admin_router.post("/entitlements/grant", status_code=status.HTTP_201_CREATED)
 async def grant_entitlement(
-    data: EntitlementGrantIn, staff: StaffDep, commerce: CommerceAdminDep
+    data: EntitlementGrantIn, staff: AdminDep, commerce: CommerceAdminDep
 ) -> list[EntitlementAdminOut]:
     return await commerce.grant_entitlement(staff.id, data)
 
@@ -318,7 +318,7 @@ async def grant_entitlement(
 async def revoke_entitlement(
     entitlement_id: uuid.UUID,
     data: EntitlementRevokeIn,
-    staff: StaffDep,
+    staff: AdminDep,
     commerce: CommerceAdminDep,
 ) -> EntitlementAdminOut:
     return await commerce.revoke_entitlement(staff.id, entitlement_id, data)
