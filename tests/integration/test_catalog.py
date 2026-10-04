@@ -429,3 +429,28 @@ async def test_a_description_is_refused_where_none_is_stored(
     topic = await client.post("/api/v1/admin/subjects/e15-other/topics", headers=h, json={"slug": "t", "name": "T"})
     refused_sub = await client.post(f"/api/v1/admin/topics/{topic.json()['id']}/subtopics", headers=h, json={"slug": "s", "name": "S", "description": "lost"})
     assert (refused_sub.status_code, refused_sub.json()["error"]["code"]) == (400, "unsupported_field")
+
+
+async def test_the_syllabus_read_restores_the_order_staff_saved_across_subjects(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    """Topics come grouped by subject, so each carries its position; sorting by it gives back the saved order."""
+    h = bearer(staff)
+    tree = (await client.get("/api/v1/admin/subjects", headers=h)).json()
+    with_topics = [s for s in tree if len(s["topics"]) >= 2]
+    first, second = with_topics[0], with_topics[1]
+    order = [first["topics"][0], second["topics"][0], first["topics"][1]]  # interleaved on purpose
+    url = "/api/v1/admin/exams/ssc-chsl/stages/tier-1/syllabus"
+    saved = await client.put(
+        url,
+        headers=h,
+        json={"topics": [{"topic_id": t["id"], **({"display_name": "Shown as this"} if i == 1 else {})} for i, t in enumerate(order)]},
+    )
+    assert saved.status_code == 200, saved.text
+    syllabus = (await client.get("/api/v1/exams/ssc-chsl/syllabus", params={"stage": "tier-1"})).json()
+    flat = [t for s in syllabus["subjects"] for t in s["topics"]]
+    assert [t["id"] for t in sorted(flat, key=lambda t: t["position"])] == [t["id"] for t in order]
+    middle = next(t for t in flat if t["id"] == order[1]["id"])
+    assert (middle["name"], middle["display_name"]) == ("Shown as this", "Shown as this")
+    plain = next(t for t in flat if t["id"] == order[0]["id"])
+    assert (plain["name"], plain["display_name"]) == (order[0]["name"], None)

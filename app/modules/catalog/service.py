@@ -399,6 +399,8 @@ class CatalogService:
                         slug=topic.slug,
                         name=mapping.display_name or topic.name,
                         weightage=mapping.weightage,
+                        position=mapping.position,
+                        display_name=mapping.display_name,
                         subtopics=[
                             SubtopicOut(id=s.id, slug=s.slug, name=s.name)
                             for s in subtopics_by_topic[topic.id]

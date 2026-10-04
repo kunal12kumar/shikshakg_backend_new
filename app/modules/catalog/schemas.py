@@ -95,8 +95,12 @@ class SubtopicOut(BaseModel):
 class SyllabusTopicOut(BaseModel):
     id: uuid.UUID
     slug: str
-    name: str
+    name: str  # the name shown for this stage: `display_name` when staff set one
     weightage: Decimal | None
+    # Staff order within the stage. Topics are grouped by subject, so this is what restores the
+    # order across subjects. `display_name` is null when the topic's own name is used.
+    position: int | None = None
+    display_name: str | None = None
     subtopics: list[SubtopicOut]
 
 
