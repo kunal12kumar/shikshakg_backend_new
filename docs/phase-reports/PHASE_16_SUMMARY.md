@@ -47,7 +47,7 @@ Routes, shapes and the two cautions are in `docs/FRONTEND_PUSH_INTEGRATION.md` s
 - **A very large exam could make one big transaction.** The inbox rows are written in chunks of 1000 inside the transaction that queues the push. This is fine for thousands of followers and untested at hundreds of thousands.
 - **The streak is recomputed on every request,** from up to about 800 days of a student's finished tests. This is a small, indexed query for one student, but a student with very many attempts, or a busy home screen polling it, would justify a short cache. No load test was run.
 - **The Hindi text** of the notices is the unreviewed text from phase 12.
-- **Full suite:** see the report.
+- **Full suite:** 1185 passed, 1 skipped (Tesseract not installed).
 
 ## Decisions I need from you
 

@@ -37,7 +37,7 @@ Also passing unchanged: `test_route_policies.py` (the new routes require a user)
 | New tests (27) with the route-policy and migration guards | 37 passed together (27 new + 10 guard tests) |
 | Push, exam-event and plan-rebuild suites after the producer change | 78 passed |
 | Migration round trip (`test_migrations.py`) | passes; the downgrade drops the trigger, both tables and their indexes |
-| Full backend suite | FULL_SUITE_RESULT |
+| Full backend suite (`python -m uv run pytest`, 14 min) | 1185 passed, 1 skipped (the Tesseract test, no Tesseract installed): the 1158 of phase 15 plus the 27 new tests |
 
 ## Known limits
 
