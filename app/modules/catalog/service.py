@@ -27,7 +27,9 @@ from app.modules.catalog.models import (
 )
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
+    BlueprintDetailOut,
     BlueprintOut,
+    BlueprintSectionOut,
     CategoryAdminOut,
     CategoryCreateIn,
     CategoryOut,
@@ -88,6 +90,41 @@ def _exam_admin_summary(exam: Exam, category_slug: str) -> ExamSummaryAdminOut:
         category_slug=category_slug,
         display_order=exam.display_order,
         is_active=exam.is_active,
+    )
+
+
+async def _blueprint_detail(session: AsyncSession, blueprint: ExamBlueprint) -> BlueprintDetailOut:
+    rows = (
+        await session.execute(
+            select(BlueprintSection, Subject.slug)
+            .outerjoin(Subject, Subject.id == BlueprintSection.subject_id)
+            .where(BlueprintSection.blueprint_id == blueprint.id)
+            .order_by(BlueprintSection.position)
+        )
+    ).all()
+    return BlueprintDetailOut(
+        version=blueprint.version,
+        name=blueprint.name,
+        is_active=blueprint.is_active,
+        duration_seconds=blueprint.duration_seconds,
+        total_questions=blueprint.total_questions,
+        total_marks=blueprint.total_marks,
+        default_correct_marks=blueprint.default_correct_marks,
+        default_negative_marks=blueprint.default_negative_marks,
+        sections=[
+            BlueprintSectionOut(
+                position=section.position,
+                name=section.name,
+                subject_slug=subject_slug,
+                question_count=section.question_count,
+                marks_per_question=section.marks_per_question,
+                negative_marks=section.negative_marks,
+                duration_seconds=section.duration_seconds,
+                difficulty_mix=section.difficulty_mix,
+                topic_weights=section.topic_weights,
+            )
+            for section, subject_slug in rows
+        ],
     )
 
 
@@ -826,10 +863,25 @@ class CatalogService:
             for b in blueprints
         ]
 
+    async def get_blueprint(
+        self, exam_slug: str, stage_slug: str, version: int
+    ) -> BlueprintDetailOut:
+        async with self._sessions() as session:
+            _, stage = await resolve_exam_stage(session, exam_slug, stage_slug)
+            assert stage is not None  # noqa: S101
+            blueprint = await session.scalar(
+                select(ExamBlueprint).where(
+                    ExamBlueprint.exam_stage_id == stage.id, ExamBlueprint.version == version
+                )
+            )
+            if blueprint is None:
+                raise NotFoundError("Blueprint version not found.", code="blueprint_not_found")
+            return await _blueprint_detail(session, blueprint)
+
     async def create_blueprint(
         self, actor: uuid.UUID, exam_slug: str, stage_slug: str, data: BlueprintCreateIn
-    ) -> BlueprintOut:
-        async def work(session: AsyncSession) -> BlueprintOut:
+    ) -> BlueprintDetailOut:
+        async def work(session: AsyncSession) -> BlueprintDetailOut:
             # Locking the stage serialises version numbering for concurrent creates.
             stage = await self._stage_for_update(session, exam_slug, stage_slug)
             subject_slugs = {s.subject_slug for s in data.sections if s.subject_slug}
@@ -923,14 +975,8 @@ class CatalogService:
                     "total_marks": str(data.total_marks),
                 },
             )
-            return BlueprintOut(
-                version=version,
-                name=blueprint.name,
-                is_active=False,
-                duration_seconds=blueprint.duration_seconds,
-                total_questions=blueprint.total_questions,
-                total_marks=blueprint.total_marks,
-            )
+            await session.refresh(blueprint)  # the stored numbers, as a later read will show them
+            return await _blueprint_detail(session, blueprint)
 
         return await self._write(work)
 

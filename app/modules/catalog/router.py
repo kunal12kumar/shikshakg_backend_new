@@ -8,6 +8,7 @@ from starlette.requests import Request
 from app.core.security import InvalidAccessTokenError
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
+    BlueprintDetailOut,
     BlueprintOut,
     CategoryAdminOut,
     CategoryCreateIn,
@@ -231,12 +232,20 @@ async def list_blueprints(
     return await catalog.list_blueprints(exam_slug, stage_slug)
 
 
+@admin_router.get("/exams/{exam_slug}/stages/{stage_slug}/blueprints/{version}")
+async def get_blueprint(
+    exam_slug: str, stage_slug: str, version: int, staff: StaffDep, catalog: CatalogDep
+) -> BlueprintDetailOut:
+    """One version with its sections, marks and difficulty mix."""
+    return await catalog.get_blueprint(exam_slug, stage_slug, version)
+
+
 @admin_router.post(
     "/exams/{exam_slug}/stages/{stage_slug}/blueprints", status_code=status.HTTP_201_CREATED
 )
 async def create_blueprint(
     exam_slug: str, stage_slug: str, data: BlueprintCreateIn, staff: StaffDep, catalog: CatalogDep
-) -> BlueprintOut:
+) -> BlueprintDetailOut:
     return await catalog.create_blueprint(staff.id, exam_slug, stage_slug, data)
 
 

@@ -311,3 +311,23 @@ class BlueprintOut(BaseModel):
     duration_seconds: int
     total_questions: int
     total_marks: Decimal
+
+
+class BlueprintSectionOut(BaseModel):
+    position: int
+    name: str
+    subject_slug: str | None
+    question_count: int
+    marks_per_question: Decimal
+    negative_marks: Decimal
+    duration_seconds: int | None
+    difficulty_mix: dict[str, int]
+    topic_weights: dict[str, Decimal]
+
+
+class BlueprintDetailOut(BlueprintOut):
+    """One version with everything it was created from, so a new version can start from it."""
+
+    default_correct_marks: Decimal
+    default_negative_marks: Decimal
+    sections: list[BlueprintSectionOut]

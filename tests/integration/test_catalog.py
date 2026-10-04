@@ -352,3 +352,42 @@ async def test_staff_can_list_inactive_categories_and_exams_and_restore_one(
         restored = await client.patch("/api/v1/admin/exams/ssc-cgl", headers=h, json={"is_active": True})
         assert restored.status_code == 200
     assert "ssc-cgl" in {e["slug"] for e in (await client.get("/api/v1/exams")).json()}
+
+
+async def test_a_blueprint_version_can_be_read_back_with_its_sections(
+    client: AsyncClient, staff: dict[str, Any]
+) -> None:
+    """Creating a version returns it in full, and any version can be read again later."""
+    body = {
+        **BLUEPRINT,
+        "sections": [
+            {
+                **BLUEPRINT["sections"][0],
+                "subject_slug": None,
+                "duration_seconds": 1200,
+                "difficulty_mix": {"easy": 50, "medium": 30, "hard": 20},
+            },
+            {**BLUEPRINT["sections"][0], "name": "Second", "subject_slug": None},
+        ],
+    }
+    created = await client.post(BLUEPRINTS, headers=bearer(staff), json=body)
+    assert created.status_code == 201, created.text
+    made = created.json()
+    assert [s["position"] for s in made["sections"]] == [1, 2]
+
+    read = await client.get(f"{BLUEPRINTS}/{made['version']}", headers=bearer(staff))
+    assert read.status_code == 200
+    assert read.json() == made
+    first = read.json()["sections"][0]
+    assert first["name"] == body["sections"][0]["name"]
+    assert first["duration_seconds"] == 1200
+    assert first["difficulty_mix"] == {"easy": 50, "medium": 30, "hard": 20}
+    assert first["subject_slug"] is None
+    assert Decimal(read.json()["default_correct_marks"]) == Decimal(str(body["default_correct_marks"]))
+
+    # The list stays a short summary.
+    listed = (await client.get(BLUEPRINTS, headers=bearer(staff))).json()
+    assert all("sections" not in v for v in listed)
+
+    missing = await client.get(f"{BLUEPRINTS}/99", headers=bearer(staff))
+    assert (missing.status_code, missing.json()["error"]["code"]) == (404, "blueprint_not_found")
