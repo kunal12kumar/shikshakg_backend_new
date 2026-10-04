@@ -15,7 +15,12 @@ from app.core.redis import create_redis
 from app.modules.ai.bank_fill import run_bank_fill
 from app.modules.ai.pipeline import GenerationPipeline
 from app.modules.ai.policy import EffectivePolicy, PolicyService
+from app.modules.ai.fromsource import SourceLimits, run_source_job, stale_source_job_ids
 from app.modules.ai.practice import run_practice_job, stale_practice_job_ids
+from app.modules.ai.sourcequiz import SourceQuizGenerator
+from app.platform.llm.bedrock import BedrockClient
+from app.platform.llm.semaphore import DistributedSemaphore
+from app.platform.storage import LocalObjectStorage
 from app.modules.ai.quota import QuotaService
 from app.modules.ai.runtime import AiRuntime, build_ai_runtime, build_generation_pipeline
 from app.platform.outbox import load_event
@@ -94,6 +99,61 @@ def _practice(run_id: uuid.UUID) -> str:
     return run_async(job)
 
 
+def _source(run_id: uuid.UUID) -> str:
+    async def job(res: WorkerResources) -> str:
+        settings = res.settings
+        runtime = _ai(res)
+        generator = SourceQuizGenerator(
+            BedrockClient(settings),
+            model_id=settings.LLM_MODEL_GENERATE,
+            semaphore=(
+                DistributedSemaphore(
+                    runtime.redis, name="bedrock", limit=settings.BEDROCK_MAX_CONCURRENCY
+                )
+                if runtime.redis is not None
+                else None
+            ),
+        )
+        return await run_source_job(
+            res.session_factory,
+            run_id,
+            policies=PolicyService(res.session_factory),
+            quota=QuotaService(),
+            storage=LocalObjectStorage(settings.STORAGE_LOCAL_ROOT),
+            generator=generator,
+            limits=SourceLimits(
+                pdf_max_bytes=settings.SOURCE_PDF_MAX_BYTES,
+                pdf_max_pages=settings.SOURCE_PDF_MAX_PAGES,
+                text_min_chars=settings.SOURCE_TEXT_MIN_CHARS,
+                text_max_chars=settings.SOURCE_TEXT_MAX_CHARS,
+            ),
+            seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
+            correct_marks=Decimal(str(settings.PRACTICE_CORRECT_MARKS)),
+            negative_marks=Decimal(str(settings.PRACTICE_NEGATIVE_MARKS)),
+        )
+
+    return run_async(job)
+
+
+@celery_app.task(name="ai.handle_source_requested", **_RETRY)
+def handle_source_requested(event_id: str) -> str:
+    async def run_id_of(resources: WorkerResources) -> uuid.UUID | None:
+        async with resources.session_factory() as session:
+            event = await load_event(session, uuid.UUID(event_id))
+        return uuid.UUID(str(event.payload["run_id"])) if event is not None else None
+
+    run_id = run_async(run_id_of)
+    if run_id is None:
+        log.warning("ai.source_event_missing", event_id=event_id)
+        return "skipped"
+    return _source(run_id)
+
+
+@celery_app.task(name="ai.process_source_job", **_RETRY)
+def process_source_job(run_id: str) -> str:
+    return _source(uuid.UUID(run_id))
+
+
 @celery_app.task(name="ai.handle_practice_requested", **_RETRY)
 def handle_practice_requested(event_id: str) -> str:
     async def run_id_of(resources: WorkerResources) -> uuid.UUID | None:
@@ -125,7 +185,16 @@ def sweep_practice_jobs() -> int:
         process_practice_job.apply_async(args=[str(run_id)])
     if stale:
         log.info("ai.practice_jobs_requeued", count=len(stale))
-    return len(stale)
+
+    async def source_job(resources: WorkerResources) -> list[uuid.UUID]:
+        return await stale_source_job_ids(resources.session_factory)
+
+    stale_sources = run_async(source_job)
+    for run_id in stale_sources:
+        process_source_job.apply_async(args=[str(run_id)])
+    if stale_sources:
+        log.info("ai.source_jobs_requeued", count=len(stale_sources))
+    return len(stale) + len(stale_sources)
 
 
 @celery_app.task(name="ai.handle_bank_fill_requested", **_RETRY)

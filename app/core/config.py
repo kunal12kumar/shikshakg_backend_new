@@ -184,6 +184,18 @@ class Settings(BaseSettings):
     PDF_ASSIST_ENABLED: bool = True
     PDF_TIME_BUDGET_SECONDS: float = Field(default=240.0, gt=0)
 
+    # ── Quiz from a student's notes or PDF (Phase 20b) ───────────────────────
+    SOURCE_PDF_MAX_BYTES: int = Field(default=10 * 1024 * 1024, ge=1024)
+    SOURCE_PDF_MAX_PAGES: int = Field(default=30, ge=1)
+    SOURCE_TEXT_MIN_CHARS: int = Field(default=200, ge=1)
+    SOURCE_TEXT_MAX_CHARS: int = Field(default=20_000, ge=200)
+    # An antivirus scan of every uploaded PDF through a clamd server. With the scan required and no
+    # server reachable, uploads are refused (fail closed). Turn the requirement on in staging and
+    # production once ClamAV runs there.
+    CLAMAV_HOST: str | None = None
+    CLAMAV_PORT: int = Field(default=3310, ge=1, le=65535)
+    UPLOAD_SCAN_REQUIRED: bool = False
+
     # ── PostgreSQL ───────────────────────────────────────────────────────────
     DATABASE_URL: SecretStr
     DB_ECHO: bool = False

@@ -40,6 +40,7 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     "ai.questions_changed": EventRoute(task="ai.handle_questions_changed", queue="ai"),
     "ai.practice_requested": EventRoute(task="ai.handle_practice_requested", queue="ai"),
     "ai.bank_fill_requested": EventRoute(task="ai.handle_bank_fill_requested", queue="ai"),
+    "ai.source_requested": EventRoute(task="ai.handle_source_requested", queue="ai"),
     # Test engine (Phase 4): a submitted attempt. Analytics (Phase 7) consumes it; until then the
     # consumer only records receipt.
     # Recommendations (Phase 8.2): events that change what a student should be told next.

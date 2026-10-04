@@ -10,11 +10,13 @@ from starlette.requests import Request
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
 from app.modules.ai.explanations import ExplanationOut, ExplanationService
+from app.modules.ai.fromsource import Difficulty, FromSourceService, SourceTextIn
 from app.modules.ai.insights import InsightOut, InsightService
 from app.modules.ai.policy import EffectivePolicy, PolicyService, PolicyValues
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
 from app.modules.identity.dependencies import AdminDep, CurrentUserDep
+from app.core.uploads import read_limited_body, require_content_type
 
 admin_router = APIRouter(prefix="/admin/ai", tags=["ai-admin"])
 
@@ -126,6 +128,69 @@ async def request_practice_test(
         )
     await enforce_rate_limit(request, "ai.practice", str(current.id), PRACTICE_RULE)
     return await practice.request(current.user, data, idempotency_key.strip())
+
+
+SOURCE_RULE = RateLimitRule(limit=4, period_seconds=60)
+
+
+def get_from_source(request: Request) -> FromSourceService:
+    service: FromSourceService = request.app.state.ai_from_source
+    return service
+
+
+FromSourceDep = Annotated[FromSourceService, Depends(get_from_source)]
+
+
+def _key(idempotency_key: str | None) -> str:
+    if not idempotency_key or not idempotency_key.strip():
+        raise BadRequestError(
+            "Send an Idempotency-Key header so a retry never uses your quota twice.",
+            code="idempotency_key_required",
+        )
+    return idempotency_key.strip()
+
+
+@student_router.post("/practice-tests/from-source", status_code=status.HTTP_202_ACCEPTED)
+async def request_quiz_from_notes(
+    request: Request,
+    data: SourceTextIn,
+    current: CurrentUserDep,
+    source: FromSourceDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
+) -> PracticeJobOut:
+    """A practice quiz from pasted notes. Same job and polling as `/practice-tests`."""
+    key = _key(idempotency_key)
+    await enforce_rate_limit(request, "ai.source", str(current.id), SOURCE_RULE)
+    return await source.request_text(current.user, data, key)
+
+
+@student_router.post(
+    "/practice-tests/from-source/pdf",
+    status_code=status.HTTP_202_ACCEPTED,
+    openapi_extra={"requestBody": {"required": True, "content": {"application/pdf": {}}}},
+)
+async def request_quiz_from_pdf(
+    request: Request,
+    current: CurrentUserDep,
+    source: FromSourceDep,
+    exam_slug: Annotated[str, Query(min_length=1, max_length=64)],
+    count: Annotated[int, Query(ge=1, le=100)],
+    difficulty: Difficulty = "mixed",
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
+) -> PracticeJobOut:
+    """A practice quiz from a PDF (the raw request body, `Content-Type: application/pdf`)."""
+    key = _key(idempotency_key)
+    require_content_type(request, "application/pdf")
+    await enforce_rate_limit(request, "ai.source", str(current.id), SOURCE_RULE)
+    body = await read_limited_body(request, source.limits.pdf_max_bytes)
+    return await source.request_pdf(
+        current.user,
+        exam_slug=exam_slug,
+        count=count,
+        difficulty=difficulty,
+        body=body,
+        idempotency_key=key,
+    )
 
 
 @student_router.get("/practice-tests/{job_id}")

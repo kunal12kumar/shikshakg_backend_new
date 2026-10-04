@@ -196,7 +196,11 @@ class PracticeService:
     async def get_job(self, user: User, run_id: uuid.UUID) -> PracticeJobOut:
         async with self._sessions() as session:
             run = await session.get(AiGenerationRun, run_id)
-            if run is None or run.user_id != user.id or run.mode != RunMode.TOPIC.value:
+            if (
+                run is None
+                or run.user_id != user.id
+                or run.mode not in (RunMode.TOPIC.value, RunMode.SOURCE.value)
+            ):
                 raise NotFoundError("Job not found.", code="job_not_found")
             return await _job_out(session, run)
 

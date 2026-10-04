@@ -12,6 +12,7 @@ from app.core.redis import create_redis
 from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.ai.explanations import ExplanationService
+from app.modules.ai.fromsource import FromSourceService, SourceLimits
 from app.modules.aitutor.service import TutorService
 from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
@@ -55,6 +56,7 @@ from app.modules.studyplan.service import StudyPlanService
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
 from app.platform.payments import RazorpayGateway
+from app.platform.scan import ClamAvScanner
 from app.platform.storage import FileUrlSigner, LocalObjectStorage
 
 
@@ -84,6 +86,7 @@ class Container:
     ai_practice: PracticeService
     ai_explanations: ExplanationService
     ai_tutor: TutorService
+    ai_from_source: FromSourceService
     ai_insights: InsightService
     analytics: AnalyticsService
     mistake_practice: MistakePracticeService
@@ -317,6 +320,27 @@ def build_container(
             purchase_prompts=settings.RECOMMENDATION_PURCHASE_PROMPTS,
             cache=RecommendationCache(redis, ttl_seconds=settings.RECOMMENDATION_CACHE_TTL_SECONDS),
             dismiss_days=settings.RECOMMENDATION_DISMISS_DAYS,
+        ),
+        ai_from_source=FromSourceService(
+            session_factory,
+            policies=ai_policies,
+            quota=ai_quota,
+            storage=storage,
+            scanner=(
+                ClamAvScanner(settings.CLAMAV_HOST, settings.CLAMAV_PORT)
+                if settings.CLAMAV_HOST
+                else None
+            ),
+            scan_required=settings.UPLOAD_SCAN_REQUIRED,
+            limits=SourceLimits(
+                pdf_max_bytes=settings.SOURCE_PDF_MAX_BYTES,
+                pdf_max_pages=settings.SOURCE_PDF_MAX_PAGES,
+                text_min_chars=settings.SOURCE_TEXT_MIN_CHARS,
+                text_max_chars=settings.SOURCE_TEXT_MAX_CHARS,
+            ),
+            seconds_per_question=settings.PRACTICE_SECONDS_PER_QUESTION,
+            correct_marks=settings.PRACTICE_CORRECT_MARKS,
+            negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
         ),
         ai_practice=PracticeService(
             session_factory,

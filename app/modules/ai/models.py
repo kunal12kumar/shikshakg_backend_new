@@ -39,6 +39,7 @@ class RunMode(StrEnum):
     TOPIC = "topic"
     FULL_EXAM = "full_exam"
     BANK_FILL = "bank_fill"
+    SOURCE = "source"  # a quiz made from a student's own notes or PDF
     EVAL = "eval"
 
 
