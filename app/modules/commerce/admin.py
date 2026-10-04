@@ -508,7 +508,7 @@ class CommerceAdminService:
                 raise ConflictError(
                     "This refund isn't awaiting a decision.", code="refund_not_pending"
                 )
-            refund.status = RefundStatus.FAILED
+            refund.status = RefundStatus.REJECTED
             refund.note = data.note
             refund.processed_by = actor
             refund.processed_at = utcnow()

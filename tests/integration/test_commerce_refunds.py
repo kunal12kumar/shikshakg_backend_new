@@ -144,7 +144,13 @@ async def test_admin_can_reject_a_refund_request(
         json={"note": "Outside policy"},
     )
     assert rejected.status_code == 200
-    assert rejected.json()["status"] == "failed"
+    assert rejected.json()["status"] == "rejected"
+    assert rejected.json()["note"] == "Outside policy"
+    # A refusal is listed under its own state, not with gateway failures.
+    listed = await commerce_client.get("/api/v1/admin/refunds?status=rejected", headers=bearer(staff))
+    assert [r["id"] for r in listed.json()["items"]] == [refund_id]
+    failed = await commerce_client.get("/api/v1/admin/refunds?status=failed", headers=bearer(staff))
+    assert failed.json()["items"] == []
 
 
 async def test_refund_processing_requires_staff(

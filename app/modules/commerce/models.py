@@ -97,7 +97,8 @@ class RefundStatus(StrEnum):
     REQUESTED = "requested"
     PROCESSING = "processing"
     PROCESSED = "processed"
-    FAILED = "failed"
+    FAILED = "failed"  # the payment gateway could not send it
+    REJECTED = "rejected"  # staff turned it down
 
 
 class GrantSource(StrEnum):
