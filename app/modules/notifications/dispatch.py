@@ -12,6 +12,7 @@ import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, exists, func, literal, or_, select, update
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.core.ids import uuid7
 from app.core.time import utcnow
 from app.modules.catalog.models import Exam
 from app.modules.examevents.models import EventKind, EventStatus, ExamEvent
@@ -29,6 +31,8 @@ from app.modules.notifications import content, policy
 from app.modules.notifications.models import (
     Category,
     DeliveryStatus,
+    InboxCategory,
+    InboxItem,
     NotificationDelivery,
     NotificationPreference,
     PushDevice,
@@ -120,7 +124,89 @@ async def enqueue_for_exam_event(
             .on_conflict_do_nothing(index_elements=["dedupe_key", "user_id"])
             .returning(NotificationDelivery.id)
         )
-        return len(result.all())
+        queued = len(result.all())
+        await _write_inbox(
+            session, event, dedupe_key=dedupe_key, variant=variant, user_ids=user_ids
+        )
+        return queued
+
+
+_INBOX_CHUNK = 1000
+
+
+async def _write_inbox(
+    session: AsyncSession,
+    event: ExamEvent,
+    *,
+    dedupe_key: uuid.UUID,
+    variant: str,
+    user_ids: list[uuid.UUID] | None,
+) -> int:
+    """The in-app copy of the same notification, for every student the push rules would reach
+    except that push settings and devices do not matter: the inbox is what the bell shows, not a
+    channel the student has to opt into. The text is written here, in the student's language, from
+    the event as it is now. Safe to repeat: one row per student per `dedupe_key`.
+
+    Returns how many rows were newly written."""
+    exam = await session.get(Exam, event.exam_id)
+    if exam is None:
+        return 0
+    audience = (
+        select(User.id, User.preferred_language)
+        .select_from(UserExamGoal)
+        .join(User, User.id == UserExamGoal.user_id)
+        .where(
+            UserExamGoal.exam_id == event.exam_id,
+            User.status == UserStatus.ACTIVE,
+            User.anonymized_at.is_(None),
+        )
+        .distinct()
+    )
+    if event.exam_stage_id is not None:
+        audience = audience.where(
+            or_(
+                UserExamGoal.exam_stage_id.is_(None),
+                UserExamGoal.exam_stage_id == event.exam_stage_id,
+            )
+        )
+    if user_ids is not None:
+        audience = audience.where(User.id.in_(user_ids))
+    rows = (await session.execute(audience)).all()
+    if not rows:
+        return 0
+    when = event_date(event.kind, event.starts_on, event.ends_on)
+    link = "/study-plan" if variant == "plan" else f"/dates?exam={quote(exam.slug, safe='')}"
+    texts: dict[str, tuple[str, str]] = {}
+    written = 0
+    for start in range(0, len(rows), _INBOX_CHUNK):
+        values = []
+        for user_id, language in rows[start : start + _INBOX_CHUNK]:
+            if language not in texts:
+                texts[language] = content.render(
+                    language,
+                    variant,
+                    content.EventFacts(_exam_name(exam, language), event.title, when, event.certainty),
+                )
+            title, body = texts[language]
+            values.append(
+                {
+                    "id": uuid7(),
+                    "user_id": user_id,
+                    "category": InboxCategory.EXAM_EVENTS.value,
+                    "title": title,
+                    "body": body,
+                    "deep_link": link,
+                    "dedupe_key": dedupe_key,
+                }
+            )
+        result = await session.execute(
+            pg_insert(InboxItem)
+            .values(values)
+            .on_conflict_do_nothing(index_elements=["user_id", "dedupe_key"])
+            .returning(InboxItem.id)
+        )
+        written += len(result.all())
+    return written
 
 
 def plan_rebuilt_key(plan_id: uuid.UUID) -> uuid.UUID:

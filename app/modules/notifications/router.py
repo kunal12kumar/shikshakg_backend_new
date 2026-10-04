@@ -4,12 +4,19 @@ student who has not turned a category on."""
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from starlette.requests import Request
 
 from app.core.errors import BadRequestError
+from app.core.pagination import PageParams, page_params
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
 from app.modules.identity.dependencies import CurrentUserDep
+from app.modules.notifications.inbox import (
+    InboxItemOut,
+    InboxService,
+    ReadAllOut,
+    UnreadCountOut,
+)
 from app.modules.notifications.models import Category
 from app.modules.notifications.service import (
     DeviceIn,
@@ -94,4 +101,70 @@ async def unregister_device(
     """Forget a device (call it at sign-out). Another student's device is a 404."""
     await enforce_rate_limit(request, "notifications.write", str(current.id), WRITE_RULE)
     await service.unregister_device(current.id, device_id)
+    return Response(status_code=204)
+
+
+# ── the in-app inbox ────────────────────────────────────────────────────────────────────────────
+
+
+def get_inbox(request: Request) -> InboxService:
+    service: InboxService = request.app.state.inbox
+    return service
+
+
+InboxDep = Annotated[InboxService, Depends(get_inbox)]
+
+
+@router.get("/inbox")
+async def list_inbox(
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    inbox: InboxDep,
+    page: Annotated[PageParams, Depends(page_params)],
+    unread_only: Annotated[bool, Query()] = False,
+) -> dict:
+    """The student's notifications, newest first. The inbox does not depend on push settings."""
+    await enforce_rate_limit(request, "inbox.read", str(current.id), READ_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await inbox.list(current.id, page, unread_only)
+
+
+@router.get("/inbox/unread-count")
+async def inbox_unread_count(
+    request: Request, response: Response, current: CurrentUserDep, inbox: InboxDep
+) -> UnreadCountOut:
+    await enforce_rate_limit(request, "inbox.read", str(current.id), READ_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await inbox.unread_count(current.id)
+
+
+@router.post("/inbox/read-all")
+async def inbox_read_all(
+    request: Request, response: Response, current: CurrentUserDep, inbox: InboxDep
+) -> ReadAllOut:
+    await enforce_rate_limit(request, "inbox.write", str(current.id), WRITE_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await inbox.mark_all_read(current.id)
+
+
+@router.post("/inbox/{item_id}/read")
+async def inbox_read(
+    item_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    inbox: InboxDep,
+) -> InboxItemOut:
+    await enforce_rate_limit(request, "inbox.write", str(current.id), WRITE_RULE)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await inbox.mark_read(current.id, item_id)
+
+
+@router.delete("/inbox/{item_id}", status_code=204)
+async def inbox_delete(
+    item_id: uuid.UUID, request: Request, current: CurrentUserDep, inbox: InboxDep
+) -> Response:
+    await enforce_rate_limit(request, "inbox.write", str(current.id), WRITE_RULE)
+    await inbox.delete(current.id, item_id)
     return Response(status_code=204)

@@ -64,6 +64,7 @@ from app.modules.courses.models import (
     LectureTopic,
     VideoAsset,
 )
+from app.modules.engagement.models import UserDailyGoal
 from app.modules.examevents.models import ExamEvent
 from app.modules.identity.models import (
     AuthIdentity,
@@ -75,6 +76,7 @@ from app.modules.identity.models import (
     UserExamGoal,
 )
 from app.modules.notifications.models import (
+    InboxItem,
     NotificationDelivery,
     NotificationPreference,
     PushDevice,
@@ -134,6 +136,7 @@ __all__ = [
     "LectureResource",
     "LectureTopic",
     "MistakeBookEntry",
+    "InboxItem",
     "NotificationDelivery",
     "NotificationPreference",
     "Order",
@@ -180,6 +183,7 @@ __all__ = [
     "TopicPrerequisite",
     "User",
     "UserConsent",
+    "UserDailyGoal",
     "UserExamGoal",
     "UserTopicMastery",
     "VideoAsset",

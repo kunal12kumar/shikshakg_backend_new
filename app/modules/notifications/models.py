@@ -127,3 +127,43 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, Base):
             postgresql_where=text("status = 'sent'"),
         ),
     )
+
+
+class InboxCategory(StrEnum):
+    EXAM_EVENTS = "exam_events"
+    ANNOUNCEMENT = "announcement"
+    GENERAL = "general"
+
+
+class InboxItem(UUIDPrimaryKeyMixin, Base):
+    """What the bell shows. Unlike a push, an inbox row does not depend on opt-in or a device:
+    it is the student's in-app copy of what was announced. `dedupe_key` (the producing event's
+    key) makes every producer idempotent for the student, as it does for deliveries."""
+
+    __tablename__ = "notification_inbox"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    category: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(String(500))
+    deep_link: Mapped[str | None] = mapped_column(String(500))
+    dedupe_key: Mapped[uuid.UUID]
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    read_at: Mapped[datetime | None]
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "dedupe_key"),
+        CheckConstraint(_in("category", InboxCategory), name="category_valid"),
+        CheckConstraint(
+            "deep_link IS NULL OR (deep_link LIKE '/%' AND deep_link NOT LIKE '//%')",
+            name="deep_link_in_app",
+        ),
+        # Query: a student's inbox, newest first (ids are time-ordered).
+        Index("ix_notification_inbox_user_id_id", "user_id", text("id DESC")),
+        # Query: the bell's unread count.
+        Index(
+            "ix_notification_inbox_user_id_unread",
+            "user_id",
+            postgresql_where=text("read_at IS NULL"),
+        ),
+    )

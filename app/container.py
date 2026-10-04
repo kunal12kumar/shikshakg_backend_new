@@ -33,6 +33,8 @@ from app.modules.examevents.service import ExamEventService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
+from app.modules.engagement.service import EngagementService
+from app.modules.notifications.inbox import InboxService
 from app.modules.notifications.service import NotificationService
 from app.modules.pdf_extraction.service import PdfExtractionService
 from app.modules.questions.admin import QuestionAdminService
@@ -83,6 +85,8 @@ class Container:
     prerequisites: PrerequisiteService
     exam_events: ExamEventService
     notifications: NotificationService
+    inbox: InboxService
+    engagement: EngagementService
     study_plans: StudyPlanService
 
     async def close(self) -> None:
@@ -249,6 +253,8 @@ def build_container(
             daily_cap=settings.PUSH_DAILY_CAP,
             max_devices=settings.PUSH_MAX_DEVICES_PER_USER,
         ),
+        inbox=InboxService(session_factory),
+        engagement=EngagementService(session_factory),
         study_plans=StudyPlanService(
             session_factory,
             MasteryParams(
