@@ -406,3 +406,23 @@ The rule: a day (India time, midnight to midnight) is **active** when the studen
 - `topic` is `null` when none was set. Open `source_url` in a new tab with `rel="noopener noreferrer"`.
 - 404 `exam_not_found` for a bad slug; 422 for a bad `importance` or a missing `exam_slug`; 400 for a bad `cursor`.
 - This matches the website's existing mock shape, so switching it from mock to real needs only the route flag.
+
+## 13. AI tutor (phase 20a)
+
+All routes need a signed-in student. They match the website's `lib/api/tutor.ts`, with one change: **the quota is its own now**, so read it from `GET /ai/tutor/quota?exam_slug=...` (or `GET /ai/quota?exam_slug=...&kind=tutor`) instead of the practice quota.
+
+| Route | Answer |
+|---|---|
+| `POST /ai/tutor/sessions` `{exam_slug, title?}` | 201 `{id, title, exam_slug, created_at, message_count}`. Title defaults to "New chat" and becomes the first 48 characters of the first question. 409 `too_many_sessions` at 50 chats. |
+| `GET /ai/tutor/sessions` | array of the same shape, newest first (never cached). |
+| `GET /ai/tutor/sessions/{id}` | the session plus `messages: [{id, role: "student"\|"tutor", text, created_at, was_helpful}]`. |
+| `POST /ai/tutor/sessions/{id}/messages` `{text}` | `{student, tutor, quota: {remaining, limit, resets_at}}`. |
+| `POST /ai/tutor/sessions/{id}/feedback` `{message_id, was_helpful}` | 204. Only a tutor reply can be rated (409 `not_a_tutor_message`); it can be changed later. |
+| `DELETE /ai/tutor/sessions/{id}` | 204. Deletes the chat and its messages. |
+| `GET /ai/tutor/quota?exam_slug=` | `{remaining, limit, resets_at}` for today (India day). |
+
+- `text` is 1 to 1000 characters (422 otherwise). A chat holds 100 messages (409 `session_full`: offer a new chat).
+- Send an `Idempotency-Key` header on a message and reuse it on a retry after a dropped connection: the same answer comes back and nothing is charged twice.
+- **Errors to show kindly:** 429 `ai_quota_exceeded` (`details.resets_at`, `details.limit`; a limit of 0 means the tutor is for students who bought the exam), 502 `tutor_unavailable` and 502 `tutor_reply_blocked` (neither stores the message nor costs anything: let the student try again or rephrase), 404 `session_not_found` (also for someone else's chat).
+- Replies are plain text with optional `**bold**` and `-` bullets. They never contain links; do not turn text into links.
+- Each reply costs one unit. The free and paid daily numbers are policy values (`tutor_free_daily_units`, `tutor_exam_daily_units`), placeholders until the owner confirms them.
