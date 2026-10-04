@@ -316,3 +316,39 @@ async def test_staff_reads_of_the_catalog_are_never_cached(
             assert staffed.status_code == 200, path
             assert staffed.headers["Cache-Control"] == "private, no-store", path
             assert staffed.json() == anon.json(), path
+
+
+async def test_staff_can_list_inactive_categories_and_exams_and_restore_one(
+    client: AsyncClient, seeded: None, staff: dict[str, Any], editor: dict[str, Any], student: dict[str, Any]
+) -> None:
+    """The public lists hide inactive records, so staff get their own lists to see and restore them."""
+    h = bearer(staff)
+    hidden = await client.patch("/api/v1/admin/exams/ssc-cgl", headers=h, json={"is_active": False})
+    assert hidden.status_code == 200, hidden.text
+    try:
+        public = (await client.get("/api/v1/exams")).json()
+        assert "ssc-cgl" not in {e["slug"] for e in public}
+        assert (await client.get("/api/v1/exams/ssc-cgl")).status_code == 404
+
+        categories = (await client.get("/api/v1/admin/exam-categories", headers=h)).json()
+        ssc = next(c for c in categories if c["slug"] == "ssc")
+        cgl = next(e for e in ssc["exams"] if e["slug"] == "ssc-cgl")
+        assert cgl["is_active"] is False and isinstance(cgl["display_order"], int)
+        assert ssc["is_active"] is True
+
+        flat = (await client.get("/api/v1/admin/exams", headers=h, params={"category": "ssc"})).json()
+        assert "ssc-cgl" in {e["slug"] for e in flat} and all(e["category_slug"] == "ssc" for e in flat)
+
+        detail = await client.get("/api/v1/admin/exams/ssc-cgl", headers=h)
+        assert detail.status_code == 200
+        assert detail.json()["is_active"] is False and detail.json()["stages"]
+        assert (await client.get("/api/v1/admin/exams/no-such", headers=h)).status_code == 404
+
+        # Editors (staff) may read them; students may not.
+        assert (await client.get("/api/v1/admin/exams", headers=bearer(editor))).status_code == 200
+        assert (await client.get("/api/v1/admin/exams", headers=bearer(student))).status_code == 403
+        assert (await client.get("/api/v1/admin/exams")).status_code == 401
+    finally:
+        restored = await client.patch("/api/v1/admin/exams/ssc-cgl", headers=h, json={"is_active": True})
+        assert restored.status_code == 200
+    assert "ssc-cgl" in {e["slug"] for e in (await client.get("/api/v1/exams")).json()}

@@ -41,6 +41,23 @@ class CategoryOut(BaseModel):
     exams: list[ExamSummaryOut]
 
 
+class ExamSummaryAdminOut(ExamSummaryOut):
+    """What staff see: the same, plus the fields students never need."""
+
+    display_order: int
+    is_active: bool
+
+
+class CategoryAdminOut(BaseModel):
+    slug: str
+    name: str
+    description: str | None
+    localized_names: dict[str, Any]
+    display_order: int
+    is_active: bool
+    exams: list[ExamSummaryAdminOut]
+
+
 class StageOut(BaseModel):
     slug: str
     name: str
@@ -62,6 +79,11 @@ class ExamOut(BaseModel):
     localized_names: dict[str, Any]
     category: CategoryRef
     stages: list[StageOut]
+
+
+class ExamAdminOut(ExamOut):
+    display_order: int
+    is_active: bool
 
 
 class SubtopicOut(BaseModel):

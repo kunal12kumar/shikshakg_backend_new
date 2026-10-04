@@ -9,12 +9,15 @@ from app.core.security import InvalidAccessTokenError
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
     BlueprintOut,
+    CategoryAdminOut,
     CategoryCreateIn,
     CategoryOut,
     CategoryUpdateIn,
     CreatedOut,
+    ExamAdminOut,
     ExamCreateIn,
     ExamOut,
+    ExamSummaryAdminOut,
     ExamSummaryOut,
     ExamUpdateIn,
     PatternOut,
@@ -119,6 +122,26 @@ async def update_category(
     slug: str, data: CategoryUpdateIn, staff: StaffDep, catalog: CatalogDep
 ) -> CreatedOut:
     return await catalog.update_category(staff.id, slug, data)
+
+
+@admin_router.get("/exam-categories")
+async def admin_categories(staff: StaffDep, catalog: CatalogDep) -> list[CategoryAdminOut]:
+    """Every category and exam including inactive ones (the public list hides those)."""
+    return await catalog.admin_categories()
+
+
+@admin_router.get("/exams")
+async def admin_exams(
+    staff: StaffDep,
+    catalog: CatalogDep,
+    category: Annotated[str | None, Query(max_length=64)] = None,
+) -> list[ExamSummaryAdminOut]:
+    return await catalog.admin_exams(category)
+
+
+@admin_router.get("/exams/{slug}")
+async def admin_exam(slug: str, staff: StaffDep, catalog: CatalogDep) -> ExamAdminOut:
+    return await catalog.admin_exam(slug)
 
 
 @admin_router.post("/exams", status_code=status.HTTP_201_CREATED)

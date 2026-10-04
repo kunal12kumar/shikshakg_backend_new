@@ -28,13 +28,16 @@ from app.modules.catalog.models import (
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
     BlueprintOut,
+    CategoryAdminOut,
     CategoryCreateIn,
     CategoryOut,
     CategoryRef,
     CategoryUpdateIn,
     CreatedOut,
+    ExamAdminOut,
     ExamCreateIn,
     ExamOut,
+    ExamSummaryAdminOut,
     ExamSummaryOut,
     ExamUpdateIn,
     PatternOut,
@@ -74,6 +77,18 @@ async def resolve_exam_stage(
     if stage is None:
         raise NotFoundError("This exam has no such stage.", code="stage_not_found")
     return exam, stage
+
+
+def _exam_admin_summary(exam: Exam, category_slug: str) -> ExamSummaryAdminOut:
+    return ExamSummaryAdminOut(
+        slug=exam.slug,
+        name=exam.name,
+        short_name=exam.short_name,
+        localized_names=exam.localized_names,
+        category_slug=category_slug,
+        display_order=exam.display_order,
+        is_active=exam.is_active,
+    )
 
 
 def _stage_out(stage: ExamStage) -> StageOut:
@@ -206,6 +221,79 @@ class CatalogService:
         if result is None:
             raise NotFoundError("Exam not found.", code="exam_not_found")
         return result
+
+    # ── staff reads: nothing is hidden, nothing is cached ────────────────────────────────────
+
+    async def admin_categories(self) -> list[CategoryAdminOut]:
+        """Every category and exam, inactive ones included, so staff can see and restore them."""
+        async with self._sessions() as session:
+            categories = (
+                await session.scalars(
+                    select(ExamCategory).order_by(ExamCategory.display_order, ExamCategory.name)
+                )
+            ).all()
+            exams = (
+                await session.scalars(select(Exam).order_by(Exam.display_order, Exam.name))
+            ).all()
+        by_category: dict[uuid.UUID, list[Exam]] = defaultdict(list)
+        for exam in exams:
+            by_category[exam.category_id].append(exam)
+        return [
+            CategoryAdminOut(
+                slug=c.slug,
+                name=c.name,
+                description=c.description,
+                localized_names=c.localized_names,
+                display_order=c.display_order,
+                is_active=c.is_active,
+                exams=[_exam_admin_summary(e, c.slug) for e in by_category[c.id]],
+            )
+            for c in categories
+        ]
+
+    async def admin_exams(self, category_slug: str | None) -> list[ExamSummaryAdminOut]:
+        async with self._sessions() as session:
+            query = (
+                select(Exam, ExamCategory.slug)
+                .join(ExamCategory, ExamCategory.id == Exam.category_id)
+                .order_by(ExamCategory.display_order, Exam.display_order, Exam.name)
+            )
+            if category_slug is not None:
+                query = query.where(ExamCategory.slug == category_slug)
+            rows = (await session.execute(query)).all()
+        return [_exam_admin_summary(exam, cat_slug) for exam, cat_slug in rows]
+
+    async def admin_exam(self, exam_slug: str) -> ExamAdminOut:
+        async with self._sessions() as session:
+            row = (
+                await session.execute(
+                    select(Exam, ExamCategory)
+                    .join(ExamCategory, ExamCategory.id == Exam.category_id)
+                    .where(Exam.slug == exam_slug)
+                )
+            ).first()
+            if row is None:
+                raise NotFoundError("Exam not found.", code="exam_not_found")
+            exam, category = row
+            stages = (
+                await session.scalars(
+                    select(ExamStage)
+                    .where(ExamStage.exam_id == exam.id)
+                    .order_by(ExamStage.sequence)
+                )
+            ).all()
+        return ExamAdminOut(
+            slug=exam.slug,
+            name=exam.name,
+            short_name=exam.short_name,
+            conducting_body=exam.conducting_body,
+            description=exam.description,
+            localized_names=exam.localized_names,
+            category=CategoryRef(slug=category.slug, name=category.name),
+            stages=[_stage_out(stage) for stage in stages],
+            display_order=exam.display_order,
+            is_active=exam.is_active,
+        )
 
     async def _default_stage(
         self, session: AsyncSession, exam: Exam, stage_slug: str | None
