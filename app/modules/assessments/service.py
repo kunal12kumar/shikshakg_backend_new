@@ -8,10 +8,11 @@ so the client's timer is only a display.
 
 import json
 import random
+import time
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
@@ -23,6 +24,7 @@ from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor
 from app.modules.assessments.access import ensure_test_access
+from app.modules.assessments.content_cache import AttemptContentCache
 from app.modules.assessments.models import (
     AttemptAnswer,
     AttemptStatus,
@@ -66,7 +68,7 @@ from app.modules.questions.models import (
     QuestionTranslation,
 )
 from app.modules.questions.queries import PyqFilter, pyq_questions_query
-from app.modules.questions.schemas import MediaOut, PracticeTranslationOut
+from app.modules.questions.schemas import MediaOut
 from app.modules.questions.service import QuestionService
 
 _LANGUAGE_ORDER = {"hi": 0, "en": 1}
@@ -123,6 +125,19 @@ def _summary_of_attempt(attempt: TestAttempt, test: Test) -> AttemptSummaryOut:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _OpenAttempt:
+    """What a database transaction decided about an attempt, before the (cacheable) test content
+    is attached. `opened_at` lets the response correct `remaining_seconds` for any wait since."""
+
+    attempt: TestAttempt
+    test: Test
+    now: datetime
+    resumed: bool
+    saved: list[AttemptAnswer]
+    opened_at: float
+
+
 class AssessmentService:
     def __init__(
         self,
@@ -133,7 +148,9 @@ class AssessmentService:
         practice_correct_marks: Decimal,
         practice_negative_marks: Decimal,
         media_url: Callable[[str], str] | None = None,
+        content_cache: AttemptContentCache | None = None,
     ) -> None:
+        self._content_cache = content_cache
         self._sessions = session_factory
         self._grace = save_grace_seconds
         self._practice_seconds = practice_seconds_per_question
@@ -189,6 +206,14 @@ class AssessmentService:
         """Start, or resume the live attempt (a double click or a second device gets the same
         one). The first attempt of a test locks its questions."""
         await self._expire_live(user.id, test_id)
+        opened = await self._open_attempt(user, test_id, language)
+        return await self._attempt_payload(opened)
+
+    async def _open_attempt(
+        self, user: User, test_id: uuid.UUID, language: str | None
+    ) -> _OpenAttempt:
+        """The transaction half of a start. It ends before the test content is fetched, so a
+        wait for the shared copy never holds a database connection or the advisory lock."""
         async with self._sessions() as session, session.begin():
             test, _ = await self._visible_test(session, user, test_id)
             now = cast(datetime, await session.scalar(select(func.now())))
@@ -204,7 +229,8 @@ class AssessmentService:
                 )
             )
             if live is not None:
-                return await self._attempt_payload(session, live, test, now, resumed=True)
+                saved = await _saved_answers(session, live)
+                return _OpenAttempt(live, test, now, True, saved, time.monotonic())
             if (test.available_from and now < test.available_from) or (
                 test.available_until and now > test.available_until
             ):
@@ -254,7 +280,7 @@ class AssessmentService:
             )
             session.add(attempt)
             await session.flush()
-            return await self._attempt_payload(session, attempt, test, now, resumed=False)
+            return _OpenAttempt(attempt, test, now, False, [], time.monotonic())
 
     async def get_attempt(self, user: User, attempt_id: uuid.UUID) -> AttemptOut:
         await self._expire_if_due(user.id, attempt_id)
@@ -264,7 +290,10 @@ class AssessmentService:
                 raise _closed(attempt)
             test = await session.get_one(Test, attempt.test_id)
             now = cast(datetime, await session.scalar(select(func.now())))
-            return await self._attempt_payload(session, attempt, test, now, resumed=True)
+            saved = await _saved_answers(session, attempt)
+        return await self._attempt_payload(
+            _OpenAttempt(attempt, test, now, True, saved, time.monotonic())
+        )
 
     async def save_answers(
         self, user: User, attempt_id: uuid.UUID, answers: Sequence[AnswerIn]
@@ -631,15 +660,24 @@ class AssessmentService:
             )
         return grouped
 
-    async def _attempt_payload(
-        self,
-        session: AsyncSession,
-        attempt: TestAttempt,
-        test: Test,
-        now: datetime,
-        *,
-        resumed: bool,
-    ) -> AttemptOut:
+    async def _attempt_content(self, test: Test, language: str) -> dict[str, Any]:
+        """Sections and questions of a test as JSON-compatible data, shared between students.
+        Called after the test is locked, so its question list can no longer change; edits to the
+        questions themselves retire the shared copy (`AttemptContentCache.invalidate_all`)."""
+        both = test.language_mode == "bilingual"
+        name = f"{test.id}:{'both' if both else language}"
+
+        async def load() -> dict[str, Any]:
+            async with self._sessions() as session:
+                return await self._load_attempt_content(session, test, language)
+
+        if self._content_cache is None:
+            return await load()
+        return await self._content_cache.get_or_load(name, load)
+
+    async def _load_attempt_content(
+        self, session: AsyncSession, test: Test, language: str
+    ) -> dict[str, Any]:
         sections = (
             await session.scalars(
                 select(TestSection)
@@ -657,14 +695,52 @@ class AssessmentService:
         ).all()
         ids = [tq.question_id for tq, _ in rows]
         translations = await self._translations(
-            session, ids, attempt.language, both=test.language_mode == "bilingual"
+            session, ids, language, both=test.language_mode == "bilingual"
         )
-        media = await self._media(session, ids, with_explanation=False)
-        saved = (
-            await session.scalars(
-                select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id)
+        media = await _media_keys(session, ids)
+        return {
+            "sections": [section_out(sec).model_dump(mode="json") for sec in sections],
+            "questions": [
+                {
+                    "position": tq.position,
+                    "question_id": str(tq.question_id),
+                    "section_id": str(tq.section_id),
+                    "marks": str(tq.marks),
+                    "negative_marks": str(tq.negative_marks),
+                    "pattern": pattern,
+                    "translations": [
+                        {"language": t.language, "stem": t.stem, "options": t.options}
+                        for t in translations.get(tq.question_id, [])
+                    ],
+                    "media": media.get(tq.question_id, []),
+                }
+                for tq, pattern in rows
+            ],
+        }
+
+    async def _attempt_payload(self, opened: _OpenAttempt) -> AttemptOut:
+        attempt, test = opened.attempt, opened.test
+        content = await self._attempt_content(test, attempt.language)
+        # Time spent waiting for the shared copy comes off the remaining time shown.
+        now = opened.now + timedelta(seconds=time.monotonic() - opened.opened_at)
+        questions = [
+            AttemptQuestionOut.model_validate(
+                {
+                    **q,
+                    "media": [
+                        {
+                            "placement": m["placement"],
+                            "url": self._media_url(m["storage_key"]),
+                            "alt_text": m["alt_text"],
+                            "width": m["width"],
+                            "height": m["height"],
+                        }
+                        for m in q["media"]
+                    ],
+                }
             )
-        ).all()
+            for q in content["questions"]
+        ]
         return AttemptOut(
             attempt_id=attempt.id,
             test_id=test.id,
@@ -675,24 +751,9 @@ class AssessmentService:
             deadline_at=attempt.deadline_at,
             server_time=now,
             remaining_seconds=max(0, int((attempt.deadline_at - now).total_seconds())),
-            resumed=resumed,
-            sections=[section_out(s) for s in sections],
-            questions=[
-                AttemptQuestionOut(
-                    position=tq.position,
-                    question_id=tq.question_id,
-                    section_id=tq.section_id,
-                    marks=tq.marks,
-                    negative_marks=tq.negative_marks,
-                    pattern=pattern,
-                    translations=[
-                        PracticeTranslationOut(language=t.language, stem=t.stem, options=t.options)
-                        for t in translations.get(tq.question_id, [])
-                    ],
-                    media=media.get(tq.question_id, []),
-                )
-                for tq, pattern in rows
-            ],
+            resumed=opened.resumed,
+            sections=[SectionOut.model_validate(sec) for sec in content["sections"]],
+            questions=questions,
             answers=[
                 SavedAnswerOut(
                     question_id=a.question_id,
@@ -701,7 +762,7 @@ class AssessmentService:
                     marked_for_review=a.marked_for_review,
                     client_seq=a.client_seq,
                 )
-                for a in saved
+                for a in opened.saved
             ],
         )
 
@@ -841,6 +902,38 @@ async def exam_by_slug(session: AsyncSession, slug: str) -> Exam:
     if exam is None:
         raise NotFoundError("Exam not found.", code="exam_not_found")
     return exam
+
+
+async def _saved_answers(session: AsyncSession, attempt: TestAttempt) -> list[AttemptAnswer]:
+    return list(
+        await session.scalars(select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id))
+    )
+
+
+async def _media_keys(
+    session: AsyncSession, question_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """Question images by storage key (never URLs: those expire and are signed per request).
+    Explanation images are left out, as they are while a test is running."""
+    grouped: dict[uuid.UUID, list[dict[str, Any]]] = defaultdict(list)
+    for m in await session.scalars(
+        select(QuestionMedia)
+        .where(
+            QuestionMedia.question_id.in_(question_ids),
+            QuestionMedia.placement != MediaPlacement.EXPLANATION,
+        )
+        .order_by(QuestionMedia.question_id, QuestionMedia.position, QuestionMedia.id)
+    ):
+        grouped[m.question_id].append(
+            {
+                "placement": str(getattr(m.placement, "value", m.placement)),
+                "storage_key": m.storage_key,
+                "alt_text": m.alt_text,
+                "width": m.width,
+                "height": m.height,
+            }
+        )
+    return grouped
 
 
 async def _own_attempt(session: AsyncSession, user: User, attempt_id: uuid.UUID) -> TestAttempt:

@@ -39,7 +39,14 @@ from app.modules.ai.policy import EffectivePolicy, PolicyService
 from app.modules.ai.practice import _job_out, _run_by_key
 from app.modules.ai.quota import QuotaService, charges_for
 from app.modules.ai.schemas import PracticeJobOut
-from app.modules.ai.sourcequiz import OPTION_KEYS, PER_CALL, Seen, SourceQuizGenerator, check_batch, parse_items
+from app.modules.ai.sourcequiz import (
+    OPTION_KEYS,
+    PER_CALL,
+    Seen,
+    SourceQuizGenerator,
+    check_batch,
+    parse_items,
+)
 from app.modules.ai.sourcetext import (
     SourceTextError,
     extract_pdf_text,
@@ -65,7 +72,7 @@ from app.platform.llm.bedrock import LLMError
 from app.platform.llm.costs import estimate_cost_usd
 from app.platform.outbox import publish_event
 from app.platform.scan import ClamAvScanner, ScanError, check_pdf_upload
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import ObjectStorage
 
 log = get_logger(__name__)
 
@@ -100,7 +107,7 @@ class FromSourceService:
         *,
         policies: PolicyService,
         quota: QuotaService,
-        storage: LocalObjectStorage,
+        storage: ObjectStorage,
         scanner: ClamAvScanner | None,
         scan_required: bool,
         limits: SourceLimits,
@@ -149,7 +156,13 @@ class FromSourceService:
                 f"Paste at most {self._limits.text_max_chars} characters.", code="text_too_long"
             )
         return await self._create(
-            user, data.exam_slug, data.count, data.difficulty, "text", text.encode(), idempotency_key
+            user,
+            data.exam_slug,
+            data.count,
+            data.difficulty,
+            "text",
+            text.encode(),
+            idempotency_key,
         )
 
     async def request_pdf(
@@ -168,9 +181,7 @@ class FromSourceService:
         if not body:
             raise BadRequestError("That file is empty.", code="empty_file")
         try:
-            await check_pdf_upload(
-                body, scanner=self._scanner, required=self._scan_required
-            )
+            await check_pdf_upload(body, scanner=self._scanner, required=self._scan_required)
             pages = await asyncio.to_thread(pdf_page_count, body)
         except ScanError as exc:
             raise BadRequestError(exc.message, code=exc.code) from exc
@@ -326,7 +337,7 @@ async def run_source_job(
     *,
     policies: PolicyService,
     quota: QuotaService,
-    storage: LocalObjectStorage,
+    storage: ObjectStorage,
     generator: SourceQuizGenerator,
     limits: SourceLimits,
     seconds_per_question: int,
@@ -387,7 +398,7 @@ async def _produce(
     quota: QuotaService,
     generator: SourceQuizGenerator,
     limits: SourceLimits,
-    storage: LocalObjectStorage,
+    storage: ObjectStorage,
     seconds_per_question: int,
     correct_marks: Decimal,
     negative_marks: Decimal,
@@ -446,7 +457,11 @@ async def _produce(
         clipped=clipped,
     )
     if not accepted:
-        code = "model_unavailable" if last_error is not None and calls == MAX_ROUNDS else "no_questions_generated"
+        code = (
+            "model_unavailable"
+            if last_error is not None and calls == MAX_ROUNDS
+            else "no_questions_generated"
+        )
         await _fail(session_factory, run_id, quota, code)
         return "failed"
     async with session_factory() as session, session.begin():

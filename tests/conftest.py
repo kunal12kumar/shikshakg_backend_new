@@ -36,6 +36,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 # A deployed (staging or production) configuration that passes every launch gate. Tests that
 # need a deployed Settings start from this and change the one thing they are about.
 SAFE_DEPLOYED: dict[str, object] = {
+    "DATABASE_URL": TEST_DATABASE_URL + "?sslmode=require",
+    "REDIS_URL": "rediss://:token@cache.example:6379/0",
     "JWT_SECRET_KEY": "k9Zq4vLm" * 8,
     "EMAIL_PROVIDER": "resend",
     "RESEND_API_KEY": "re_test_key",
@@ -44,6 +46,8 @@ SAFE_DEPLOYED: dict[str, object] = {
     "TRUSTED_PROXY_HOPS": 1,
     "CLAMAV_HOST": "clamav",
     "UPLOAD_SCAN_REQUIRED": True,
+    "STORAGE_BACKEND": "s3",
+    "STORAGE_S3_BUCKET": "shikshag-test-bucket",
     "METRICS_TOKEN": "m" * 24,
     "RAZORPAY_KEY_ID": "rzp_live_abcdef123456",
     "RAZORPAY_KEY_SECRET": "s" * 24,

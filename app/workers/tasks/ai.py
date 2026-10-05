@@ -13,17 +13,17 @@ from redis.asyncio import Redis
 from app.core.logging import get_logger
 from app.core.redis import create_redis
 from app.modules.ai.bank_fill import run_bank_fill
+from app.modules.ai.fromsource import SourceLimits, run_source_job, stale_source_job_ids
 from app.modules.ai.pipeline import GenerationPipeline
 from app.modules.ai.policy import EffectivePolicy, PolicyService
-from app.modules.ai.fromsource import SourceLimits, run_source_job, stale_source_job_ids
 from app.modules.ai.practice import run_practice_job, stale_practice_job_ids
+from app.modules.ai.quota import QuotaService
+from app.modules.ai.runtime import AiRuntime, build_ai_runtime, build_generation_pipeline
 from app.modules.ai.sourcequiz import SourceQuizGenerator
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
-from app.platform.storage import LocalObjectStorage
-from app.modules.ai.quota import QuotaService
-from app.modules.ai.runtime import AiRuntime, build_ai_runtime, build_generation_pipeline
 from app.platform.outbox import load_event
+from app.platform.storage import create_storage
 from app.workers.celery_app import celery_app
 from app.workers.runner import WorkerResources, run_async
 
@@ -119,7 +119,7 @@ def _source(run_id: uuid.UUID) -> str:
             run_id,
             policies=PolicyService(res.session_factory),
             quota=QuotaService(),
-            storage=LocalObjectStorage(settings.STORAGE_LOCAL_ROOT),
+            storage=create_storage(settings),
             generator=generator,
             limits=SourceLimits(
                 pdf_max_bytes=settings.SOURCE_PDF_MAX_BYTES,

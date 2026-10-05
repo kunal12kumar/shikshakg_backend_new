@@ -17,6 +17,7 @@ from app.core.pagination import PageParams, build_page, decode_cursor, keyset_af
 from app.core.request_context import get_request_id
 from app.db.errors import CHECK_VIOLATION, UNIQUE_VIOLATION, violation
 from app.modules.ai.events import request_reindex
+from app.modules.assessments.content_cache import AttemptContentCache
 from app.modules.catalog.models import Exam, ExamStage, Subject, Subtopic, Topic
 from app.modules.catalog.service import resolve_exam_stage
 from app.modules.questions.imports import (
@@ -123,10 +124,21 @@ def _snapshot(question: Question) -> dict[str, Any]:
 
 class QuestionAdminService:
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], *, import_limits: ImportLimits
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        import_limits: ImportLimits,
+        content_cache: AttemptContentCache | None = None,
     ) -> None:
         self._sessions = session_factory
         self._import_limits = import_limits
+        self._content_cache = content_cache
+
+    async def _retire_cached_content(self) -> None:
+        """Question text, status or images changed: tests already started must show the new
+        content, so every shared copy of started-test content is retired."""
+        if self._content_cache is not None:
+            await self._content_cache.invalidate_all()
 
     async def _write[T](self, work: Callable[[AsyncSession], Awaitable[T]]) -> T:
         try:
@@ -823,7 +835,9 @@ class QuestionAdminService:
             await session.refresh(question)
             return await self._question_out(session, question)
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     @staticmethod
     def _status_values(
@@ -892,7 +906,9 @@ class QuestionAdminService:
             question = await session.get_one(Question, question_id, populate_existing=True)
             return await self._question_out(session, question)
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     async def bulk_status(self, actor: uuid.UUID, data: BulkStatusIn) -> BulkStatusOut:
         ids = list(dict.fromkeys(data.ids))
@@ -933,7 +949,9 @@ class QuestionAdminService:
                 unchanged=[i for i in ids if i not in changed_set],
             )
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     # ── reports ──────────────────────────────────────────────────────────────────────────────
 

@@ -13,16 +13,18 @@ from app.core.security import AccessTokenService, PasswordService
 from app.db.session import create_engine, create_session_factory
 from app.modules.ai.explanations import ExplanationService
 from app.modules.ai.fromsource import FromSourceService, SourceLimits
-from app.modules.aitutor.service import TutorService
 from app.modules.ai.insights import InsightService
 from app.modules.ai.policy import PolicyService
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.quota import QuotaService
+from app.modules.aitutor.service import TutorService
 from app.modules.analytics.adaptive import AdaptivePracticeService
 from app.modules.analytics.mastery import MasteryParams
 from app.modules.analytics.practice import MistakePracticeService
 from app.modules.analytics.service import AnalyticsService
+from app.modules.announcements.service import AnnouncementService
 from app.modules.assessments.admin import AssessmentAdminService
+from app.modules.assessments.content_cache import AttemptContentCache
 from app.modules.assessments.service import AssessmentService
 from app.modules.catalog.cache import CatalogCache
 from app.modules.catalog.prerequisites import PrerequisiteService
@@ -31,18 +33,14 @@ from app.modules.commerce.admin import CommerceAdminService
 from app.modules.commerce.service import CommerceService
 from app.modules.courses.admin import CourseAdminService
 from app.modules.courses.service import CourseService
+from app.modules.currentaffairs.service import CurrentAffairsService
+from app.modules.dailyquiz.service import DailyQuizService
+from app.modules.engagement.service import EngagementService
 from app.modules.examevents.service import ExamEventService
 from app.modules.identity.google import GoogleTokenVerifier, KeyResolver, google_jwks_resolver
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.service import IdentityService
-from app.modules.announcements.service import AnnouncementService
-from app.modules.currentaffairs.service import CurrentAffairsService
-from app.modules.dailyquiz.service import DailyQuizService
-from app.modules.engagement.service import EngagementService
 from app.modules.notifications.inbox import InboxService
-from app.modules.staffops.actionlog import ActionLogService
-from app.modules.staffops.dashboard import DashboardService
-from app.modules.staffops.users import StaffUsersService
 from app.modules.notifications.service import NotificationService
 from app.modules.pdf_extraction.service import PdfExtractionService
 from app.modules.questions.admin import QuestionAdminService
@@ -52,12 +50,15 @@ from app.modules.questions.service import QuestionService
 from app.modules.readiness.service import ReadinessService
 from app.modules.recommendations.cache import RecommendationCache
 from app.modules.recommendations.service import RecommendationService
+from app.modules.staffops.actionlog import ActionLogService
+from app.modules.staffops.dashboard import DashboardService
+from app.modules.staffops.users import StaffUsersService
 from app.modules.studyplan.service import StudyPlanService
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.llm.semaphore import DistributedSemaphore
 from app.platform.payments import RazorpayGateway
 from app.platform.scan import ClamAvScanner
-from app.platform.storage import FileUrlSigner, LocalObjectStorage
+from app.platform.storage import FileUrlSigner, ObjectStorage, create_storage
 
 
 @dataclass(slots=True)
@@ -71,7 +72,7 @@ class Container:
     catalog: CatalogService
     questions: QuestionService
     question_admin: QuestionAdminService
-    storage: LocalObjectStorage
+    storage: ObjectStorage
     file_signer: FileUrlSigner
     curation: CurationService
     pdf_extraction: PdfExtractionService
@@ -136,13 +137,28 @@ def build_container(
             redis, ttl_seconds=int(access_tokens.ttl.total_seconds()) + 60
         ),
     )
-    storage = LocalObjectStorage(settings.STORAGE_LOCAL_ROOT)
+    storage = create_storage(settings)
     signer = FileUrlSigner(
         settings.JWT_SECRET_KEY.get_secret_value(), ttl_seconds=settings.FILE_URL_TTL_SECONDS
     )
 
+    def file_url(key: str, ttl_seconds: int | None = None) -> str:
+        """A short-lived link to a stored file: straight to S3 when that is the backend (the API
+        never carries the bytes), else a signed API path."""
+        ttl = ttl_seconds if ttl_seconds is not None else settings.FILE_URL_TTL_SECONDS
+        direct = storage.presigned_url(key, ttl_seconds=ttl)
+        if direct is not None:
+            return direct
+        return f"/api/v1/files/{signer.sign(key, ttl_seconds=ttl)}"
+
     def media_url(key: str) -> str:
-        return f"/api/v1/files/{signer.sign(key)}"
+        return file_url(key)
+
+    attempt_content = AttemptContentCache(
+        redis,
+        ttl_seconds=settings.ATTEMPT_CONTENT_CACHE_TTL_SECONDS,
+        local_ttl_seconds=settings.ATTEMPT_CONTENT_LOCAL_TTL_SECONDS,
+    )
 
     import_limits = ImportLimits(
         max_bytes=settings.QUESTION_IMPORT_MAX_BYTES,
@@ -171,10 +187,14 @@ def build_container(
             report_review_threshold=settings.QUESTION_REPORT_REVIEW_THRESHOLD,
             media_url=media_url,
         ),
-        question_admin=QuestionAdminService(session_factory, import_limits=import_limits),
+        question_admin=QuestionAdminService(
+            session_factory, import_limits=import_limits, content_cache=attempt_content
+        ),
         storage=storage,
         file_signer=signer,
-        curation=CurationService(session_factory, storage, media_url),
+        curation=CurationService(
+            session_factory, storage, media_url, content_cache=attempt_content
+        ),
         pdf_extraction=PdfExtractionService(
             session_factory,
             storage,
@@ -198,11 +218,12 @@ def build_container(
             practice_correct_marks=settings.PRACTICE_CORRECT_MARKS,
             practice_negative_marks=settings.PRACTICE_NEGATIVE_MARKS,
             media_url=media_url,
+            content_cache=attempt_content,
         ),
         assessments_admin=AssessmentAdminService(session_factory),
         courses=CourseService(
             session_factory,
-            sign_url=lambda key, ttl: f"/api/v1/files/{signer.sign(key, ttl_seconds=ttl)}",
+            sign_url=file_url,
             playback_ttl_seconds=settings.LECTURE_PLAYBACK_URL_TTL_SECONDS,
             download_ttl_seconds=settings.LECTURE_DOWNLOAD_URL_TTL_SECONDS,
             complete_threshold_pct=settings.LECTURE_COMPLETE_THRESHOLD_PCT,

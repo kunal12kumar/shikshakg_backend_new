@@ -20,11 +20,11 @@ from app.core.time import utcnow
 from app.db.errors import FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION, violation
 from app.modules.catalog.models import Exam, Subject
 from app.modules.courses.models import (
+    Bookmark,
     Chapter,
     ContentStatus,
     Course,
     CourseSection,
-    Bookmark,
     Lecture,
     LectureNote,
     LectureProgress,
@@ -51,14 +51,14 @@ from app.modules.courses.schemas import (
 )
 from app.modules.courses.service import _lecture_out, _resources, _topic_refs, build_outline
 from app.platform.audit import record_admin_action
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import ObjectStorage
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 class CourseAdminService:
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], storage: LocalObjectStorage
+        self, session_factory: async_sessionmaker[AsyncSession], storage: ObjectStorage
     ) -> None:
         self._sessions = session_factory
         self._storage = storage

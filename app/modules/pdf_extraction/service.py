@@ -48,7 +48,7 @@ from app.modules.questions.imports import ImportLimits, ImportOptions, create_im
 from app.modules.questions.models import Question
 from app.platform.audit import record_admin_action
 from app.platform.outbox import publish_event
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import ObjectStorage
 
 DOCUMENT_UPLOADED_EVENT = "pdf.document_uploaded"
 # Issues that must be fixed before a question can be approved.
@@ -72,7 +72,7 @@ class PdfExtractionService:
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
-        storage: LocalObjectStorage,
+        storage: ObjectStorage,
         *,
         max_bytes: int,
         max_pages: int,

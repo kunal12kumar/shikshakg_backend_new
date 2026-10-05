@@ -10,6 +10,8 @@ There is no result backend: job state lives in PostgreSQL (plan A15). Tasks are 
 and must be idempotent, because the broker may deliver a message more than once.
 """
 
+import ssl
+
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import setup_logging
@@ -19,6 +21,14 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 
 settings = get_settings()
+
+
+def broker_ssl_options(url: str) -> dict[str, int] | None:
+    """TLS options for a `rediss://` broker (ElastiCache with in-transit encryption). Celery
+    refuses such a URL unless it is told how to verify the server: here always, against the
+    system CA bundle, which includes the Amazon roots ElastiCache certificates chain to."""
+    return {"ssl_cert_reqs": ssl.CERT_REQUIRED} if url.startswith("rediss://") else None
+
 
 celery_app = Celery(
     "shikshag",
@@ -55,6 +65,9 @@ celery_app.conf.update(
     task_routes={
         "outbox.relay": {"queue": "critical"},
         "outbox.purge": {"queue": "default"},
+        # Exact names win over patterns: the heartbeat rides `critical`, so a stuck default
+        # queue cannot hide a dead beat, and a missing heartbeat means the critical path is down.
+        "system.publish_metrics": {"queue": "critical"},
         "system.*": {"queue": "default"},
         "identity.*": {"queue": "critical"},
         "questions.sweep_imports": {"queue": "default"},
@@ -75,6 +88,7 @@ celery_app.conf.update(
     worker_max_tasks_per_child=settings.CELERY_WORKER_MAX_TASKS_PER_CHILD,
     broker_transport_options={"visibility_timeout": settings.CELERY_VISIBILITY_TIMEOUT_SECONDS},
     broker_connection_retry_on_startup=True,
+    broker_use_ssl=broker_ssl_options(settings.celery_broker_url),
     # Publishing from the relay must fail fast instead of hanging while it holds row locks.
     task_publish_retry_policy={"max_retries": 2, "interval_start": 0, "interval_step": 0.2},
     worker_hijack_root_logger=False,
@@ -140,6 +154,11 @@ celery_app.conf.update(
         },
         "announcements-send-due": {
             "task": "announcements.send_due",
+            "schedule": 60.0,
+            "options": {"expires": 55},
+        },
+        "system-publish-metrics": {
+            "task": "system.publish_metrics",
             "schedule": 60.0,
             "options": {"expires": 55},
         },

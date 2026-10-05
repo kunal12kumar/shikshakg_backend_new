@@ -165,3 +165,13 @@ def test_a_deployment_protects_metrics_or_turns_them_off() -> None:
         make_settings(ENV="production", **{**SAFE_DEPLOYED, "METRICS_TOKEN": None})
     off = make_settings(ENV="production", **{**SAFE_DEPLOYED, "METRICS_TOKEN": None, "METRICS_ENABLED": False})
     assert off.is_deployed
+
+
+def test_a_deployment_must_store_files_in_s3() -> None:
+    with pytest.raises(ValidationError, match="STORAGE_BACKEND must be s3"):
+        make_settings(ENV="production", **{**SAFE_DEPLOYED, "STORAGE_BACKEND": "local"})
+
+
+def test_s3_storage_needs_a_bucket() -> None:
+    with pytest.raises(ValidationError, match="STORAGE_S3_BUCKET"):
+        make_settings(STORAGE_BACKEND="s3", STORAGE_S3_BUCKET=None)

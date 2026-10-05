@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.db.errors import UNIQUE_VIOLATION, violation
+from app.modules.assessments.content_cache import AttemptContentCache
 from app.modules.catalog.models import Exam, ExamStage, Subject
 from app.modules.catalog.service import resolve_exam_stage
 from app.modules.questions.models import (
@@ -37,7 +38,7 @@ from app.modules.questions.schemas import (
     RefOut,
 )
 from app.platform.audit import record_admin_action
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import ObjectStorage
 
 _IMAGE_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp", "GIF": "image/gif"}
 _MAX_PIXELS = 40_000_000  # refuse decompression bombs before decoding
@@ -47,12 +48,14 @@ class CurationService:
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
-        storage: LocalObjectStorage,
+        storage: ObjectStorage,
         media_url: Callable[[str], str],
+        content_cache: AttemptContentCache | None = None,
     ) -> None:
         self._sessions = session_factory
         self._storage = storage
         self._media_url = media_url
+        self._content_cache = content_cache
 
     async def _write[T](
         self, work: Callable[[AsyncSession], Awaitable[T]], duplicate: str = "That already exists."
@@ -64,6 +67,10 @@ class CurationService:
             if violation(exc).sqlstate == UNIQUE_VIOLATION:
                 raise ConflictError(duplicate, code="duplicate") from exc
             raise
+
+    async def _retire_cached_content(self) -> None:
+        if self._content_cache is not None:
+            await self._content_cache.invalidate_all()
 
     # ── pools ────────────────────────────────────────────────────────────────────────────────
 
@@ -362,7 +369,9 @@ class CurationService:
             return self._media_out(media)
 
         await self._storage.put(key, data)  # stored first: an orphan file is harmless
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     async def delete_media(
         self, actor: uuid.UUID, question_id: uuid.UUID, media_id: uuid.UUID
@@ -385,4 +394,5 @@ class CurationService:
             )
 
         await self._write(work)
+        await self._retire_cached_content()  # before the file goes
         await self._storage.delete(key["value"])

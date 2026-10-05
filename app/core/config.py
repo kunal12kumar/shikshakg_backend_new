@@ -11,6 +11,7 @@ from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import parse_qs, urlparse
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -39,6 +40,12 @@ _PLACEHOLDER_FRAGMENTS = (
 )
 _MIN_SECRET_LENGTH = 32
 _TITAN_V2_DIMENSIONS = frozenset({256, 512, 1024})
+_VERIFYING_SSLMODES = frozenset({"require", "verify-ca", "verify-full"})
+
+
+def _sslmode(url: str) -> str | None:
+    values = parse_qs(urlparse(url).query).get("sslmode")
+    return values[0] if values else None
 
 
 class Settings(BaseSettings):
@@ -182,8 +189,14 @@ class Settings(BaseSettings):
     QUESTION_MEDIA_MAX_BYTES: int = Field(default=2 * 1024 * 1024, ge=1024)
 
     # ── Files and PDF extraction (Phase 2b) ──────────────────────────────────
-    # Local object storage (a volume shared by api and worker); S3 once staging exists.
+    # `local` keeps files in a directory (development, tests). Deployed environments must use
+    # `s3`: tasks share no disk, and the API hands out presigned S3 URLs instead of serving bytes.
+    STORAGE_BACKEND: Literal["local", "s3"] = "local"
     STORAGE_LOCAL_ROOT: str = "var/files"
+    STORAGE_S3_BUCKET: str | None = None
+    STORAGE_S3_PREFIX: str = ""
+    # Only for a local S3 stand-in (MinIO, LocalStack); leave unset on AWS.
+    STORAGE_S3_ENDPOINT_URL: str | None = None
     FILE_URL_TTL_SECONDS: int = Field(default=900, ge=30)
     PDF_MAX_BYTES: int = Field(default=50 * 1024 * 1024, ge=1024)
     PDF_MAX_PAGES: int = Field(default=400, ge=1)
@@ -191,6 +204,13 @@ class Settings(BaseSettings):
     # Guarded AI help while extracting (text fusion, topic/answer suggestions via Bedrock).
     PDF_ASSIST_ENABLED: bool = True
     PDF_TIME_BUDGET_SECONDS: float = Field(default=240.0, gt=0)
+
+    # ── Attempt content cache ────────────────────────────────────────────────
+    # A locked test's questions never change, so every student who starts it can share one copy:
+    # in this process for a few seconds, in Redis for the TTL below (0 turns the cache off).
+    # Question edits bump a shared epoch, which retires every cached copy at once.
+    ATTEMPT_CONTENT_CACHE_TTL_SECONDS: int = Field(default=3600, ge=0)
+    ATTEMPT_CONTENT_LOCAL_TTL_SECONDS: float = Field(default=15.0, ge=0)
 
     # ── Quiz from a student's notes or PDF (Phase 20b) ───────────────────────
     SOURCE_PDF_MAX_BYTES: int = Field(default=10 * 1024 * 1024, ge=1024)
@@ -224,6 +244,11 @@ class Settings(BaseSettings):
     CELERY_TASK_TIME_LIMIT_SECONDS: int = 360
     CELERY_WORKER_MAX_TASKS_PER_CHILD: int = 200
     CELERY_VISIBILITY_TIMEOUT_SECONDS: int = 3_600
+
+    # ── Operational metrics (queue depth, outbox lag) ────────────────────────
+    # Off locally (values go to the log); on in AWS, where alarms and autoscaling read them.
+    CLOUDWATCH_METRICS_ENABLED: bool = False
+    CLOUDWATCH_NAMESPACE: str = "Shikshag"
 
     # ── Transactional outbox ─────────────────────────────────────────────────
     OUTBOX_RELAY_INTERVAL_SECONDS: float = 1.0
@@ -294,6 +319,12 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
+    def _require_bucket_for_s3(self) -> Settings:
+        if self.STORAGE_BACKEND == "s3" and not self.STORAGE_S3_BUCKET:
+            raise ValueError("STORAGE_S3_BUCKET is required when STORAGE_BACKEND=s3")
+        return self
+
+    @model_validator(mode="after")
     def _refuse_unsafe_deployed_config(self) -> Settings:
         if not self.is_deployed:
             return self
@@ -335,6 +366,21 @@ class Settings(BaseSettings):
         """What a deployment (staging mirrors production) must have, found by the launch review
         (phase 21): each item is a way the service would run but be unsafe or wrong."""
         problems: list[str] = []
+        if _sslmode(self.DATABASE_URL.get_secret_value()) not in _VERIFYING_SSLMODES:
+            problems.append(
+                "DATABASE_URL must set sslmode=require (or verify-ca / verify-full) when "
+                "deployed: without it psycopg may connect to RDS without encryption"
+            )
+        if not self.REDIS_URL.get_secret_value().startswith("rediss://"):
+            problems.append(
+                "REDIS_URL must be rediss:// (TLS) when deployed: ElastiCache is created with "
+                "in-transit encryption, and the rate limiter and broker carry session state"
+            )
+        if self.STORAGE_BACKEND != "s3":
+            problems.append(
+                "STORAGE_BACKEND must be s3 when deployed (tasks share no disk, so files "
+                "written by one task would be missing for the others)"
+            )
         if not self.CORS_ORIGINS or any(
             not origin.startswith("https://") for origin in self.CORS_ORIGINS
         ):
