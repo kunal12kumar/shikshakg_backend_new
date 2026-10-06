@@ -211,13 +211,15 @@ locals {
   image = "${module.ecr.repository_url}:${var.image_tag}"
 
   common_env = {
-    ENV                               = var.environment
-    LOG_LEVEL                         = "INFO"
-    FRONTEND_URL                      = var.frontend_url
-    CORS_ORIGINS                      = join(",", var.cors_origins)
-    GOOGLE_CLIENT_ID                  = join(",", var.google_client_ids)
-    TRUSTED_PROXY_HOPS                = "1" # one proxy: the ALB (Cloudflare record for the API is DNS-only)
-    METRICS_ENABLED                   = "true"
+    ENV                = coalesce(var.app_env, var.environment)
+    LOG_LEVEL          = "INFO"
+    FRONTEND_URL       = var.frontend_url
+    CORS_ORIGINS       = join(",", var.cors_origins)
+    GOOGLE_CLIENT_ID   = join(",", var.google_client_ids)
+    TRUSTED_PROXY_HOPS = "1" # one proxy: the ALB (Cloudflare record for the API is DNS-only)
+    METRICS_ENABLED    = "true"
+    # Queue depth, outbox lag and the beat heartbeat go to CloudWatch (namespace Shikshag).
+    CLOUDWATCH_METRICS_ENABLED        = "true"
     AWS_REGION                        = var.region
     AWS_BEDROCK_REGION                = var.region
     EMAIL_PROVIDER                    = "resend"
@@ -302,10 +304,15 @@ module "worker" {
   capacity_provider          = each.value.spot ? "FARGATE_SPOT" : "FARGATE"
   assign_public_ip           = module.network.uses_public_ips
   autoscale_backlog_per_task = each.value.backlog_per_task
-  stop_timeout               = 120
-  log_retention_days         = var.log_retention_days
-  enable_execute_command     = var.enable_execute_command
-  health_check_start_period  = 60
+  # One task: the new one must start before the old one stops, so the maximum must allow two.
+  deployment_max_percent    = 200
+  stop_timeout              = 120
+  log_retention_days        = var.log_retention_days
+  enable_execute_command    = var.enable_execute_command
+  health_check_start_period = 60
+  # Celery writes scratch files; see the ecs-service variable.
+  mount_tmp                 = false
+  read_only_root_filesystem = false
 
   command = [
     "celery", "-A", local.celery_app, "worker", "-Q", each.value.queue,
@@ -341,6 +348,8 @@ module "beat" {
   deployment_max_percent         = 100
   assign_public_ip               = module.network.uses_public_ips
   stop_timeout                   = 30
+  mount_tmp                      = false
+  read_only_root_filesystem      = false
   log_retention_days             = var.log_retention_days
   enable_execute_command         = var.enable_execute_command
 
@@ -374,6 +383,7 @@ module "clamav" {
   deployment_min_healthy_percent = 0
   deployment_max_percent         = 200
   read_only_root_filesystem      = false
+  mount_tmp                      = false
   capacity_provider              = var.clamav.spot ? "FARGATE_SPOT" : "FARGATE"
   assign_public_ip               = module.network.uses_public_ips
   # Avoids holding two copies of the signature database in memory during a reload, which lets
@@ -383,7 +393,7 @@ module "clamav" {
   health_check_start_period = 300
   stop_timeout              = 30
   log_retention_days        = var.log_retention_days
-  enable_execute_command    = var.enable_execute_command
+  enable_execute_command    = false # no task role, which ECS Exec requires
 }
 
 # ───────────────────────── one-off task definitions ─────────────────────────

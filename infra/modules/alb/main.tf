@@ -11,7 +11,7 @@ variable "security_group_id" { type = string }
 variable "certificate_arn" {
   type        = string
   default     = ""
-  description = "Empty = HTTP-only listener that returns 503 (before the certificate exists)"
+  description = "Empty = HTTP-only listener that forwards to the API (before the certificate exists)"
 }
 variable "api_port" {
   type    = number
@@ -69,13 +69,18 @@ resource "aws_lb_target_group" "api" {
   }
 }
 
+# Until the certificate exists there is no HTTPS listener, so port 80 forwards to the API (ECS
+# needs the target group attached to a listener before it will create the service). The
+# load balancer's own hostname is not published anywhere yet. Once the certificate is validated
+# this becomes a redirect to HTTPS.
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
 
   default_action {
-    type = var.certificate_arn == "" ? "fixed-response" : "redirect"
+    type             = var.certificate_arn == "" ? "forward" : "redirect"
+    target_group_arn = var.certificate_arn == "" ? aws_lb_target_group.api.arn : null
 
     dynamic "redirect" {
       for_each = var.certificate_arn == "" ? [] : [1]
@@ -83,14 +88,6 @@ resource "aws_lb_listener" "http" {
         port        = "443"
         protocol    = "HTTPS"
         status_code = "HTTP_301"
-      }
-    }
-    dynamic "fixed_response" {
-      for_each = var.certificate_arn == "" ? [1] : []
-      content {
-        content_type = "text/plain"
-        message_body = "Service not ready"
-        status_code  = "503"
       }
     }
   }

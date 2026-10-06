@@ -119,6 +119,11 @@ variable "assign_public_ip" {
   type    = bool
   default = false
 }
+variable "mount_tmp" {
+  type        = bool
+  default     = true
+  description = "Mount an ephemeral volume at /tmp. Fargate creates it root-owned, so only containers that run as root, or never write to /tmp, can use it. Services that write scratch files set this false and keep a writable root filesystem."
+}
 variable "run_user" {
   type    = string
   default = null
@@ -149,7 +154,12 @@ resource "aws_ecs_task_definition" "this" {
   }
 
   # Ephemeral scratch space; the root filesystem is read-only.
-  volume { name = "tmp" }
+  dynamic "volume" {
+    for_each = var.mount_tmp ? [1] : []
+    content {
+      name = "tmp"
+    }
+  }
 
   container_definitions = jsonencode([
     merge(
@@ -162,7 +172,7 @@ resource "aws_ecs_task_definition" "this" {
         readonlyRootFilesystem = var.read_only_root_filesystem
         stopTimeout            = var.stop_timeout
         linuxParameters        = { initProcessEnabled = true }
-        mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }]
+        mountPoints            = var.mount_tmp ? [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }] : []
         environment            = [for k, v in var.environment : { name = k, value = v }]
         secrets                = [for k, v in var.secrets : { name = k, valueFrom = v }]
         logConfiguration = {
