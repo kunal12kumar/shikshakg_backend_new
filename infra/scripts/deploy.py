@@ -136,9 +136,16 @@ def roll_service(ecs: Any, family: str, arn: str, *, dry_run: bool) -> None:
         )
     except WaiterError as exc:
         raise SystemExit(f"{service} did not become stable: {exc}") from exc
-    deployment = ecs.describe_services(cluster=CLUSTER, services=[service])["services"][0][
-        "deployments"
-    ][0]
+    # The waiter returns when the task counts match; ECS marks the deployment COMPLETED (or
+    # FAILED, after the circuit breaker rolls back) a little later, so poll for the verdict.
+    deployment: dict[str, Any] = {}
+    for _ in range(60):
+        deployment = ecs.describe_services(cluster=CLUSTER, services=[service])["services"][0][
+            "deployments"
+        ][0]
+        if deployment.get("rolloutState") != "IN_PROGRESS":
+            break
+        time.sleep(10)
     if deployment.get("rolloutState") != "COMPLETED":
         raise SystemExit(
             f"{service} rollout ended as {deployment.get('rolloutState')}: "

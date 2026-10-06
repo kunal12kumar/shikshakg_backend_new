@@ -9,7 +9,7 @@ notification_from_email = "no-reply@shikshakg.com" # domain verified in Resend
 alert_emails       = ["kunal@shikshakg.com"]
 monthly_budget_usd = 250
 
-app_env = "staging" # change to "production" at launch (needs live Razorpay keys)
+app_env = "production" # live Razorpay keys, API docs off, every launch rule enforced
 
 certificate_validated = true # ACM certificate issued 2026-10-05
 deploy_services       = true # image is in ECR and migrations have run
