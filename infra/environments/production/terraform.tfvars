@@ -15,8 +15,8 @@ certificate_validated = true # ACM certificate issued 2026-10-05
 deploy_services       = true # image is in ECR and migrations have run
 image_tag             = "sha-93ed5f25cd0e"
 
-razorpay_enabled = false # turn on when the Razorpay keys are provided (test keys work while app_env = staging)
-push_enabled     = false
+razorpay_enabled = true # keys come from the owner; the secrets are filled in Secrets Manager, never here
+push_enabled     = true # FCM service account stored in Secrets Manager
 
 github_repo                 = "kunal12kumar/shikshakg_backend_new" # from the git remote
 create_github_oidc_provider = true                                 # no GitHub OIDC provider exists in the account yet; this stack creates it

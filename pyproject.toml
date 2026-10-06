@@ -63,6 +63,7 @@ ignore = ["E501"]  # the formatter owns line length
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
 "scripts/**" = ["T20", "S311"]
+"infra/scripts/**" = ["T20"]  # the release script talks to the operator on stdout
 "app/cli.py" = ["T20"]  # a CLI talks to its operator on stdout
 
 [tool.ruff.lint.isort]

@@ -84,3 +84,17 @@ While `app_env = "staging"` the OpenAPI docs are reachable at `/docs` on the pub
 | Redis memory above 65 % | `redis.node_type = "cache.t4g.small"`; add a replica with `node_count = 2` | +12 then +25 |
 | Want tasks off the public internet | `nat_gateway_count = 1` | about +45 |
 | Large scheduled exams (thousands at once) | follow the full design in plan sections 9 to 11, 19 and 20 and **load test first** | thousands, see plan |
+
+## Releasing (CI/CD)
+
+`.github/workflows/deploy.yml` ("Deploy to AWS") is the release pipeline; `infra/scripts/deploy.py` does the AWS part and also runs from a laptop (`--dry-run` changes nothing).
+
+1. Make sure the commit passed CI (`ci.yml`: quality, tests, security, docker). The deploy refuses a commit whose checks are not green unless you tick `skip_ci_check`.
+2. GitHub, Actions, "Deploy to AWS", Run workflow, on the branch or commit to release.
+3. It builds the image once as `sha-<12 chars of the commit>` (ECR tags are immutable), snapshots the database, runs `alembic upgrade head` as a one-off task, then rolls the scheduler, the worker and the API in that order, and finally checks `https://api.shikshakg.com/health/ready`.
+
+- **A failed migration stops the release before any service is touched.** A failed rollout is rolled back by ECS and fails the run.
+- **Rollback:** run it again with `image_tag` set to the previous good tag (it must already be in ECR).
+- **Configuration changes** (environment values, secrets, sizes) go through Terraform. The release copies the latest task-definition revision of each service and swaps only the image, so Terraform changes flow into the next release; after a Terraform change that should apply immediately, redeploy the current tag.
+- **Access:** AWS is reached by OIDC only; the role `shikshag-production-github-deploy` trusts jobs of `kunal12kumar/shikshakg_backend_new` that run in the GitHub environment `production`. GitHub creates that environment on the first run; add required reviewers in Settings, Environments if a release should need approval.
+- **GitHub only lists a manual workflow once its file is on the default branch (`main`).** Until the workflow file is there, the Run workflow button will not appear.
