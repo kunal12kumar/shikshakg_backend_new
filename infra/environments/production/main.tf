@@ -67,17 +67,18 @@ module "platform" {
 
   clamav = { cpu = 512, memory = 2048, count = 1, spot = true }
 
-  # Single AZ: an AZ failure or maintenance means minutes of downtime, with point-in-time
-  # recovery (RPO about 5 minutes). Turn multi_az on before real paying traffic.
+  # Multi-AZ: a synchronous standby in the other AZ; an AZ failure or maintenance fails over in
+  # about 1 to 2 minutes with no data loss. Switched on 2026-10-07 for production traffic.
   rds = {
     instance_class        = "db.t4g.small"
-    multi_az              = false
+    multi_az              = true
     allocated_storage_gb  = 30
     max_storage_gb        = 100
     backup_retention_days = 7
     deletion_protection   = true
     skip_final_snapshot   = false
     performance_insights  = false # not offered on the small burstable classes
+    apply_immediately     = true  # for the Multi-AZ change; may go back to false afterwards
     connection_alarm      = 150   # about 70 % of max_connections on 2 GiB
   }
 

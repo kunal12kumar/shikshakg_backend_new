@@ -130,6 +130,7 @@ variable "rds" {
     max_storage_gb        = number
     iops                  = optional(number)
     performance_insights  = optional(bool, true)
+    apply_immediately     = optional(bool, false)
     backup_retention_days = number
     deletion_protection   = bool
     skip_final_snapshot   = bool

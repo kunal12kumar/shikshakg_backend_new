@@ -55,6 +55,7 @@ module "rds" {
   max_allocated_storage_gb = var.rds.max_storage_gb
   iops                     = var.rds.iops
   performance_insights     = var.rds.performance_insights
+  apply_immediately        = var.rds.apply_immediately
   backup_retention_days    = var.rds.backup_retention_days
   deletion_protection      = var.rds.deletion_protection
   skip_final_snapshot      = var.rds.skip_final_snapshot

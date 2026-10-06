@@ -20,6 +20,11 @@ variable "iops" {
 variable "backup_retention_days" { type = number }
 variable "deletion_protection" { type = bool }
 variable "skip_final_snapshot" { type = bool }
+variable "apply_immediately" {
+  type        = bool
+  default     = false
+  description = "true applies instance changes now instead of in the maintenance window"
+}
 variable "performance_insights" {
   type    = bool
   default = true
@@ -154,7 +159,7 @@ resource "aws_db_instance" "this" {
   monitoring_role_arn                   = aws_iam_role.monitoring.arn
   enabled_cloudwatch_logs_exports       = ["postgresql", "upgrade"]
 
-  apply_immediately = false
+  apply_immediately = var.apply_immediately
 }
 
 locals {
