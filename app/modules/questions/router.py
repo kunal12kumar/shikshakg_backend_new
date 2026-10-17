@@ -25,6 +25,7 @@ from app.modules.questions.schemas import (
     AliasOut,
     BulkStatusIn,
     BulkStatusOut,
+    ImportFailureSummaryOut,
     ImportJobOut,
     MediaAdminOut,
     PaperAdminOut,
@@ -216,6 +217,14 @@ async def import_items(
 ) -> dict[str, Any]:
     """The per-record report. `?status=failed` lists just the records to fix."""
     return await admin.import_items(job_id, item_status, page)
+
+
+@admin_router.get("/question-imports/{job_id}/failure-summary")
+async def import_failure_summary(
+    job_id: uuid.UUID, staff: StaffDep, admin: QuestionAdminDep
+) -> ImportFailureSummaryOut:
+    """Failed records grouped by cause, e.g. every record naming the exam `csbc` in one row."""
+    return await admin.import_failure_summary(job_id)
 
 
 @admin_router.post("/question-imports/{job_id}/resume", status_code=status.HTTP_202_ACCEPTED)

@@ -23,6 +23,9 @@ SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$"
 _SLUG_CHECK = f"slug ~ '{SLUG_PATTERN}'"
 _EMPTY_JSON = text("'{}'::jsonb")
 
+# Reserved exam that holds questions whose source exam is not known (never shown to students).
+GENERAL_PRACTICE_EXAM_SLUG = "general-practice"
+
 
 class ExamCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "exam_categories"

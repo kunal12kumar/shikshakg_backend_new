@@ -1,6 +1,7 @@
 """Staff tools for the question bank: imports, papers, the question editor, the review queue
 and student reports. Every write is audited in the same transaction (plan §9)."""
 
+import json
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
@@ -46,6 +47,8 @@ from app.modules.questions.schemas import (
     AdminTranslationOut,
     BulkStatusIn,
     BulkStatusOut,
+    ImportFailureGroupOut,
+    ImportFailureSummaryOut,
     ImportItemOut,
     ImportJobOut,
     PaperAdminOut,
@@ -253,6 +256,45 @@ class QuestionAdminService:
             "next_cursor": next_cursor,
             "has_more": has_more,
         }
+
+    async def import_failure_summary(self, job_id: uuid.UUID) -> ImportFailureSummaryOut:
+        """Failed records grouped by cause, biggest first: "47 records name exam `csbc`" beats
+        scrolling 47 identical rows, and tells the admin exactly what to add or correct."""
+        async with self._sessions() as session:
+            if await session.get(QuestionImportJob, job_id) is None:
+                raise NotFoundError("Import not found.", code="import_not_found")
+            rows = (
+                await session.execute(
+                    select(QuestionImportItem.record_index, QuestionImportItem.error)
+                    .where(
+                        QuestionImportItem.import_job_id == job_id,
+                        QuestionImportItem.status == ImportItemStatus.FAILED,
+                    )
+                    .order_by(QuestionImportItem.record_index)
+                )
+            ).all()
+        groups: dict[tuple[str, str], dict[str, Any]] = {}
+        for index, error in rows:
+            error = error or {}
+            details = error.get("details")
+            key = (str(error.get("code")), json.dumps(details, sort_keys=True, default=str))
+            group = groups.setdefault(
+                key,
+                {
+                    "code": key[0],
+                    "message": str(error.get("message", "")),
+                    "details": details,
+                    "count": 0,
+                    "sample_record_indexes": [],
+                },
+            )
+            group["count"] += 1
+            if len(group["sample_record_indexes"]) < 5:
+                group["sample_record_indexes"].append(index)
+        ordered = sorted(groups.values(), key=lambda g: (-g["count"], g["code"]))
+        return ImportFailureSummaryOut(
+            failed_count=len(rows), groups=[ImportFailureGroupOut(**g) for g in ordered]
+        )
 
     async def resume_import(self, actor: uuid.UUID, job_id: uuid.UUID) -> ImportJobOut:
         async with self._sessions() as session, session.begin():

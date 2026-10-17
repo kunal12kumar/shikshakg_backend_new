@@ -11,7 +11,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.catalog.models import Topic
+from app.modules.catalog.models import GENERAL_PRACTICE_EXAM_SLUG, Exam, Topic
 from app.modules.questions.imports import RunSettings, run_import_job
 from app.modules.questions.models import (
     ExamPaper,
@@ -192,6 +192,68 @@ async def test_unknown_references_fail_unless_taxonomy_creation_is_allowed(
         topic = await session.scalar(select(Topic).where(Topic.slug == "stone-age"))
     assert topic is not None
     assert topic.name == "Stone Age"
+
+
+async def test_records_with_no_known_exam_become_general_practice_questions(
+    client: AsyncClient, staff: dict[str, Any], session_factory: Sessions
+) -> None:
+    unknown = with_changes(
+        pyq_record(1, topic=None, subtopic=None),
+        metadata__exam_id="bihar-unknown",
+        metadata__paper_id="UNKNOWN_NA",
+    )
+    unknown["question_id"] = "unk-1"
+    blank = with_changes(pyq_record(2, topic=None, subtopic=None), metadata__exam_id="")
+    blank["question_id"] = "unk-2"
+    typo = with_changes(pyq_record(3), metadata__exam_id="ssc_cglx")  # a real-looking slug
+    job = await import_records(client, staff, session_factory, [unknown, blank, typo])
+    assert job["created_count"] == 2
+    codes = {
+        i["record_index"]: i["error"]["code"] for i in await failed_items(client, staff, job["id"])
+    }
+    assert codes == {2: "unknown_exam"}  # a typo is an error, never silently re-homed
+    async with session_factory() as session:
+        rows = (
+            await session.execute(
+                select(Question.source_type, Question.paper_id, Question.year, Exam.slug)
+                .join(Exam, Exam.id == Question.exam_id)
+                .where(Question.external_id.in_(["unk-1", "unk-2"]))
+            )
+        ).all()
+        exam = await session.scalar(select(Exam).where(Exam.slug == GENERAL_PRACTICE_EXAM_SLUG))
+    assert {tuple(r) for r in rows} == {("ADMIN_CREATED", None, None, GENERAL_PRACTICE_EXAM_SLUG)}
+    assert exam is not None
+    assert not exam.is_active
+
+    again = await import_records(client, staff, session_factory, [unknown, blank])
+    assert again["unchanged_count"] == 2
+
+
+async def test_failure_summary_groups_records_by_cause(
+    client: AsyncClient, staff: dict[str, Any], session_factory: Sessions
+) -> None:
+    records = [
+        with_changes(pyq_record(n), metadata__exam_id="not-a-real-exam") for n in (1, 2, 3)
+    ] + [
+        with_changes(pyq_record(4), metadata__exam_id="another-fake-exam"),
+        pyq_record(5),
+    ]
+    job = await import_records(client, staff, session_factory, records)
+    response = await client.get(
+        f"/api/v1/admin/question-imports/{job['id']}/failure-summary", headers=bearer(staff)
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["failed_count"] == 4
+    assert [(g["details"], g["count"]) for g in body["groups"]] == [
+        ({"exam": "not-a-real-exam"}, 3),
+        ({"exam": "another-fake-exam"}, 1),
+    ]
+    assert body["groups"][0]["sample_record_indexes"] == [0, 1, 2]
+    missing = await client.get(
+        f"/api/v1/admin/question-imports/{uuid.uuid4()}/failure-summary", headers=bearer(staff)
+    )
+    assert missing.status_code == 404
 
 
 async def test_publish_option_publishes_classified_questions_only(

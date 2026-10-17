@@ -211,6 +211,21 @@ class ImportItemOut(BaseModel):
     warnings: list[Any]
 
 
+class ImportFailureGroupOut(BaseModel):
+    """Failed records that share one cause (same error code and same offending value)."""
+
+    code: str
+    message: str
+    details: Any
+    count: int
+    sample_record_indexes: list[int]
+
+
+class ImportFailureSummaryOut(BaseModel):
+    failed_count: int
+    groups: list[ImportFailureGroupOut]
+
+
 # ── admin: papers ────────────────────────────────────────────────────────────────────────────
 
 
