@@ -7,16 +7,18 @@ from fastapi import APIRouter, Depends, Header, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 
+from app.core.config import get_settings
 from app.core.errors import BadRequestError
 from app.core.rate_limit import RateLimitRule, enforce_rate_limit
+from app.core.uploads import read_limited_body, require_content_type
+from app.modules.ai.embedding_status import EmbeddingStatusOut, EmbeddingStatusService
 from app.modules.ai.explanations import ExplanationOut, ExplanationService
 from app.modules.ai.fromsource import Difficulty, FromSourceService, SourceTextIn
 from app.modules.ai.insights import InsightOut, InsightService
 from app.modules.ai.policy import EffectivePolicy, PolicyService, PolicyValues
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
-from app.modules.identity.dependencies import AdminDep, CurrentUserDep
-from app.core.uploads import read_limited_body, require_content_type
+from app.modules.identity.dependencies import AdminDep, CurrentUserDep, StaffDep
 
 admin_router = APIRouter(prefix="/admin/ai", tags=["ai-admin"])
 
@@ -51,7 +53,9 @@ class PolicyPublishIn(BaseModel):
     note: str | None = Field(default=None, max_length=300)
 
 
-async def _scope(policies: PolicyService, exam_id: uuid.UUID | None, exam_slug: str | None) -> uuid.UUID | None:
+async def _scope(
+    policies: PolicyService, exam_id: uuid.UUID | None, exam_slug: str | None
+) -> uuid.UUID | None:
     """The exam a request names, by id or by slug. Naming it both ways must agree."""
     if exam_slug is None:
         return exam_id
@@ -95,6 +99,15 @@ async def publish_policy(
         admin.id, exam_id=scope, values=body.values, note=body.note
     )
     return await _out(policies, published)
+
+
+@admin_router.get("/embeddings/status")
+async def embedding_status(_staff: StaffDep, request: Request) -> EmbeddingStatusOut:
+    """How much of the question bank is embedded for AI search, per exam, plus the backlog."""
+    service = EmbeddingStatusService(
+        request.app.state.session_factory, model_id=get_settings().EMBEDDING_MODEL_ID
+    )
+    return await service.status()
 
 
 # ── students ─────────────────────────────────────────────────────────────────────────────────
