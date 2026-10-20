@@ -134,3 +134,25 @@ async def test_goal_limit_and_delete(client: AsyncClient, student: dict[str, Any
     assert (await client.delete(f"{GOALS}/bpsc", headers=bearer(student))).status_code == 204
     assert (await client.delete(f"{GOALS}/bpsc", headers=bearer(student))).status_code == 404
     assert len((await client.get(GOALS, headers=bearer(student))).json()) == 4
+
+
+async def test_tour_flag_is_remembered_and_can_be_reset(
+    client: AsyncClient, student: dict[str, Any]
+) -> None:
+    me = await client.get("/api/v1/auth/me", headers=bearer(student))
+    assert me.json()["tour_completed"] is False
+    done = await client.put(
+        "/api/v1/users/me/tour", headers=bearer(student), json={"completed": True}
+    )
+    assert done.status_code == 200
+    assert done.json()["tour_completed"] is True
+    again = await client.put(
+        "/api/v1/users/me/tour", headers=bearer(student), json={"completed": True}
+    )
+    assert again.json()["tour_completed"] is True  # idempotent
+    reset = await client.put(
+        "/api/v1/users/me/tour", headers=bearer(student), json={"completed": False}
+    )
+    assert reset.json()["tour_completed"] is False
+    bad = await client.put("/api/v1/users/me/tour", headers=bearer(student), json={})
+    assert bad.status_code == 422

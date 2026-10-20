@@ -71,6 +71,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     timezone: Mapped[str] = mapped_column(String(64), server_default=text("'Asia/Kolkata'"))
     daily_study_minutes: Mapped[int | None] = mapped_column(SmallInteger)
     onboarding_completed_at: Mapped[datetime | None]
+    tour_completed_at: Mapped[datetime | None]
     last_login_at: Mapped[datetime | None]
     anonymized_at: Mapped[datetime | None]
 

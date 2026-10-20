@@ -26,6 +26,7 @@ from app.modules.identity.schemas import (
     ResetPasswordIn,
     SetPasswordIn,
     TokenOut,
+    TourIn,
     UserOut,
 )
 from app.modules.identity.service import IssuedTokens, RequestMeta
@@ -203,6 +204,12 @@ async def complete_onboarding(
 ) -> OnboardingOut:
     user, goals = await identity.complete_onboarding(current.id, data)
     return OnboardingOut(user=user, exam_goals=goals)
+
+
+@users_router.put("/tour")
+async def set_tour(data: TourIn, current: CurrentUserDep, identity: IdentityDep) -> UserOut:
+    """Remember that this student has seen (or wants to replay) the guided tour."""
+    return await identity.set_tour_completed(current.id, data.completed)
 
 
 @users_router.get("/exam-goals")

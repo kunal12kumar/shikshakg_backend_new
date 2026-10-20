@@ -136,6 +136,7 @@ class UserOut(BaseModel):
     timezone: str
     daily_study_minutes: int | None
     onboarding_completed: bool
+    tour_completed: bool
     created_at: datetime
 
 
@@ -220,6 +221,12 @@ class ProfileUpdateIn(_Strict):
         if value not in available_timezones():
             raise ValueError("Unknown time zone. Use an IANA name such as Asia/Kolkata.")
         return value
+
+
+class TourIn(_Strict):
+    """Mark the website's guided tour as seen (true) or ask to see it again (false)."""
+
+    completed: bool
 
 
 class ExamGoalIn(_Strict):

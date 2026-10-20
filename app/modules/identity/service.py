@@ -94,6 +94,7 @@ def to_user_out(user: User, *, has_password: bool) -> UserOut:
         timezone=user.timezone,
         daily_study_minutes=user.daily_study_minutes,
         onboarding_completed=user.onboarding_completed_at is not None,
+        tour_completed=user.tour_completed_at is not None,
         created_at=user.created_at,
     )
 
@@ -697,6 +698,18 @@ class IdentityService:
                 raise NotFoundError()
             for field, value in changes.items():
                 setattr(user, field, value)
+            await session.flush()
+            return to_user_out(user, has_password=await self._has_password(session, user_id))
+
+    async def set_tour_completed(self, user_id: uuid.UUID, completed: bool) -> UserOut:
+        async with self._sessions() as session, session.begin():
+            user = await session.get(User, user_id, with_for_update=True)
+            if user is None:
+                raise NotFoundError()
+            if completed:
+                user.tour_completed_at = user.tour_completed_at or utcnow()
+            else:
+                user.tour_completed_at = None
             await session.flush()
             return to_user_out(user, has_password=await self._has_password(session, user_id))
 
