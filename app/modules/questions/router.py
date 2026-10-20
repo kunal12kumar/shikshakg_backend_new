@@ -1,8 +1,9 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
 from starlette.requests import Request
 
 from app.core.pagination import PageParams, page_params
@@ -49,6 +50,12 @@ from app.modules.questions.schemas import (
     StatusChangeIn,
 )
 from app.modules.questions.service import QuestionService
+from app.modules.questions.years import (
+    AdminYearOut,
+    PyqYearAdminService,
+    PyqYearService,
+    YearActionOut,
+)
 
 # Generous for a student reading PYQs, tight enough to make scraping the whole bank slow.
 PYQ_READ_RULE = RateLimitRule(limit=120, period_seconds=60)
@@ -71,6 +78,7 @@ QuestionAdminDep = Annotated[QuestionAdminService, Depends(get_question_admin)]
 PageDep = Annotated[PageParams, Depends(page_params)]
 SlugQuery = Annotated[str | None, Query(max_length=64)]
 YearQuery = Annotated[int | None, Query(ge=1950, le=2100)]
+YearPath = Annotated[int, Path(ge=1950, le=2100)]
 
 
 # ── public + student ─────────────────────────────────────────────────────────────────────────
@@ -97,6 +105,14 @@ async def get_paper(exam_slug: str, paper_code: str, questions: QuestionsDep) ->
     return JSONResponse(await questions.get_paper(exam_slug, paper_code), headers=_PUBLIC_CACHE)
 
 
+@public_router.get("/exams/{exam_slug}/pyq/years")
+async def list_pyq_years(exam_slug: str, request: Request) -> JSONResponse:
+    """The years this exam has published PYQs for, newest first, with counts and whether each
+    year is free (public; no questions)."""
+    years = await PyqYearService(request.app.state.session_factory).list_years(exam_slug)
+    return JSONResponse(years.model_dump(mode="json"), headers=_PUBLIC_CACHE)
+
+
 student_router = APIRouter(tags=["pyq"])
 
 
@@ -116,6 +132,25 @@ async def paper_questions(
     await enforce_rate_limit(request, "pyq.read", str(current.id), PYQ_READ_RULE)
     return await questions.paper_questions(
         current.user, exam_slug, paper_code, view=view, language=lang, page=page
+    )
+
+
+@student_router.get("/exams/{exam_slug}/pyq/years/{year}/questions")
+async def pyq_year_questions(
+    request: Request,
+    exam_slug: str,
+    year: YearPath,
+    current: CurrentUserDep,
+    questions: QuestionsDep,
+    page: PageDep,
+    view: PyqView = "study",
+    lang: Language | None = None,
+) -> PyqPageOut:
+    """Every published PYQ of this exam from one year, across all its papers. Pooled exams'
+    questions are not included. A paid year needs the exam's test series."""
+    await enforce_rate_limit(request, "pyq.read", str(current.id), PYQ_READ_RULE)
+    return await questions.year_questions(
+        current.user, exam_slug, year, view=view, language=lang, page=page
     )
 
 
@@ -452,3 +487,49 @@ async def delete_media(
     question_id: uuid.UUID, media_id: uuid.UUID, staff: StaffDep, curation: CurationDep
 ) -> None:
     await curation.delete_media(staff.id, question_id, media_id)
+
+
+# ── admin: PYQs by year ──────────────────────────────────────────────────────────────────────
+
+
+class YearFreeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_free: bool
+
+
+def _year_admin(request: Request) -> PyqYearAdminService:
+    return PyqYearAdminService(request.app.state.session_factory)
+
+
+@admin_router.get("/pyq/years")
+async def list_admin_pyq_years(
+    staff: StaffDep,
+    request: Request,
+    exam: Annotated[str | None, Query(max_length=64)] = None,
+) -> list[AdminYearOut]:
+    """PYQs grouped by exam and year: papers, questions per status, what students can see."""
+    return await _year_admin(request).list_years(exam)
+
+
+@admin_router.post("/pyq/years/{exam_slug}/{year}/publish")
+async def publish_pyq_year(
+    exam_slug: str, year: YearPath, staff: StaffDep, request: Request
+) -> YearActionOut:
+    """Publish every paper of the year that has at least one published question."""
+    return await _year_admin(request).set_published(staff.id, exam_slug, year, publish=True)
+
+
+@admin_router.post("/pyq/years/{exam_slug}/{year}/unpublish")
+async def unpublish_pyq_year(
+    exam_slug: str, year: YearPath, staff: StaffDep, request: Request
+) -> YearActionOut:
+    return await _year_admin(request).set_published(staff.id, exam_slug, year, publish=False)
+
+
+@admin_router.put("/pyq/years/{exam_slug}/{year}/free")
+async def set_pyq_year_free(
+    exam_slug: str, year: YearPath, data: YearFreeIn, staff: StaffDep, request: Request
+) -> YearActionOut:
+    """Make the whole year free for every student, or paid (needs the exam's test series)."""
+    return await _year_admin(request).set_free(staff.id, exam_slug, year, is_free=data.is_free)

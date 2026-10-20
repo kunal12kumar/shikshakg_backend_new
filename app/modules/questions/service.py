@@ -52,6 +52,7 @@ from app.modules.questions.schemas import (
     SourceOut,
     StudyTranslationOut,
 )
+from app.modules.questions.years import year_is_free
 from app.platform.audit import record_admin_action
 
 _LANGUAGE_ORDER = {Language.ENGLISH.value: 0, Language.HINDI.value: 1}
@@ -376,6 +377,49 @@ class QuestionService:
                 year=year,
                 free_preview_only=access == PyqAccess.FREE_PREVIEW,
             )
+            rows = (
+                await session.execute(pyq_questions_query(filters, after=after, limit=page.limit))
+            ).all()
+            items, next_cursor, has_more = build_page(
+                rows, limit=page.limit, cursor_key=lambda r: (r.year, r.id)
+            )
+            translations = await _translations(session, [r.id for r in items], language)
+            media = await self._media(session, [r.id for r in items])
+        return PyqPageOut(
+            items=_page_items(items, translations, media, view),
+            next_cursor=next_cursor,
+            has_more=has_more,
+            view=view,
+            access=access.value,
+        )
+
+    async def year_questions(
+        self,
+        user: User,
+        exam_slug: str,
+        year: int,
+        *,
+        view: PyqView,
+        language: Language | None,
+        page: PageParams,
+    ) -> PyqPageOut:
+        """One exam's own PYQs from one year (pooled exams left out, see `years.py`). A student
+        without the exam's test series may open a year only when it is free."""
+        after = (
+            cast(tuple[int, uuid.UUID], decode_cursor(page.cursor, [int, uuid.UUID]))
+            if page.cursor
+            else None
+        )
+        async with self._sessions() as session:
+            exam, _ = await resolve_exam_stage(session, exam_slug, None)
+            access = await pyq_access(session, user, exam.id)
+            if access == PyqAccess.FREE_PREVIEW and not await year_is_free(session, exam.id, year):
+                raise PermissionDeniedError(
+                    "Unlock this exam's test series to practise this year.",
+                    code="entitlement_required",
+                    details={"exam_slug": exam.slug, "year": year},
+                )
+            filters = PyqFilter(exam_id=exam.id, year=year)
             rows = (
                 await session.execute(pyq_questions_query(filters, after=after, limit=page.limit))
             ).all()

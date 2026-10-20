@@ -210,6 +210,8 @@ class PracticeCreateIn(BaseModel):
     count: int = Field(ge=1, le=100)
     order: Literal["newest", "random"] = "newest"
     seed: int | None = Field(default=None, ge=0, le=2_000_000_000)
+    # Only this exam's own PYQs, no pooled exams: how a year is practised ("BSSC 2013").
+    own_exam_only: bool = False
 
 
 # ── admin ────────────────────────────────────────────────────────────────────────────────────

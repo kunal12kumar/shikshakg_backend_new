@@ -20,7 +20,7 @@ from typing import Any, cast
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.errors import BadRequestError, ConflictError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, NotFoundError, PermissionDeniedError
 from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor
 from app.modules.assessments.access import ensure_test_access
@@ -70,6 +70,7 @@ from app.modules.questions.models import (
 from app.modules.questions.queries import PyqFilter, pyq_questions_query
 from app.modules.questions.schemas import MediaOut
 from app.modules.questions.service import QuestionService
+from app.modules.questions.years import year_is_free
 
 _LANGUAGE_ORDER = {"hi": 0, "en": 1}
 _PRACTICE_POOL_CAP = 2000
@@ -468,9 +469,19 @@ class AssessmentService:
                 if subject is None:
                     raise BadRequestError("Unknown subject.", code="unknown_subject")
                 subject_name = subject.name
+            if data.own_exam_only and data.years and access is not PyqAccess.FULL:
+                locked = [y for y in data.years if not await year_is_free(session, exam.id, y)]
+                if locked:
+                    raise PermissionDeniedError(
+                        "Unlock this exam's test series to practise these years.",
+                        code="entitlement_required",
+                        details={"exam_slug": exam.slug, "years": sorted(locked)},
+                    )
             base = PyqFilter(
                 exam_id=exam.id,
-                shared=await QuestionService.shared_scopes(session, exam.id),
+                shared=()
+                if data.own_exam_only
+                else await QuestionService.shared_scopes(session, exam.id),
                 subject_id=subject_id,
                 topic_id=data.topic_id,
                 free_preview_only=access is not PyqAccess.FULL,
@@ -501,7 +512,11 @@ class AssessmentService:
                     if subject_id
                     else TestType.MIXED
                 ),
-                title=f"PYQ practice: {topic_name or subject_name or exam.name}",
+                title=(
+                    f"{exam.name} {', '.join(map(str, sorted(set(data.years))))} PYQs"
+                    if data.own_exam_only and data.years and not (subject_id or data.topic_id)
+                    else f"PYQ practice: {topic_name or subject_name or exam.name}"
+                ),
                 config={
                     "kind": "pyq_practice",
                     "requested": data.count,
@@ -511,6 +526,7 @@ class AssessmentService:
                     "subject_id": str(subject_id) if subject_id else None,
                     "topic_id": str(data.topic_id) if data.topic_id else None,
                     "years": data.years,
+                    "own_exam_only": data.own_exam_only,
                     "free_preview_only": base.free_preview_only,
                 },
             )
