@@ -18,7 +18,7 @@ from app.modules.ai.insights import InsightOut, InsightService
 from app.modules.ai.policy import EffectivePolicy, PolicyService, PolicyValues
 from app.modules.ai.practice import PracticeService
 from app.modules.ai.schemas import PracticeJobOut, PracticeRequestIn, QuotaOut
-from app.modules.identity.dependencies import AdminDep, CurrentUserDep, StaffDep
+from app.modules.identity.dependencies import AdminDep, CurrentUserDep
 
 admin_router = APIRouter(prefix="/admin/ai", tags=["ai-admin"])
 
@@ -102,7 +102,7 @@ async def publish_policy(
 
 
 @admin_router.get("/embeddings/status")
-async def embedding_status(_staff: StaffDep, request: Request) -> EmbeddingStatusOut:
+async def embedding_status(_admin: AdminDep, request: Request) -> EmbeddingStatusOut:
     """How much of the question bank is embedded for AI search, per exam, plus the backlog."""
     service = EmbeddingStatusService(
         request.app.state.session_factory, model_id=get_settings().EMBEDDING_MODEL_ID

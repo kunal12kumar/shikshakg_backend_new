@@ -69,7 +69,7 @@ async def test_backlog_clears_after_a_sweep(session_factory: Sessions) -> None:
     assert after.pending == []
 
 
-async def test_status_api_is_staff_only(
+async def test_status_api_is_admin_only(
     client: AsyncClient, student: dict[str, Any], staff: dict[str, Any]
 ) -> None:
     url = "/api/v1/admin/ai/embeddings/status"
