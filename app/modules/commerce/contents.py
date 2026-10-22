@@ -107,27 +107,15 @@ async def scope_titles(
     series_ids = {g.test_series_id for g in grants if g.test_series_id}
     names: dict[uuid.UUID, str] = {}
     if course_ids:
-        names.update(
-            {
-                cid: title
-                for cid, title in (
-                    await session.execute(
-                        select(Course.id, Course.title).where(Course.id.in_(course_ids))
-                    )
-                ).all()
-            }
+        rows = await session.execute(
+            select(Course.id, Course.title).where(Course.id.in_(course_ids))
         )
+        names.update(dict(rows.all()))
     if series_ids:
-        names.update(
-            {
-                sid: title
-                for sid, title in (
-                    await session.execute(
-                        select(TestSeries.id, TestSeries.title).where(TestSeries.id.in_(series_ids))
-                    )
-                ).all()
-            }
+        rows = await session.execute(
+            select(TestSeries.id, TestSeries.title).where(TestSeries.id.in_(series_ids))
         )
+        names.update(dict(rows.all()))
     return {
         g.id: names[item]
         for g in grants
