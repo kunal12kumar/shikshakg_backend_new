@@ -473,7 +473,11 @@ class CourseService:
         if staff or lecture.is_free_preview:
             return lecture, exam_slug
         if not await has_active_entitlement(
-            session, user.id, lecture.exam_id, EntitlementType.COURSE_ACCESS
+            session,
+            user.id,
+            lecture.exam_id,
+            EntitlementType.COURSE_ACCESS,
+            course_id=lecture.course_id,
         ):
             raise PermissionDeniedError(
                 "This lecture is part of a paid course.",

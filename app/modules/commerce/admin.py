@@ -17,7 +17,9 @@ from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor
 from app.core.time import utcnow
 from app.db.errors import CHECK_VIOLATION, EXCLUSION_VIOLATION, UNIQUE_VIOLATION, violation
+from app.modules.assessments.models import TestSeries
 from app.modules.catalog.models import Exam
+from app.modules.commerce.contents import describe_components
 from app.modules.commerce.events import publish_entitlement_changed
 from app.modules.commerce.models import (
     Entitlement,
@@ -46,13 +48,13 @@ from app.modules.commerce.schemas import (
     OrderOut,
     PriceCreateIn,
     ProductAdminOut,
-    ProductComponentOut,
     ProductCreateIn,
     ProductUpdateIn,
     RefundAdminOut,
     RefundProcessIn,
     RefundRejectIn,
 )
+from app.modules.courses.models import Course
 from app.modules.identity.models import User
 from app.platform.audit import record_admin_action
 from app.platform.payments import PaymentGateway, PaymentGatewayError
@@ -119,21 +121,42 @@ class CommerceAdminService:
             gst_rate=price.gst_rate if price else Decimal("0.00"),
             price_valid_from=price.valid_from if price else None,
             price_valid_to=price.valid_to if price else None,
-            components=[
-                ProductComponentOut(entitlement_type=c.entitlement_type) for c in components
-            ],
+            components=await describe_components(session, components),
         )
+
+    @staticmethod
+    async def _check_components(session: AsyncSession, exam: Exam, data: ProductCreateIn) -> None:
+        """Every named course or series must exist and belong to this product's exam."""
+        for c in data.components:
+            if c.course_id is not None:
+                owner = await session.scalar(select(Course.exam_id).where(Course.id == c.course_id))
+                if owner != exam.id:
+                    raise BadRequestError(
+                        "A selected course does not belong to this exam.", code="component_invalid"
+                    )
+            if c.test_series_id is not None:
+                owner = await session.scalar(
+                    select(TestSeries.exam_id).where(TestSeries.id == c.test_series_id)
+                )
+                if owner != exam.id:
+                    raise BadRequestError(
+                        "A selected test series does not belong to this exam.",
+                        code="component_invalid",
+                    )
 
     async def create_product(self, actor: uuid.UUID, data: ProductCreateIn) -> ProductAdminOut:
         async def work(session: AsyncSession) -> ProductAdminOut:
             exam = await session.scalar(select(Exam).where(Exam.slug == data.exam_slug))
             if exam is None:
                 raise NotFoundError("Exam not found.", code="exam_not_found")
+            assert data.product_type is not None  # noqa: S101 — filled in by the schema
+            product_type = data.product_type
+            await self._check_components(session, exam, data)
             product = Product(
                 id=uuid7(),
                 code=data.code,
                 exam_id=exam.id,
-                product_type=data.product_type.value,
+                product_type=product_type.value,
                 title=data.title,
                 description=data.description,
                 validity_type=data.validity_type.value,
@@ -146,7 +169,11 @@ class CommerceAdminService:
             await session.flush()
             session.add_all(
                 ProductComponent(
-                    id=uuid7(), product_id=product.id, entitlement_type=c.entitlement_type.value
+                    id=uuid7(),
+                    product_id=product.id,
+                    entitlement_type=c.entitlement_type.value,
+                    course_id=c.course_id,
+                    test_series_id=c.test_series_id,
                 )
                 for c in data.components
             )

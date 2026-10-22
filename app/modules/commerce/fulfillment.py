@@ -211,7 +211,10 @@ async def fulfill_order(
                         index_elements=[
                             Entitlement.source_order_item_id,
                             Entitlement.entitlement_type,
-                        ]
+                            Entitlement.course_id,
+                            Entitlement.test_series_id,
+                        ],
+                        index_where=Entitlement.source_order_item_id.is_not(None),
                     )
                     .returning(Entitlement.id)
                 )

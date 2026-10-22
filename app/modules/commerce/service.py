@@ -20,6 +20,7 @@ from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor
 from app.core.time import utcnow
 from app.modules.catalog.models import Exam
+from app.modules.commerce.contents import describe_components, scope_titles
 from app.modules.commerce.fulfillment import PaymentFact, epoch_to_datetime, fulfill_order
 from app.modules.commerce.models import (
     Entitlement,
@@ -128,7 +129,10 @@ class CommerceService:
         components = await self._components(session, product.id)
         return _Loaded(product, price, components)
 
-    def _summary(self, exam_slug: str, loaded: _Loaded) -> ProductSummaryOut:
+    @staticmethod
+    def _summary(
+        exam_slug: str, loaded: _Loaded, components: list[ProductComponentOut]
+    ) -> ProductSummaryOut:
         return ProductSummaryOut(
             code=loaded.product.code,
             exam_slug=exam_slug,
@@ -138,9 +142,7 @@ class CommerceService:
             price=loaded.price.amount,
             list_price=loaded.price.list_amount,
             gst_rate=loaded.price.gst_rate,
-            components=[
-                ProductComponentOut(entitlement_type=c.entitlement_type) for c in loaded.components
-            ],
+            components=components,
         )
 
     async def list_products(self, exam_slug: str) -> list[ProductSummaryOut]:
@@ -161,7 +163,8 @@ class CommerceService:
                 if price is None:
                     continue
                 components = await self._components(session, product.id)
-                out.append(self._summary(exam_slug, _Loaded(product, price, components)))
+                described = await describe_components(session, components)
+                out.append(self._summary(exam_slug, _Loaded(product, price, components), described))
             return out
 
     async def get_product(self, product_code: str) -> ProductOut:
@@ -170,7 +173,8 @@ class CommerceService:
             exam_slug = await session.scalar(
                 select(Exam.slug).where(Exam.id == loaded.product.exam_id)
             )
-            summary = self._summary(exam_slug or "", loaded)
+            described = await describe_components(session, loaded.components)
+            summary = self._summary(exam_slug or "", loaded, described)
             return ProductOut(
                 **summary.model_dump(),
                 description=loaded.product.description,
@@ -301,7 +305,14 @@ class CommerceService:
             snapshot = {
                 "code": loaded.product.code,
                 "title": loaded.product.title,
-                "components": [c.entitlement_type for c in loaded.components],
+                "components": [
+                    {
+                        "type": c.entitlement_type,
+                        "course_id": str(c.course_id) if c.course_id else None,
+                        "test_series_id": str(c.test_series_id) if c.test_series_id else None,
+                    }
+                    for c in loaded.components
+                ],
             }
             inserted_order_id = await session.scalar(
                 insert(Order)
@@ -549,6 +560,7 @@ class CommerceService:
                     .order_by(Entitlement.starts_at.desc())
                 )
             ).all()
+            titles = await scope_titles(session, [e.Entitlement for e in rows])
         return [
             EntitlementOut(
                 id=e.Entitlement.id,
@@ -559,6 +571,9 @@ class CommerceService:
                 grant_source=e.Entitlement.grant_source,
                 starts_at=e.Entitlement.starts_at,
                 expires_at=e.Entitlement.expires_at,
+                course_id=e.Entitlement.course_id,
+                test_series_id=e.Entitlement.test_series_id,
+                title=titles.get(e.Entitlement.id),
             )
             for e in rows
         ]
@@ -577,6 +592,7 @@ class CommerceService:
                     )
                 )
             ).all()
+            titles = await scope_titles(session, rows)
         return ExamAccessOut(
             exam_slug=exam_slug,
             entitlements=[
@@ -589,6 +605,9 @@ class CommerceService:
                     grant_source=e.grant_source,
                     starts_at=e.starts_at,
                     expires_at=e.expires_at,
+                    course_id=e.course_id,
+                    test_series_id=e.test_series_id,
+                    title=titles.get(e.id),
                 )
                 for e in rows
             ],

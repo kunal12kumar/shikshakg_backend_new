@@ -21,7 +21,13 @@ class _In(BaseModel):
 
 
 class ProductComponentOut(BaseModel):
+    """One item a product grants, already labelled for display."""
+
     entitlement_type: str
+    course_id: uuid.UUID | None = None
+    test_series_id: uuid.UUID | None = None
+    title: str = ""
+    detail: str | None = None
 
 
 class ProductSummaryOut(BaseModel):
@@ -127,6 +133,10 @@ class EntitlementOut(BaseModel):
     grant_source: str
     starts_at: datetime
     expires_at: datetime | None
+    # Set when the grant is for one course or one test series; both empty means exam-wide.
+    course_id: uuid.UUID | None = None
+    test_series_id: uuid.UUID | None = None
+    title: str | None = None  # that course's or series' name
 
 
 class ExamAccessOut(BaseModel):
@@ -138,13 +148,30 @@ class ExamAccessOut(BaseModel):
 
 
 class ProductComponentIn(_In):
+    """One item of a new product. Leave both ids empty for all of the exam's courses
+    (COURSE_ACCESS) or all-access to tests (TEST_SERIES_ACCESS); PYQ_ACCESS never takes an id."""
+
     entitlement_type: EntitlementType
+    course_id: uuid.UUID | None = None
+    test_series_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _scope_matches_type(self) -> "ProductComponentIn":
+        t = self.entitlement_type
+        if t == EntitlementType.COURSE_ACCESS and self.test_series_id is not None:
+            raise ValueError("A course item cannot name a test series.")
+        if t == EntitlementType.TEST_SERIES_ACCESS and self.course_id is not None:
+            raise ValueError("A test-series item cannot name a course.")
+        if t == EntitlementType.PYQ_ACCESS and (self.course_id or self.test_series_id):
+            raise ValueError("Previous-year papers are granted for the whole exam.")
+        return self
 
 
 class ProductCreateIn(_In):
     code: ProductCode
     exam_slug: Slug
-    product_type: ProductType
+    # Worked out from the contents when left out: only courses, only tests, only PYQs, else COMBO.
+    product_type: ProductType | None = None
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     description: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=5000)] | None
@@ -153,7 +180,7 @@ class ProductCreateIn(_In):
     validity_days: int | None = Field(default=None, gt=0, le=3650)
     valid_until: datetime | None = None
     display_order: int = 0
-    components: list[ProductComponentIn] = Field(min_length=1, max_length=2)
+    components: list[ProductComponentIn] = Field(min_length=1, max_length=40)
     amount: Money
     list_amount: Money | None = None
     gst_rate: Annotated[Decimal, Field(ge=0, le=100, decimal_places=2, max_digits=5)] = Decimal(
@@ -170,25 +197,20 @@ class ProductCreateIn(_In):
         return self
 
     @model_validator(mode="after")
-    def _components_match_type(self) -> "ProductCreateIn":
-        types = [c.entitlement_type for c in self.components]
-        if len(set(types)) != len(types):
-            raise ValueError("Each component type may appear once.")
-        if self.product_type == ProductType.COMBO:
-            if set(types) != {EntitlementType.COURSE_ACCESS, EntitlementType.TEST_SERIES_ACCESS}:
-                raise ValueError(
-                    "A COMBO needs exactly one COURSE_ACCESS and one TEST_SERIES_ACCESS component."
-                )
-        else:
-            expected = (
-                EntitlementType.COURSE_ACCESS
-                if self.product_type == ProductType.COURSE
-                else EntitlementType.TEST_SERIES_ACCESS
-            )
-            if types != [expected]:
-                raise ValueError(
-                    f"A {self.product_type.value} product needs exactly one {expected.value} component."
-                )
+    def _components_valid(self) -> "ProductCreateIn":
+        keys = [(c.entitlement_type, c.course_id, c.test_series_id) for c in self.components]
+        if len(set(keys)) != len(keys):
+            raise ValueError("The same item is listed twice.")
+        types = {c.entitlement_type for c in self.components}
+        if self.product_type is None:
+            if types == {EntitlementType.COURSE_ACCESS}:
+                self.product_type = ProductType.COURSE
+            elif types == {EntitlementType.TEST_SERIES_ACCESS}:
+                self.product_type = ProductType.TEST_SERIES
+            elif types == {EntitlementType.PYQ_ACCESS}:
+                self.product_type = ProductType.PYQ
+            else:
+                self.product_type = ProductType.COMBO
         return self
 
 

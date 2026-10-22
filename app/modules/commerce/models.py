@@ -35,6 +35,7 @@ _EMPTY_JSON = text("'{}'::jsonb")
 class ProductType(StrEnum):
     COURSE = "COURSE"
     TEST_SERIES = "TEST_SERIES"
+    PYQ = "PYQ"
     COMBO = "COMBO"
 
 
@@ -52,6 +53,9 @@ class ValidityType(StrEnum):
 class EntitlementType(StrEnum):
     COURSE_ACCESS = "COURSE_ACCESS"
     TEST_SERIES_ACCESS = "TEST_SERIES_ACCESS"
+    # Every previous-year paper of the exam. A TEST_SERIES_ACCESS grant that is not tied to one
+    # series ("all-access") also opens PYQs, so older purchases keep working.
+    PYQ_ACCESS = "PYQ_ACCESS"
 
 
 class OrderStatus(StrEnum):
@@ -158,8 +162,13 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class ProductComponent(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """What a product grants. A COMBO has two rows; a plain COURSE/TEST_SERIES product has one,
-    and its `entitlement_type` must match the product's own type."""
+    """One thing a product grants. A product lists as many as it needs:
+
+    * `COURSE_ACCESS` with a `course_id` is that course; without one, every course of the exam.
+    * `TEST_SERIES_ACCESS` with a `test_series_id` is that series; without one, all-access to
+      every series plus PYQs and the practice tools.
+    * `PYQ_ACCESS` is every previous-year paper of the exam (no scope).
+    """
 
     __tablename__ = "product_components"
 
@@ -173,11 +182,21 @@ class ProductComponent(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("product_id", "entitlement_type"),
+        Index(
+            "uq_product_components_product_id_scope",
+            "product_id",
+            "entitlement_type",
+            "course_id",
+            "test_series_id",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
         CheckConstraint(_in("entitlement_type", EntitlementType), name="entitlement_type_valid"),
         CheckConstraint(
             f"(entitlement_type = '{EntitlementType.COURSE_ACCESS}' AND test_series_id IS NULL) "
-            f"OR (entitlement_type = '{EntitlementType.TEST_SERIES_ACCESS}' AND course_id IS NULL)",
+            f"OR (entitlement_type = '{EntitlementType.TEST_SERIES_ACCESS}' AND course_id IS NULL) "
+            f"OR (entitlement_type = '{EntitlementType.PYQ_ACCESS}' AND course_id IS NULL "
+            "AND test_series_id IS NULL)",
             name="scope_matches_type",
         ),
     )
@@ -431,7 +450,17 @@ class Entitlement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         # Idempotent fulfillment: retrying a webhook can never insert the same grant twice.
-        UniqueConstraint("source_order_item_id", "entitlement_type"),
+        Index(
+            "uq_entitlements_source_order_item_id_scope",
+            "source_order_item_id",
+            "entitlement_type",
+            "course_id",
+            "test_series_id",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+            # Staff grants have no order item; they are guarded by the one-active-per-scope index.
+            postgresql_where=text("source_order_item_id IS NOT NULL"),
+        ),
         CheckConstraint(_in("entitlement_type", EntitlementType), name="entitlement_type_valid"),
         CheckConstraint(_in("grant_source", GrantSource), name="grant_source_valid"),
         CheckConstraint(_in("status", EntitlementStatus), name="status_valid"),

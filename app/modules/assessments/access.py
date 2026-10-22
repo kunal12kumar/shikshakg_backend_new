@@ -4,7 +4,7 @@ indexed entitlement query; routers reach these through the service, never with i
 * A user-owned test (PYQ practice, later AI tests) belongs to its owner: anyone else gets a 404,
   so its existence isn't revealed.
 * A series test needs it to be published, then: free preview, or an active TEST_SERIES_ACCESS
-  entitlement for its exam (403 with a purchase hint), or staff.
+  entitlement for its series (or all-access to the exam) (403 with a purchase hint), or staff.
 """
 
 import uuid
@@ -38,7 +38,11 @@ async def ensure_test_access(
     if is_staff(user) or test.is_free_preview:
         return
     if not await has_active_entitlement(
-        session, user.id, test.exam_id, EntitlementType.TEST_SERIES_ACCESS
+        session,
+        user.id,
+        test.exam_id,
+        EntitlementType.TEST_SERIES_ACCESS,
+        test_series_id=test.test_series_id,
     ):
         raise PermissionDeniedError(
             "This test is part of a paid test series.",
