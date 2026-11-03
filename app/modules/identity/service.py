@@ -7,7 +7,7 @@ or `INSERT … ON CONFLICT`, so retries and concurrent requests cannot create du
 
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
 from sqlalchemy import delete, func, select, update
@@ -47,6 +47,8 @@ from app.modules.identity.models import (
 )
 from app.modules.identity.revocation import SessionRevocations
 from app.modules.identity.schemas import (
+    ConsentDocumentOut,
+    ConsentStatusOut,
     ExamGoalIn,
     ExamGoalOut,
     OnboardingIn,
@@ -183,6 +185,72 @@ class IdentityService:
                     ip=ip,
                 )
             )
+
+    async def consent_status(self, user_id: uuid.UUID) -> ConsentStatusOut:
+        """Which version of the terms and privacy notice the person last accepted."""
+        async with self._sessions() as session:
+            return await self._consent_status(session, user_id)
+
+    async def _consent_status(self, session: AsyncSession, user_id: uuid.UUID) -> ConsentStatusOut:
+        current = {
+            "terms": self.settings.LEGAL_TERMS_VERSION,
+            "privacy": self.settings.LEGAL_PRIVACY_VERSION,
+        }
+        rows = (
+            await session.execute(
+                select(UserConsent.consent_type, UserConsent.document_version, UserConsent.granted_at)
+                .where(
+                    UserConsent.user_id == user_id,
+                    UserConsent.consent_type.in_(current),
+                    UserConsent.withdrawn_at.is_(None),
+                )
+                .order_by(UserConsent.granted_at)
+            )
+        ).all()
+        last: dict[str, tuple[str, datetime]] = {kind: (version, at) for kind, version, at in rows}
+        documents = {
+            kind: ConsentDocumentOut(
+                current_version=version,
+                accepted_version=last[kind][0] if kind in last else None,
+                accepted_at=last[kind][1] if kind in last else None,
+                up_to_date=kind in last and last[kind][0] == version,
+            )
+            for kind, version in current.items()
+        }
+        return ConsentStatusOut(
+            terms=documents["terms"],
+            privacy=documents["privacy"],
+            up_to_date=all(d.up_to_date for d in documents.values()),
+        )
+
+    async def record_consent(self, user_id: uuid.UUID, ip: str | None) -> ConsentStatusOut:
+        """Record acceptance of the current terms and privacy notice. Safe to repeat: a version
+        already accepted is not recorded twice."""
+        async with self._sessions() as session, session.begin():
+            user = await session.get(User, user_id, with_for_update=True)  # serialises repeats
+            if user is None:
+                raise NotFoundError()
+            before = await self._consent_status(session, user_id)
+            missing = [
+                (kind, version)
+                for kind, version, doc in (
+                    ("terms", self.settings.LEGAL_TERMS_VERSION, before.terms),
+                    ("privacy", self.settings.LEGAL_PRIVACY_VERSION, before.privacy),
+                )
+                if not doc.up_to_date
+            ]
+            for kind, version in missing:
+                session.add(
+                    UserConsent(
+                        user_id=user_id,
+                        consent_type=kind,
+                        document_version=version,
+                        method="checkbox",
+                        ip=ip,
+                    )
+                )
+            await session.flush()
+            return await self._consent_status(session, user_id)
 
     async def _set_password(
         self, session: AsyncSession, user_id: uuid.UUID, password_hash: str

@@ -1,0 +1,537 @@
+[
+  {
+    "position": 1,
+    "source_external_id": "bihar2026_history_a_001",
+    "topic": "Buddhism",
+    "source_stem": "बुद्ध के उपदेश किससे संबंधित हैं?",
+    "source_options": {
+      "A": "आत्मा संबंधी विवाद से",
+      "B": "ब्रह्मचर्य से",
+      "C": "धार्मिक कर्मकाण्ड से",
+      "D": "आचरण की शुद्धता व पवित्रता से"
+    },
+    "status": "solve_check_failed",
+    "reason": "reviewer found: it tests the same fact as the source question (source fact: The Buddha attained awakening under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.; new fact: Gautama Buddha attained enlightenment under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.)",
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Buddhism Teachings of the Buddha India",
+      "status": "success",
+      "title": "History of Buddhism in India",
+      "url": "https://en.wikipedia.org/wiki/History_of_Buddhism_in_India",
+      "from_cache": true,
+      "chars": 3493,
+      "error": null
+    },
+    "draft": {
+      "question": "गौतम बुद्ध ने किस वृक्ष के नीचे आत्मज्ञान प्राप्त किया था?",
+      "options": {
+        "A": "नीम",
+        "B": "पीपल",
+        "C": "बरगद",
+        "D": "आम"
+      },
+      "answer": "B",
+      "evidence": "According to tradition, as recorded in the Pali Canon and the Agamas, Siddhārtha Gautama attained awakening sitting under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.",
+      "explanation": "गौतम बुद्ध ने पीपल के पेड़ के नीचे आत्मज्ञान प्राप्त किया था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.083
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5327
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6054
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6054
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "fail",
+        "message": "the question is not about the required subject/topic (History / Buddhism): The question is about the birthplace of Gautama Buddha, which is related to the historical context but not directly about the teachings of Buddha.",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.133
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5398
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5335
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5335
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "critic",
+        "verdict": "fail",
+        "message": "reviewer found: it tests the same fact as the source question (source fact: The Buddha attained awakening under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.; new fact: Gautama Buddha attained enlightenment under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.)",
+        "details": {
+          "issues": "source fact: The Buddha attained awakening under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India.; new fact: Gautama Buddha attained enlightenment under a pipal tree, now known as the Bodhi tree in Bodh Gaya, India."
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5398,
+      "nearest_bank": 0.5335,
+      "nearest_pyq": 0.5335
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5398,
+      "jaccard_to_source": 0.133,
+      "rules_pass": true,
+      "solver_answer": "B",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 6920,
+      "out": 525
+    },
+    "cost_usd": "0.005606",
+    "latency_ms": 5384
+  },
+  {
+    "position": 2,
+    "source_external_id": "bihar2026_history_a_002",
+    "topic": "Indus Valley Civilisation",
+    "source_stem": "सिन्धु सभ्यता के बारे में निम्न में से कौन सा कथन असत्य है?",
+    "source_options": {
+      "A": "नगरों में नालियों की सुदृढ़ व्यवस्था थी",
+      "B": "व्यापार और वाणिज्य उन्नत दशा में था",
+      "C": "मातृ देवी की उपासना की जाती थी",
+      "D": "लोग लोहे से परिचित थे"
+    },
+    "status": "solve_check_failed",
+    "reason": "an independent solver chose A but the key says D: make sure exactly one option is correct and the key is right",
+    "attempts": 2,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Indus Valley Civilisation India",
+      "status": "success",
+      "title": "Indus Valley Civilisation",
+      "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "from_cache": true,
+      "chars": 3499,
+      "error": null
+    },
+    "draft": {
+      "question": "सिन्धु घाटी सभ्यता के पतन का प्रारम्भिक कारण क्या था?",
+      "options": {
+        "A": "मरुस्थलीकरण",
+        "B": "बाढ़",
+        "C": "मृदा अपरदन",
+        "D": "क्षेत्र का शुष्क होना"
+      },
+      "answer": "D",
+      "evidence": "A gradual drying of the region during the 3rd millennium BCE may have been the initial stimulus for its urbanisation.",
+      "explanation": "सिन्धु घाटी सभ्यता के पतन का प्रारम्भिक कारण क्षेत्र का शुष्क होना था।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "fail",
+        "message": "the stem shares most of its words with the source question",
+        "details": {
+          "jaccard": 0.667,
+          "threshold": 0.6
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.158
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6474
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5684
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5684
+        }
+      },
+      {
+        "attempt": 2,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "critic",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 2,
+        "name": "solve_check",
+        "verdict": "fail",
+        "message": "an independent solver chose A but the key says D: make sure exactly one option is correct and the key is right",
+        "details": {
+          "solver": "A",
+          "key": "D"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.6474,
+      "nearest_bank": 0.5684,
+      "nearest_pyq": 0.5684
+    },
+    "diagnostics": {
+      "cos_to_source": 0.6474,
+      "jaccard_to_source": 0.158,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": false
+    },
+    "tokens": {
+      "in": 6845,
+      "out": 548
+    },
+    "cost_usd": "0.005749",
+    "latency_ms": 4923
+  },
+  {
+    "position": 3,
+    "source_external_id": "bihar2026_history_a_005",
+    "topic": "Ancient Places and Names",
+    "source_stem": "उड़ीसा का पुराना नाम क्या था?",
+    "source_options": {
+      "A": "उत्कल",
+      "B": "उदयगिरि",
+      "C": "कटक",
+      "D": "भुवनेश्वर"
+    },
+    "status": "in_review",
+    "reason": null,
+    "attempts": 1,
+    "grounding": {
+      "provider": "wikipedia",
+      "query": "History Ancient Places and Names India",
+      "status": "success",
+      "title": "Names of India",
+      "url": "https://en.wikipedia.org/wiki/Names_of_India",
+      "from_cache": true,
+      "chars": 3500,
+      "error": null
+    },
+    "draft": {
+      "question": "उदयगिरि गुफाएँ किस शहर के पास स्थित हैं?",
+      "options": {
+        "A": "भुवनेश्वर",
+        "B": "उत्कल",
+        "C": "कटक",
+        "D": "पुणे"
+      },
+      "answer": "A",
+      "evidence": "The earliest known epigraphical attestations of the name Bharata occurs in the Hāthigumphā inscription of King Kharavela (2nd-1st century BCE), a Jain inscription at Udayagiri Caves, near Bhubaneswar in Odisha.",
+      "explanation": "उदयगिरि गुफाएँ भुवनेश्वर के पास स्थित हैं।"
+    },
+    "checks": [
+      {
+        "attempt": 1,
+        "name": "options_distinct",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "script",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "evidence",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "stem_overlap",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "jaccard": 0.0
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "exact_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "paraphrase",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.5041
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "semantic_duplicate",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6054
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "pyq_clone",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "score": 0.6054
+        }
+      },
+      {
+        "attempt": 1,
+        "name": "scope_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "critic",
+        "verdict": "pass",
+        "message": "",
+        "details": {}
+      },
+      {
+        "attempt": 1,
+        "name": "solve_check",
+        "verdict": "pass",
+        "message": "",
+        "details": {
+          "answer": "A"
+        }
+      }
+    ],
+    "similarity": {
+      "to_source": 0.5041,
+      "nearest_bank": 0.6054,
+      "nearest_pyq": 0.6054
+    },
+    "diagnostics": {
+      "cos_to_source": 0.5041,
+      "jaccard_to_source": 0.0,
+      "rules_pass": true,
+      "solver_answer": "A",
+      "solver_agrees": true
+    },
+    "tokens": {
+      "in": 5215,
+      "out": 369
+    },
+    "cost_usd": "0.003895",
+    "latency_ms": 3598
+  }
+]

@@ -41,6 +41,23 @@ class CategoryOut(BaseModel):
     exams: list[ExamSummaryOut]
 
 
+class ExamSummaryAdminOut(ExamSummaryOut):
+    """What staff see: the same, plus the fields students never need."""
+
+    display_order: int
+    is_active: bool
+
+
+class CategoryAdminOut(BaseModel):
+    slug: str
+    name: str
+    description: str | None
+    localized_names: dict[str, Any]
+    display_order: int
+    is_active: bool
+    exams: list[ExamSummaryAdminOut]
+
+
 class StageOut(BaseModel):
     slug: str
     name: str
@@ -64,6 +81,11 @@ class ExamOut(BaseModel):
     stages: list[StageOut]
 
 
+class ExamAdminOut(ExamOut):
+    display_order: int
+    is_active: bool
+
+
 class SubtopicOut(BaseModel):
     id: uuid.UUID
     slug: str
@@ -73,8 +95,12 @@ class SubtopicOut(BaseModel):
 class SyllabusTopicOut(BaseModel):
     id: uuid.UUID
     slug: str
-    name: str
+    name: str  # the name shown for this stage: `display_name` when staff set one
     weightage: Decimal | None
+    # Staff order within the stage. Topics are grouped by subject, so this is what restores the
+    # order across subjects. `display_name` is null when the topic's own name is used.
+    position: int | None = None
+    display_name: str | None = None
     subtopics: list[SubtopicOut]
 
 
@@ -183,12 +209,16 @@ class TaxonomySubtopicOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    localized_names: dict[str, Any] = {}
 
 
 class TaxonomyTopicOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    # Only topics store a description; subjects and subtopics have none.
+    description: str | None = None
+    localized_names: dict[str, Any] = {}
     subtopics: list[TaxonomySubtopicOut]
 
 
@@ -196,6 +226,7 @@ class TaxonomySubjectOut(BaseModel):
     id: uuid.UUID
     slug: str
     name: str
+    localized_names: dict[str, Any] = {}
     topics: list[TaxonomyTopicOut]
 
 
@@ -289,3 +320,23 @@ class BlueprintOut(BaseModel):
     duration_seconds: int
     total_questions: int
     total_marks: Decimal
+
+
+class BlueprintSectionOut(BaseModel):
+    position: int
+    name: str
+    subject_slug: str | None
+    question_count: int
+    marks_per_question: Decimal
+    negative_marks: Decimal
+    duration_seconds: int | None
+    difficulty_mix: dict[str, int]
+    topic_weights: dict[str, Decimal]
+
+
+class BlueprintDetailOut(BlueprintOut):
+    """One version with everything it was created from, so a new version can start from it."""
+
+    default_correct_marks: Decimal
+    default_negative_marks: Decimal
+    sections: list[BlueprintSectionOut]

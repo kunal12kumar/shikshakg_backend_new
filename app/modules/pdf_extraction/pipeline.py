@@ -56,7 +56,7 @@ from app.modules.pdf_extraction.sources import (
     same_name,
 )
 from app.modules.questions.models import ExamPaper, ExamSourceAlias
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import ObjectStorage
 
 log = get_logger(__name__)
 
@@ -77,7 +77,7 @@ class PipelineSettings:
 @dataclass(slots=True)
 class PipelineDeps:
     session_factory: async_sessionmaker[AsyncSession]
-    storage: LocalObjectStorage
+    storage: ObjectStorage
     ocr: OcrEngine
     assistant: ExtractionAssistant | None = None
     settings: PipelineSettings = field(default_factory=PipelineSettings)

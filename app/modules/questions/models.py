@@ -35,6 +35,9 @@ class SourceType(StrEnum):
     PYQ = "PYQ"
     AI_GENERATED = "AI_GENERATED"
     ADMIN_CREATED = "ADMIN_CREATED"
+    # Written by the model from one student's own notes: private to their test, never reviewed,
+    # never published, never in the bank.
+    USER_NOTES = "USER_NOTES"
 
 
 class QuestionStatus(StrEnum):

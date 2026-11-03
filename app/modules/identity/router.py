@@ -8,6 +8,8 @@ from app.core.rate_limit import RateLimitRule, client_ip, enforce_rate_limit, ra
 from app.modules.identity.dependencies import CurrentUserDep, IdentityDep
 from app.modules.identity.schemas import (
     ChangePasswordIn,
+    ConsentIn,
+    ConsentStatusOut,
     EmailIn,
     ExamGoalIn,
     ExamGoalOut,
@@ -169,6 +171,20 @@ async def update_me(
     data: ProfileUpdateIn, current: CurrentUserDep, identity: IdentityDep
 ) -> UserOut:
     return await identity.update_profile(current.id, data)
+
+
+@users_router.get("/consents")
+async def get_consents(current: CurrentUserDep, identity: IdentityDep) -> ConsentStatusOut:
+    """Which version of the terms and privacy notice this person has accepted."""
+    return await identity.consent_status(current.id)
+
+
+@users_router.post("/consents")
+async def accept_consents(
+    data: ConsentIn, request: Request, current: CurrentUserDep, identity: IdentityDep
+) -> ConsentStatusOut:
+    """Accept the current terms and privacy notice (for a sign-in that skipped the checkbox)."""
+    return await identity.record_consent(current.id, client_ip(request))
 
 
 @users_router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)

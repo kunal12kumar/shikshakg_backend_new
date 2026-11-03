@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 UNIQUE_VIOLATION = "23505"
 FOREIGN_KEY_VIOLATION = "23503"
 CHECK_VIOLATION = "23514"
+EXCLUSION_VIOLATION = "23P01"  # an EXCLUDE constraint (e.g. overlapping product prices)
 
 
 @dataclass(frozen=True, slots=True)

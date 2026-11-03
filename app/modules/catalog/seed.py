@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.ids import uuid7
 from app.modules.catalog.models import (
+    GENERAL_PRACTICE_EXAM_SLUG,
     BlueprintSection,
     Exam,
     ExamBlueprint,
@@ -55,7 +56,7 @@ CATEGORIES: list[tuple[str, str, str, list[tuple[str, str, str, str, list[tuple[
                 "BPSC Combined Competitive Examination",
                 "BPSC",
                 "Bihar Public Service Commission",
-                PRELIMS_MAINS,
+                [*PRELIMS_MAINS, ("written", "Written Examination")],
             ),
             (
                 "uppsc",
@@ -176,6 +177,48 @@ CATEGORIES: list[tuple[str, str, str, list[tuple[str, str, str, str, list[tuple[
                 "Jharkhand Staff Selection Commission",
                 [("written", "Written Examination")],
             ),
+            (
+                "bihar-police-constable",
+                "Bihar Police Constable (CSBC)",
+                "Bihar Police Constable",
+                "Central Selection Board of Constable",
+                [("written", "Written Examination")],
+            ),
+            (
+                "csbc",
+                "CSBC Exams",
+                "CSBC",
+                "Central Selection Board of Constable",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-police-si",
+                "Bihar Police Sub-Inspector",
+                "Bihar Police SI",
+                "Bihar Police Subordinate Services Commission",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-police-driver",
+                "Bihar Police Driver Constable",
+                "Bihar Police Driver",
+                "Central Selection Board of Constable",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-prohibition-police",
+                "Bihar Prohibition Constable",
+                "Bihar Prohibition Police",
+                "Central Selection Board of Constable",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-home-guard",
+                "Bihar Home Guard",
+                "Bihar Home Guard",
+                "Bihar Home Guard Directorate",
+                [("written", "Written Examination")],
+            ),
         ],
     ),
     (
@@ -289,6 +332,64 @@ CATEGORIES: list[tuple[str, str, str, list[tuple[str, str, str, str, list[tuple[
                 "BSSC (Bihar SSC) Exams",
                 "BSSC",
                 "Bihar Staff Selection Commission",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-stet",
+                "Bihar STET",
+                "Bihar STET",
+                "Bihar School Examination Board",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bpsc-tre",
+                "BPSC Teacher Recruitment Exam (TRE)",
+                "BPSC TRE",
+                "Bihar Public Service Commission",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-teacher",
+                "Bihar Teacher Recruitment",
+                "Bihar Teacher",
+                "Bihar Government",
+                [("written", "Written Examination")],
+            ),
+            (
+                "drda",
+                "DRDA Recruitment",
+                "DRDA",
+                "District Rural Development Agency, Bihar",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-forester",
+                "Bihar Forester",
+                "Bihar Forester",
+                "Bihar Forest Department",
+                [("written", "Written Examination")],
+            ),
+            (
+                "bihar-ldc",
+                "Bihar LDC",
+                "Bihar LDC",
+                "Bihar Government",
+                [("written", "Written Examination")],
+            ),
+            (
+                "patna-hc",
+                "Patna High Court Recruitment",
+                "Patna HC",
+                "Patna High Court",
+                [("written", "Written Examination")],
+            ),
+            # Holds questions whose source exam is unknown (importer fallback). Inactive, so it
+            # is never offered to students; admins can re-home its questions later.
+            (
+                GENERAL_PRACTICE_EXAM_SLUG,
+                "General Practice (exam not specified)",
+                "General Practice",
+                "Shikshag",
                 [("written", "Written Examination")],
             ),
         ],
@@ -477,6 +578,7 @@ async def seed_catalog(session_factory: async_sessionmaker[AsyncSession]) -> See
                         "short_name": short_name,
                         "conducting_body": body,
                         "display_order": exam_order,
+                        "is_active": exam_slug != GENERAL_PRACTICE_EXAM_SLUG,
                     },
                     ["slug"],
                 )

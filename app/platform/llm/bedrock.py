@@ -23,6 +23,7 @@ from botocore.config import Config
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import Settings
+from app.platform.llm.retry import RetryPolicy, call_with_retry
 
 ToolChoice = Literal["tool", "any"]
 
@@ -33,6 +34,24 @@ class LLMError(Exception):
 
 class LLMOutputError(LLMError):
     """The model answered, but not in the required structure."""
+
+
+class LLMTruncatedError(LLMOutputError):
+    """The output hit `max_tokens`. Retrying unchanged fails the same way: the caller should
+    ask for less (a smaller batch) or raise the limit."""
+
+
+class LLMBlockedError(LLMError):
+    """A guardrail or content filter stopped the response. Not retried: the run is marked
+    failed with this reason."""
+
+
+_BLOCKED_STOP_REASONS = frozenset({"guardrail_intervened", "content_filtered"})
+
+
+def _check_stop_reason(stop_reason: str) -> None:
+    if stop_reason in _BLOCKED_STOP_REASONS:
+        raise LLMBlockedError(f"response stopped by the provider (stopReason={stop_reason})")
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,10 +131,15 @@ class BedrockClient:
                 config=Config(
                     connect_timeout=5,
                     read_timeout=settings.BEDROCK_READ_TIMEOUT_SECONDS,
-                    retries={"mode": "adaptive", "max_attempts": 4},
+                    # Retries are ours (call_with_retry), so attempts are counted once.
+                    retries={"mode": "standard", "max_attempts": 1},
                 ),
             )
         self._client = client
+        self._retry = RetryPolicy(
+            max_attempts=settings.BEDROCK_MAX_ATTEMPTS,
+            base_delay_seconds=settings.BEDROCK_RETRY_BASE_SECONDS,
+        )
 
     def converse_text(
         self,
@@ -128,13 +152,17 @@ class BedrockClient:
         cache_system: bool = False,
     ) -> TextResult:
         started = time.perf_counter()
-        response = self._client.converse(
-            modelId=model_id,
-            system=_system_blocks(system, cache_system),
-            messages=[{"role": "user", "content": [{"text": user_text}]}],
-            inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
+        response = call_with_retry(
+            lambda: self._client.converse(
+                modelId=model_id,
+                system=_system_blocks(system, cache_system),
+                messages=[{"role": "user", "content": [{"text": user_text}]}],
+                inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
+            ),
+            self._retry,
         )
         elapsed_ms = int((time.perf_counter() - started) * 1000)
+        _check_stop_reason(str(response.get("stopReason", "")))
         blocks = response["output"]["message"]["content"]
         text = "".join(block.get("text", "") for block in blocks)
         return TextResult(
@@ -169,27 +197,33 @@ class BedrockClient:
         if top_k is not None:
             extra["additionalModelRequestFields"] = {"inferenceConfig": {"topK": top_k}}
         started = time.perf_counter()
-        response = self._client.converse(
-            modelId=model_id,
-            system=_system_blocks(system, cache_system),
-            messages=[{"role": "user", "content": [{"text": user_text}]}],
-            inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
-            toolConfig={
-                "tools": [
-                    {
-                        "toolSpec": {
-                            "name": tool_name,
-                            "description": tool_description,
-                            "inputSchema": {"json": schema},
+        response = call_with_retry(
+            lambda: self._client.converse(
+                modelId=model_id,
+                system=_system_blocks(system, cache_system),
+                messages=[{"role": "user", "content": [{"text": user_text}]}],
+                inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
+                toolConfig={
+                    "tools": [
+                        {
+                            "toolSpec": {
+                                "name": tool_name,
+                                "description": tool_description,
+                                "inputSchema": {"json": schema},
+                            }
                         }
-                    }
-                ],
-                "toolChoice": choice,
-            },
-            **extra,
+                    ],
+                    "toolChoice": choice,
+                },
+                **extra,
+            ),
+            self._retry,
         )
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         stop_reason = str(response.get("stopReason", ""))
+        _check_stop_reason(stop_reason)
+        if stop_reason == "max_tokens":
+            raise LLMTruncatedError(f"output truncated at max_tokens={max_tokens}")
         blocks = response["output"]["message"]["content"]
         tool_input = next(
             (
@@ -225,11 +259,14 @@ class BedrockClient:
         if not text.strip():
             raise ValueError("cannot embed empty text")
         body = {"inputText": text, "dimensions": expected_dimensions, "normalize": True}
-        response = self._client.invoke_model(
-            modelId=model_id,
-            body=json.dumps(body),
-            contentType="application/json",
-            accept="application/json",
+        response = call_with_retry(
+            lambda: self._client.invoke_model(
+                modelId=model_id,
+                body=json.dumps(body),
+                contentType="application/json",
+                accept="application/json",
+            ),
+            self._retry,
         )
         payload = json.loads(response["body"].read())
         vector = payload.get("embedding")

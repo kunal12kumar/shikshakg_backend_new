@@ -27,14 +27,19 @@ from app.modules.catalog.models import (
 )
 from app.modules.catalog.schemas import (
     BlueprintCreateIn,
+    BlueprintDetailOut,
     BlueprintOut,
+    BlueprintSectionOut,
+    CategoryAdminOut,
     CategoryCreateIn,
     CategoryOut,
     CategoryRef,
     CategoryUpdateIn,
     CreatedOut,
+    ExamAdminOut,
     ExamCreateIn,
     ExamOut,
+    ExamSummaryAdminOut,
     ExamSummaryOut,
     ExamUpdateIn,
     PatternOut,
@@ -74,6 +79,59 @@ async def resolve_exam_stage(
     if stage is None:
         raise NotFoundError("This exam has no such stage.", code="stage_not_found")
     return exam, stage
+
+
+def _refuse_description(data: TaxonomyNodeCreateIn) -> None:
+    """Subjects and subtopics have no description column. Say so instead of dropping the text."""
+    if data.description:
+        raise BadRequestError("Only topics have a description.", code="unsupported_field")
+
+
+def _exam_admin_summary(exam: Exam, category_slug: str) -> ExamSummaryAdminOut:
+    return ExamSummaryAdminOut(
+        slug=exam.slug,
+        name=exam.name,
+        short_name=exam.short_name,
+        localized_names=exam.localized_names,
+        category_slug=category_slug,
+        display_order=exam.display_order,
+        is_active=exam.is_active,
+    )
+
+
+async def _blueprint_detail(session: AsyncSession, blueprint: ExamBlueprint) -> BlueprintDetailOut:
+    rows = (
+        await session.execute(
+            select(BlueprintSection, Subject.slug)
+            .outerjoin(Subject, Subject.id == BlueprintSection.subject_id)
+            .where(BlueprintSection.blueprint_id == blueprint.id)
+            .order_by(BlueprintSection.position)
+        )
+    ).all()
+    return BlueprintDetailOut(
+        version=blueprint.version,
+        name=blueprint.name,
+        is_active=blueprint.is_active,
+        duration_seconds=blueprint.duration_seconds,
+        total_questions=blueprint.total_questions,
+        total_marks=blueprint.total_marks,
+        default_correct_marks=blueprint.default_correct_marks,
+        default_negative_marks=blueprint.default_negative_marks,
+        sections=[
+            BlueprintSectionOut(
+                position=section.position,
+                name=section.name,
+                subject_slug=subject_slug,
+                question_count=section.question_count,
+                marks_per_question=section.marks_per_question,
+                negative_marks=section.negative_marks,
+                duration_seconds=section.duration_seconds,
+                difficulty_mix=section.difficulty_mix,
+                topic_weights=section.topic_weights,
+            )
+            for section, subject_slug in rows
+        ],
+    )
 
 
 def _stage_out(stage: ExamStage) -> StageOut:
@@ -207,6 +265,79 @@ class CatalogService:
             raise NotFoundError("Exam not found.", code="exam_not_found")
         return result
 
+    # ── staff reads: nothing is hidden, nothing is cached ────────────────────────────────────
+
+    async def admin_categories(self) -> list[CategoryAdminOut]:
+        """Every category and exam, inactive ones included, so staff can see and restore them."""
+        async with self._sessions() as session:
+            categories = (
+                await session.scalars(
+                    select(ExamCategory).order_by(ExamCategory.display_order, ExamCategory.name)
+                )
+            ).all()
+            exams = (
+                await session.scalars(select(Exam).order_by(Exam.display_order, Exam.name))
+            ).all()
+        by_category: dict[uuid.UUID, list[Exam]] = defaultdict(list)
+        for exam in exams:
+            by_category[exam.category_id].append(exam)
+        return [
+            CategoryAdminOut(
+                slug=c.slug,
+                name=c.name,
+                description=c.description,
+                localized_names=c.localized_names,
+                display_order=c.display_order,
+                is_active=c.is_active,
+                exams=[_exam_admin_summary(e, c.slug) for e in by_category[c.id]],
+            )
+            for c in categories
+        ]
+
+    async def admin_exams(self, category_slug: str | None) -> list[ExamSummaryAdminOut]:
+        async with self._sessions() as session:
+            query = (
+                select(Exam, ExamCategory.slug)
+                .join(ExamCategory, ExamCategory.id == Exam.category_id)
+                .order_by(ExamCategory.display_order, Exam.display_order, Exam.name)
+            )
+            if category_slug is not None:
+                query = query.where(ExamCategory.slug == category_slug)
+            rows = (await session.execute(query)).all()
+        return [_exam_admin_summary(exam, cat_slug) for exam, cat_slug in rows]
+
+    async def admin_exam(self, exam_slug: str) -> ExamAdminOut:
+        async with self._sessions() as session:
+            row = (
+                await session.execute(
+                    select(Exam, ExamCategory)
+                    .join(ExamCategory, ExamCategory.id == Exam.category_id)
+                    .where(Exam.slug == exam_slug)
+                )
+            ).first()
+            if row is None:
+                raise NotFoundError("Exam not found.", code="exam_not_found")
+            exam, category = row
+            stages = (
+                await session.scalars(
+                    select(ExamStage)
+                    .where(ExamStage.exam_id == exam.id)
+                    .order_by(ExamStage.sequence)
+                )
+            ).all()
+        return ExamAdminOut(
+            slug=exam.slug,
+            name=exam.name,
+            short_name=exam.short_name,
+            conducting_body=exam.conducting_body,
+            description=exam.description,
+            localized_names=exam.localized_names,
+            category=CategoryRef(slug=category.slug, name=category.name),
+            stages=[_stage_out(stage) for stage in stages],
+            display_order=exam.display_order,
+            is_active=exam.is_active,
+        )
+
     async def _default_stage(
         self, session: AsyncSession, exam: Exam, stage_slug: str | None
     ) -> ExamStage:
@@ -268,6 +399,8 @@ class CatalogService:
                         slug=topic.slug,
                         name=mapping.display_name or topic.name,
                         weightage=mapping.weightage,
+                        position=mapping.position,
+                        display_name=mapping.display_name,
                         subtopics=[
                             SubtopicOut(id=s.id, slug=s.slug, name=s.name)
                             for s in subtopics_by_topic[topic.id]
@@ -526,18 +659,37 @@ class CatalogService:
             subtopics = (await session.scalars(select(Subtopic).order_by(Subtopic.name))).all()
         subs: dict[uuid.UUID, list[TaxonomySubtopicOut]] = defaultdict(list)
         for s in subtopics:
-            subs[s.topic_id].append(TaxonomySubtopicOut(id=s.id, slug=s.slug, name=s.name))
+            subs[s.topic_id].append(
+                TaxonomySubtopicOut(
+                    id=s.id, slug=s.slug, name=s.name, localized_names=s.localized_names
+                )
+            )
         tops: dict[uuid.UUID, list[TaxonomyTopicOut]] = defaultdict(list)
         for t in topics:
             tops[t.subject_id].append(
-                TaxonomyTopicOut(id=t.id, slug=t.slug, name=t.name, subtopics=subs[t.id])
+                TaxonomyTopicOut(
+                    id=t.id,
+                    slug=t.slug,
+                    name=t.name,
+                    description=t.description,
+                    localized_names=t.localized_names,
+                    subtopics=subs[t.id],
+                )
             )
         return [
-            TaxonomySubjectOut(id=s.id, slug=s.slug, name=s.name, topics=tops[s.id])
+            TaxonomySubjectOut(
+                id=s.id,
+                slug=s.slug,
+                name=s.name,
+                localized_names=s.localized_names,
+                topics=tops[s.id],
+            )
             for s in subjects
         ]
 
     async def create_subject(self, actor: uuid.UUID, data: TaxonomyNodeCreateIn) -> CreatedOut:
+        _refuse_description(data)
+
         async def work(session: AsyncSession) -> CreatedOut:
             subject = Subject(id=uuid7(), **data.model_dump(exclude={"description"}))
             session.add(subject)
@@ -583,6 +735,8 @@ class CatalogService:
     async def create_subtopic(
         self, actor: uuid.UUID, topic_id: uuid.UUID, data: TaxonomyNodeCreateIn
     ) -> CreatedOut:
+        _refuse_description(data)
+
         async def work(session: AsyncSession) -> CreatedOut:
             if await session.get(Topic, topic_id) is None:
                 raise NotFoundError("Topic not found.", code="topic_not_found")
@@ -738,10 +892,25 @@ class CatalogService:
             for b in blueprints
         ]
 
+    async def get_blueprint(
+        self, exam_slug: str, stage_slug: str, version: int
+    ) -> BlueprintDetailOut:
+        async with self._sessions() as session:
+            _, stage = await resolve_exam_stage(session, exam_slug, stage_slug)
+            assert stage is not None  # noqa: S101
+            blueprint = await session.scalar(
+                select(ExamBlueprint).where(
+                    ExamBlueprint.exam_stage_id == stage.id, ExamBlueprint.version == version
+                )
+            )
+            if blueprint is None:
+                raise NotFoundError("Blueprint version not found.", code="blueprint_not_found")
+            return await _blueprint_detail(session, blueprint)
+
     async def create_blueprint(
         self, actor: uuid.UUID, exam_slug: str, stage_slug: str, data: BlueprintCreateIn
-    ) -> BlueprintOut:
-        async def work(session: AsyncSession) -> BlueprintOut:
+    ) -> BlueprintDetailOut:
+        async def work(session: AsyncSession) -> BlueprintDetailOut:
             # Locking the stage serialises version numbering for concurrent creates.
             stage = await self._stage_for_update(session, exam_slug, stage_slug)
             subject_slugs = {s.subject_slug for s in data.sections if s.subject_slug}
@@ -835,14 +1004,8 @@ class CatalogService:
                     "total_marks": str(data.total_marks),
                 },
             )
-            return BlueprintOut(
-                version=version,
-                name=blueprint.name,
-                is_active=False,
-                duration_seconds=blueprint.duration_seconds,
-                total_questions=blueprint.total_questions,
-                total_marks=blueprint.total_marks,
-            )
+            await session.refresh(blueprint)  # the stored numbers, as a later read will show them
+            return await _blueprint_detail(session, blueprint)
 
         return await self._write(work)
 

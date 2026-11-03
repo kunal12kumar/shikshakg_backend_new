@@ -2,6 +2,33 @@
 `alembic check`. Add each new module's models here in the phase that creates them."""
 
 from app.db.base import Base
+from app.modules.ai.models import (
+    AiGenerationItem,
+    AiGenerationRun,
+    AiPolicy,
+    AiQuotaCounter,
+    AiQuotaLedger,
+    QuestionEmbedding,
+    QuestionExplanation,
+    QuestionValidation,
+)
+from app.modules.analytics.models import (
+    AttemptAnswerSignal,
+    MistakeBookEntry,
+    QuestionStat,
+    QuestionStatsDirty,
+    UserTopicMastery,
+)
+from app.modules.assessments.models import (
+    AttemptAnswer,
+    AttemptTopicStat,
+    Test,
+    TestAttempt,
+    TestQuestion,
+    TestSection,
+    TestSeries,
+)
+from app.modules.announcements.models import Announcement
 from app.modules.catalog.models import (
     BlueprintSection,
     Exam,
@@ -12,7 +39,41 @@ from app.modules.catalog.models import (
     Subject,
     Subtopic,
     Topic,
+    TopicPrerequisite,
 )
+from app.modules.commerce.models import (
+    Entitlement,
+    Order,
+    OrderItem,
+    Payment,
+    PaymentEvent,
+    Product,
+    ProductComponent,
+    ProductPrice,
+    Refund,
+)
+from app.modules.courses.models import (
+    Bookmark,
+    Chapter,
+    Course,
+    CourseEnrollment,
+    CourseSection,
+    Lecture,
+    LectureNote,
+    LectureProgress,
+    LectureResource,
+    LectureTopic,
+    VideoAsset,
+)
+from app.modules.currentaffairs.models import (
+    CurrentAffairsItem,
+    CurrentAffairsItemExam,
+    CurrentAffairsTranslation,
+)
+from app.modules.aitutor.models import TutorMessage, TutorSession
+from app.modules.dailyquiz.models import DailyQuiz
+from app.modules.engagement.models import UserDailyGoal
+from app.modules.examevents.models import ExamEvent
 from app.modules.identity.models import (
     AuthIdentity,
     AuthSession,
@@ -21,6 +82,12 @@ from app.modules.identity.models import (
     User,
     UserConsent,
     UserExamGoal,
+)
+from app.modules.notifications.models import (
+    InboxItem,
+    NotificationDelivery,
+    NotificationPreference,
+    PushDevice,
 )
 from app.modules.pdf_extraction.models import PdfDocument, PdfPage, PdfQuestion
 from app.modules.questions.models import (
@@ -36,42 +103,103 @@ from app.modules.questions.models import (
     QuestionReport,
     QuestionTranslation,
 )
+from app.modules.readiness.models import ReadinessSnapshot
+from app.modules.recommendations.models import RecommendationImpression
+from app.modules.studyplan.models import StudyPlan, StudyPlanTaskDone
 from app.platform.audit.models import AdminAuditLog
 from app.platform.outbox.models import OutboxEvent, ProcessedMessage
 
 __all__ = [
     "AdminAuditLog",
+    "AiGenerationItem",
+    "AiGenerationRun",
+    "AiPolicy",
+    "AiQuotaCounter",
+    "AiQuotaLedger",
+    "AttemptAnswer",
+    "AttemptAnswerSignal",
+    "AttemptTopicStat",
     "AuthIdentity",
     "AuthSession",
     "AuthToken",
     "Base",
     "BlueprintSection",
+    "Bookmark",
+    "Chapter",
+    "Course",
+    "CourseEnrollment",
+    "CourseSection",
+    "Entitlement",
     "Exam",
     "ExamBlueprint",
     "ExamCategory",
+    "ExamEvent",
     "ExamPaper",
     "ExamSourceAlias",
     "ExamStage",
     "ExamSyllabusTopic",
+    "Lecture",
+    "LectureNote",
+    "LectureProgress",
+    "LectureResource",
+    "LectureTopic",
+    "MistakeBookEntry",
+    "Announcement",
+    "CurrentAffairsItem",
+    "CurrentAffairsItemExam",
+    "CurrentAffairsTranslation",
+    "DailyQuiz",
+    "TutorMessage",
+    "TutorSession",
+    "InboxItem",
+    "NotificationDelivery",
+    "NotificationPreference",
+    "Order",
+    "OrderItem",
     "OutboxEvent",
     "PasswordCredential",
+    "Payment",
+    "PaymentEvent",
     "PdfDocument",
     "PdfPage",
     "PdfQuestion",
     "ProcessedMessage",
+    "Product",
+    "ProductComponent",
+    "ProductPrice",
+    "PushDevice",
     "PyqPool",
     "PyqPoolExam",
     "PyqPoolSubject",
     "Question",
+    "QuestionEmbedding",
+    "QuestionExplanation",
     "QuestionImportItem",
     "QuestionImportJob",
     "QuestionMedia",
     "QuestionReport",
+    "QuestionStat",
+    "QuestionStatsDirty",
     "QuestionTranslation",
+    "QuestionValidation",
+    "ReadinessSnapshot",
+    "RecommendationImpression",
+    "Refund",
+    "StudyPlan",
+    "StudyPlanTaskDone",
     "Subject",
     "Subtopic",
+    "Test",
+    "TestAttempt",
+    "TestQuestion",
+    "TestSection",
+    "TestSeries",
     "Topic",
+    "TopicPrerequisite",
     "User",
     "UserConsent",
+    "UserDailyGoal",
     "UserExamGoal",
+    "UserTopicMastery",
+    "VideoAsset",
 ]

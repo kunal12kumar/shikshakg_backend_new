@@ -139,6 +139,35 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
+class ConsentIn(BaseModel):
+    """Acceptance of the current terms and privacy notice, sent by someone who had no chance to
+    tick the box at sign-up (for example a new Google account)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    accept_terms: bool
+
+    @field_validator("accept_terms")
+    @classmethod
+    def _must_accept(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("Accepting the terms is required.")
+        return value
+
+
+class ConsentDocumentOut(BaseModel):
+    current_version: str
+    accepted_version: str | None
+    accepted_at: datetime | None
+    up_to_date: bool
+
+
+class ConsentStatusOut(BaseModel):
+    terms: ConsentDocumentOut
+    privacy: ConsentDocumentOut
+    up_to_date: bool
+
+
 class TokenOut(BaseModel):
     access_token: str
     refresh_token: str

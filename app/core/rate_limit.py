@@ -105,6 +105,25 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+_BASELINE_EXEMPT = ("/payments/webhooks/razorpay",)  # signed by the gateway, not a client
+
+
+async def baseline_limit(request: Request) -> None:
+    """The floor under every /api/v1 route (see `BASELINE_LIMIT_PER_*`). A request with no token
+    only counts against its address; one with a token counts against both. Like the other limits
+    it fails open when Redis is down."""
+    if request.url.path.endswith(_BASELINE_EXEMPT):
+        return
+    settings = request.app.state.settings
+    if settings.BASELINE_LIMIT_PER_IP:
+        rule = RateLimitRule(limit=settings.BASELINE_LIMIT_PER_IP, period_seconds=60)
+        await enforce_rate_limit(request, "baseline.ip", client_ip(request), rule)
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if settings.BASELINE_LIMIT_PER_TOKEN and scheme.lower() == "bearer" and token.strip():
+        rule = RateLimitRule(limit=settings.BASELINE_LIMIT_PER_TOKEN, period_seconds=60)
+        await enforce_rate_limit(request, "baseline.token", token.strip(), rule)
+
+
 def rate_limit(
     scope: str,
     rule: RateLimitRule,

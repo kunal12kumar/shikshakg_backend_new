@@ -2,6 +2,7 @@
 and a real Redis database. PostgreSQL behaviour (constraints, locks, SKIP LOCKED, ON CONFLICT)
 is never mocked (plan §15)."""
 
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from psycopg import sql
+from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -25,8 +27,11 @@ from app.db.session import create_engine, create_session_factory
 from app.main import create_app
 from app.model_registry import Base
 from app.modules.catalog.seed import seed_catalog
+from app.modules.commerce.admin import CommerceAdminService
+from app.modules.commerce.service import CommerceService
 from app.modules.identity.models import Role
 from app.modules.questions.seed import seed_pyq_sharing
+from app.platform.payments import PaymentGatewayError
 from tests.helpers import (
     GOOGLE_CLIENT_IDS,
     Mailbox,
@@ -34,6 +39,10 @@ from tests.helpers import (
     register_and_activate,
     unique_email,
 )
+
+RAZORPAY_TEST_KEY_ID = "rzp_test_key_id"
+RAZORPAY_TEST_KEY_SECRET = "rzp_test_key_secret"
+RAZORPAY_TEST_WEBHOOK_SECRET = "whsec_test_webhook_secret"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 START_HINT = "Start them with: docker compose up -d db redis"
@@ -163,7 +172,177 @@ async def staff(app: FastAPI, client: AsyncClient, mailbox: Mailbox) -> dict[str
 
 
 @pytest.fixture
+async def editor(app: FastAPI, client: AsyncClient, mailbox: Mailbox) -> dict[str, Any]:
+    """An activated content-editor account: staff, but not an admin."""
+    email = unique_email("editor")
+    tokens = await register_and_activate(client, mailbox, email)
+    await app.state.identity.grant_role(email, "Editor", Role.CONTENT_EDITOR)
+    return tokens
+
+
+@pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        yield http
+
+
+# ── commerce: a fake Razorpay gateway, never the real network ─────────────────────────────────
+
+
+class FakeGateway:
+    """A scriptable stand-in for `RazorpayGateway` (plan §15: payments faked at the adapter
+    boundary, Postgres itself never mocked). Tests seed `payments`/`order_payments` before
+    calling the service, and can flip a `fail_*` flag to exercise the gateway-error paths."""
+
+    def __init__(self) -> None:
+        self.orders: dict[str, dict[str, Any]] = {}
+        self.payments: dict[str, dict[str, Any]] = {}
+        self.order_payments: dict[str, list[dict[str, Any]]] = {}
+        self.refunds: dict[str, dict[str, Any]] = {}
+        self.fail_create_order = False
+        self.fail_fetch_payment = False
+        self.fail_fetch_order_payments = False
+        self.fail_create_refund = False
+        self.create_order_calls: list[dict[str, Any]] = []
+        self.create_refund_calls: list[dict[str, Any]] = []
+
+    def create_order(
+        self, *, amount_paise: int, currency: str, receipt: str, notes: dict[str, str]
+    ) -> dict[str, Any]:
+        self.create_order_calls.append(
+            {"amount_paise": amount_paise, "currency": currency, "receipt": receipt}
+        )
+        if self.fail_create_order:
+            raise PaymentGatewayError("simulated gateway failure")
+        order_id = f"order_{uuid.uuid4().hex[:16]}"
+        order = {"id": order_id, "amount": amount_paise, "currency": currency, "notes": notes}
+        self.orders[order_id] = order
+        return order
+
+    def fetch_payment(self, payment_id: str) -> dict[str, Any]:
+        if self.fail_fetch_payment:
+            raise PaymentGatewayError("simulated gateway failure")
+        payment = self.payments.get(payment_id)
+        if payment is None:
+            raise PaymentGatewayError("razorpay returned 404", status_code=404)
+        return payment
+
+    def fetch_order_payments(self, order_id: str) -> list[dict[str, Any]]:
+        if self.fail_fetch_order_payments:
+            raise PaymentGatewayError("simulated gateway failure")
+        return self.order_payments.get(order_id, [])
+
+    def create_refund(
+        self, payment_id: str, *, amount_paise: int | None, notes: dict[str, str]
+    ) -> dict[str, Any]:
+        self.create_refund_calls.append({"payment_id": payment_id, "amount_paise": amount_paise})
+        if self.fail_create_refund:
+            raise PaymentGatewayError("simulated gateway failure")
+        refund_id = f"rfnd_{uuid.uuid4().hex[:16]}"
+        refund = {"id": refund_id, "payment_id": payment_id, "amount": amount_paise}
+        self.refunds[refund_id] = refund
+        return refund
+
+    def payment_captured(
+        self,
+        *,
+        order_id: str,
+        amount_paise: int,
+        currency: str = "INR",
+        method: str = "upi",
+        payment_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Registers a payment the gateway will report as `captured`, for both `fetch_payment`
+        (verify fast path) and `fetch_order_payments` (reconciliation)."""
+        payment_id = payment_id or f"pay_{uuid.uuid4().hex[:16]}"
+        payment = {
+            "id": payment_id,
+            "order_id": order_id,
+            "amount": amount_paise,
+            "currency": currency,
+            "status": "captured",
+            "method": method,
+            "created_at": 1_700_000_000,
+        }
+        self.payments[payment_id] = payment
+        self.order_payments.setdefault(order_id, []).append(payment)
+        return payment
+
+
+@pytest.fixture
+def gateway() -> FakeGateway:
+    return FakeGateway()
+
+
+@pytest.fixture
+def commerce_settings(app_settings: Settings) -> Settings:
+    return app_settings.model_copy(
+        update={
+            "RAZORPAY_KEY_ID": RAZORPAY_TEST_KEY_ID,
+            "RAZORPAY_KEY_SECRET": SecretStr(RAZORPAY_TEST_KEY_SECRET),
+            "RAZORPAY_WEBHOOK_SECRET": SecretStr(RAZORPAY_TEST_WEBHOOK_SECRET),
+            # The concurrency tests open ~2 sessions per in-flight request (order creation opens
+            # a second one to record the provider order id); a generous pool avoids the pool
+            # itself throttling what's meant to be a database-level concurrency test.
+            "API_DB_POOL_SIZE": 30,
+            "API_DB_MAX_OVERFLOW": 30,
+        }
+    )
+
+
+@pytest.fixture
+async def commerce_app(
+    commerce_settings: Settings,
+    migrated_database: str,
+    redis_client: Redis,
+    google_key: rsa.RSAPrivateKey,
+    gateway: FakeGateway,
+) -> AsyncIterator[FastAPI]:
+    """The same app as `app`, except commerce is wired to `FakeGateway` instead of the real
+    Razorpay HTTP client, and Razorpay credentials are set so signature checks behave."""
+    public_key = google_key.public_key()
+    application = create_app(commerce_settings, google_key_resolver=lambda _token: public_key)
+    async with LifespanManager(application):
+        session_factory = application.state.session_factory
+        application.state.commerce = CommerceService(
+            session_factory,
+            gateway,
+            razorpay_key_id=RAZORPAY_TEST_KEY_ID,
+            razorpay_key_secret=RAZORPAY_TEST_KEY_SECRET,
+            order_pending_ttl_minutes=commerce_settings.ORDER_PENDING_TTL_MINUTES,
+            refund_request_window_days=commerce_settings.REFUND_REQUEST_WINDOW_DAYS,
+        )
+        application.state.commerce_admin = CommerceAdminService(session_factory, gateway)
+        yield application
+
+
+@pytest.fixture
+async def commerce_client(commerce_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=commerce_app, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        yield http
+
+
+# ── test engine: the same app with a pool large enough for 20-way races ─────────────────────
+
+
+@pytest.fixture
+async def pooled_app(
+    app_settings: Settings,
+    migrated_database: str,
+    redis_client: Redis,
+    google_key: rsa.RSAPrivateKey,
+) -> AsyncIterator[FastAPI]:
+    settings = app_settings.model_copy(update={"API_DB_POOL_SIZE": 30, "API_DB_MAX_OVERFLOW": 30})
+    public_key = google_key.public_key()
+    application = create_app(settings, google_key_resolver=lambda _token: public_key)
+    async with LifespanManager(application):
+        yield application
+
+
+@pytest.fixture
+async def pooled_client(pooled_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=pooled_app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as http:
         yield http

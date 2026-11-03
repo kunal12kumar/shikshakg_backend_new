@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shikshag push test</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+    button { font: inherit; padding: .5rem 1rem; margin: .25rem .25rem .25rem 0; cursor: pointer; }
+    textarea, input { font: inherit; width: 100%; box-sizing: border-box; }
+    textarea { height: 7rem; word-break: break-all; }
+    #log { background: #f4f4f4; padding: .75rem; white-space: pre-wrap; min-height: 6rem; }
+    .step { margin-top: 1.5rem; }
+    @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } #log { background: #222; } }
+  </style>
+</head>
+<body>
+  <h1>Shikshag push test</h1>
+  <p>Gets a push token for <strong>this browser</strong> from your Firebase project so we can send one
+  real notification. Open it on <code>http://localhost:5500</code> (not by double-clicking the file).</p>
+
+  <div class="step">
+    <h2>1. Get this browser's token</h2>
+    <label>Web push key (VAPID public key, optional):
+      <input id="vapid" placeholder="leave empty to use Firebase's default"></label>
+    <button id="get">Allow notifications and get token</button>
+    <textarea id="token" readonly placeholder="the token appears here"></textarea>
+    <button id="copy">Copy token</button>
+  </div>
+
+  <div class="step">
+    <h2>2. (Optional) register it with the Shikshag backend</h2>
+    <p>Needs the backend to allow this page's address in <code>CORS_ORIGINS</code>
+    (<code>http://localhost:5500</code>).</p>
+    <label>API address <input id="api" value="http://localhost:8020"></label>
+    <label>Email <input id="email" type="email" autocomplete="username"></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+    <button id="register">Sign in, register this device, turn on exam-date alerts</button>
+  </div>
+
+  <h2>Log</h2>
+  <div id="log"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyDPK3vRFE5jVeWSGMQYxkyvvKHmKRTm91c",
+      authDomain: "shikshakg-404ab.firebaseapp.com",
+      projectId: "shikshakg-404ab",
+      storageBucket: "shikshakg-404ab.firebasestorage.app",
+      messagingSenderId: "664905422822",
+      appId: "1:664905422822:web:4c886326181a6d93936827",
+    });
+    const $ = (id) => document.getElementById(id);
+    const log = (text) => { $("log").textContent += text + "\n"; };
+
+    let messaging;
+    try { messaging = getMessaging(app); } catch (e) { log("Messaging is not supported here: " + e.message); }
+
+    $("get").onclick = async () => {
+      try {
+        const permission = await Notification.requestPermission();
+        log("Permission: " + permission);
+        if (permission !== "granted") return;
+        const registration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
+        await navigator.serviceWorker.ready;
+        const options = { serviceWorkerRegistration: registration };
+        if ($("vapid").value.trim()) options.vapidKey = $("vapid").value.trim();
+        const token = await getToken(messaging, options);
+        $("token").value = token;
+        log("Got a token (" + token.length + " characters). Copy it and send it to Claude.");
+      } catch (e) {
+        log("Failed: " + e.message);
+      }
+    };
+
+    $("copy").onclick = async () => {
+      await navigator.clipboard.writeText($("token").value);
+      log("Copied.");
+    };
+
+    if (messaging) {
+      // A message that arrives while this page is open is not shown automatically.
+      onMessage(messaging, (payload) => {
+        log("Message received while the page is open: " + JSON.stringify(payload.notification));
+        new Notification(payload.notification.title, { body: payload.notification.body });
+      });
+    }
+
+    $("register").onclick = async () => {
+      try {
+        if (!$("token").value) { log("Get a token first (step 1)."); return; }
+        const api = $("api").value.replace(/\/$/, "") + "/api/v1";
+        const login = await fetch(api + "/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+        });
+        const session = await login.json();
+        if (!login.ok) { log("Sign-in failed: " + JSON.stringify(session)); return; }
+        const headers = { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token };
+        const device = await fetch(api + "/notifications/devices", {
+          method: "POST", headers,
+          body: JSON.stringify({ token: $("token").value, platform: "web" }),
+        });
+        log("Register device: " + device.status + " " + (await device.text()));
+        const pref = await fetch(api + "/notifications/preferences/exam_events", {
+          method: "PUT", headers, body: JSON.stringify({ enabled: true }),
+        });
+        log("Turn on exam-date alerts: " + pref.status);
+      } catch (e) {
+        log("Failed (is the address allowed in CORS_ORIGINS?): " + e.message);
+      }
+    };
+  </script>
+</body>
+</html>

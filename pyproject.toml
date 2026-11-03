@@ -23,6 +23,7 @@ dependencies = [
     "httpx>=0.27",
     "pypdfium2>=4.30",
     "pillow>=11.0",
+    "pgvector>=0.5.0",
 ]
 
 [dependency-groups]
@@ -36,6 +37,7 @@ dev = [
     "mypy>=1.13",
     "import-linter>=2.1",
     "pip-audit>=2.7",
+    "moto[s3]>=5.2.3",
 ]
 
 # ── Ruff ─────────────────────────────────────────────────────────────────────
@@ -61,6 +63,7 @@ ignore = ["E501"]  # the formatter owns line length
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
 "scripts/**" = ["T20", "S311"]
+"infra/scripts/**" = ["T20"]  # the release script talks to the operator on stdout
 "app/cli.py" = ["T20"]  # a CLI talks to its operator on stdout
 
 [tool.ruff.lint.isort]

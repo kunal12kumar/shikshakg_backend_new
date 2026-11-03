@@ -40,6 +40,10 @@ def build_app() -> FastAPI:
     async def boom() -> None:
         raise RuntimeError(LEAKY_MESSAGE)
 
+    @app.get("/files/{token}")
+    async def file(token: str) -> None:
+        raise RuntimeError("storage failed")
+
     return app
 
 
@@ -107,3 +111,35 @@ async def test_well_formed_incoming_request_id_is_echoed(client: AsyncClient) ->
 async def test_malformed_request_ids_are_replaced(client: AsyncClient, bad_id: str) -> None:
     response = await client.get("/conflict", headers={"X-Request-ID": bad_id})
     assert response.headers["X-Request-ID"] != bad_id
+
+
+async def test_a_crash_is_logged_by_route_template_never_with_a_signed_link_in_it(
+    client: AsyncClient,
+) -> None:
+    from structlog.testing import capture_logs
+
+    with capture_logs() as logs:
+        await client.get("/files/SIGNED-TOKEN-1234567890")
+    crashed = [entry for entry in logs if entry["event"] == "http.unhandled_exception"]
+    assert [entry["path"] for entry in crashed] == ["/files/{token}"]
+    assert "SIGNED-TOKEN" not in str(logs)
+
+
+async def test_metrics_need_the_token_when_one_is_set_and_say_nothing_otherwise() -> None:
+    from types import SimpleNamespace
+
+    from pydantic import SecretStr
+
+    from app.api.metrics import metrics_endpoint
+
+    app = FastAPI()
+    app.add_route("/metrics", metrics_endpoint)
+    app.state.settings = SimpleNamespace(METRICS_TOKEN=SecretStr("scrape-secret"))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+        assert (await http.get("/metrics")).status_code == 404
+        assert (await http.get("/metrics", headers={"Authorization": "Bearer wrong"})).status_code == 404
+        assert (await http.get("/metrics", headers={"Authorization": "Basic scrape-secret"})).status_code == 404
+        ok = await http.get("/metrics", headers={"Authorization": "Bearer scrape-secret"})
+        assert ok.status_code == 200 and "shikshag_http_requests_total" in ok.text
+        app.state.settings = SimpleNamespace(METRICS_TOKEN=None)  # local development: open
+        assert (await http.get("/metrics")).status_code == 200

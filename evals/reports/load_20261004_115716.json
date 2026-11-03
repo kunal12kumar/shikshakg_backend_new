@@ -1,0 +1,99 @@
+{
+  "base_url": "http://localhost:8020",
+  "concurrency": 20,
+  "seconds": 30.0,
+  "signed_in": false,
+  "routes": [
+    {
+      "route": "/api/v1/exam-categories",
+      "requests": 1309,
+      "rps": 43.6,
+      "p50_ms": 42.5,
+      "p95_ms": 160.9,
+      "p99_ms": 307.7,
+      "statuses": {
+        "200": 1309
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams",
+      "requests": 1309,
+      "rps": 43.6,
+      "p50_ms": 41.9,
+      "p95_ms": 162.4,
+      "p99_ms": 319.3,
+      "statuses": {
+        "200": 1309
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams/upsc",
+      "requests": 1310,
+      "rps": 43.6,
+      "p50_ms": 41.2,
+      "p95_ms": 158.8,
+      "p99_ms": 301.1,
+      "statuses": {
+        "200": 1310
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams/upsc/syllabus?stage=prelims",
+      "requests": 1313,
+      "rps": 43.7,
+      "p50_ms": 42.7,
+      "p95_ms": 165.5,
+      "p99_ms": 317.7,
+      "statuses": {
+        "200": 1313
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams/upsc/pattern?stage=prelims",
+      "requests": 1312,
+      "rps": 43.7,
+      "p50_ms": 42.7,
+      "p95_ms": 167.4,
+      "p99_ms": 299.3,
+      "statuses": {
+        "404": 1312
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams/upsc/pyq/papers",
+      "requests": 1310,
+      "rps": 43.6,
+      "p50_ms": 76.9,
+      "p95_ms": 202.0,
+      "p99_ms": 343.1,
+      "statuses": {
+        "200": 1310
+      },
+      "server_errors": 0,
+      "throttled": 0
+    },
+    {
+      "route": "/api/v1/exams/upsc/products",
+      "requests": 1308,
+      "rps": 43.5,
+      "p50_ms": 62.7,
+      "p95_ms": 161.0,
+      "p99_ms": 296.2,
+      "statuses": {
+        "200": 1308
+      },
+      "server_errors": 0,
+      "throttled": 0
+    }
+  ]
+}

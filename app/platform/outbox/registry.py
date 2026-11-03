@@ -34,6 +34,31 @@ EVENT_ROUTES: dict[str, EventRoute] = {
     ),
     # PDF extraction (Phase 2b): OCR-heavy, on the ingest queue.
     "pdf.document_uploaded": EventRoute(task="pdf.handle_document_uploaded", queue="ingest"),
+    # Commerce (Phase 3): order receipts ride the critical queue with everything else money.
+    "commerce.order_paid": EventRoute(task="commerce.send_receipt_email", queue="critical"),
+    # AI (Phase 6.1): questions whose embedding must be (re)built. AI queue: Bedrock-bound.
+    "ai.questions_changed": EventRoute(task="ai.handle_questions_changed", queue="ai"),
+    "ai.practice_requested": EventRoute(task="ai.handle_practice_requested", queue="ai"),
+    "ai.bank_fill_requested": EventRoute(task="ai.handle_bank_fill_requested", queue="ai"),
+    "ai.source_requested": EventRoute(task="ai.handle_source_requested", queue="ai"),
+    # Test engine (Phase 4): a submitted attempt. Analytics (Phase 7) consumes it; until then the
+    # consumer only records receipt.
+    # Recommendations (Phase 8.2): events that change what a student should be told next.
+    "courses.lecture_completed": EventRoute(
+        task="recommendations.handle_lecture_completed", queue="default"
+    ),
+    "commerce.entitlement_changed": EventRoute(
+        task="recommendations.handle_entitlement_changed", queue="default"
+    ),
+    # Exam events (Phase 11) -> push notifications (Phase 12).
+    "examevents.published": EventRoute(task="examevents.handle_published", queue="default"),
+    # Announcements (Phase 17): "send now" hands the delivery to a worker.
+    "announcements.send_requested": EventRoute(
+        task="announcements.handle_send_requested", queue="default"
+    ),
+    "assessments.attempt_submitted": EventRoute(
+        task="assessments.handle_attempt_submitted", queue="default"
+    ),
 }
 
 

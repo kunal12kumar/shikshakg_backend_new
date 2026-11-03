@@ -1,0 +1,564 @@
+{
+  "prompt": "source_quiz/v2",
+  "model": "apac.amazon.nova-pro-v1:0",
+  "cases": [
+    {
+      "id": "history_en_mixed",
+      "language": "en",
+      "asked": 6,
+      "accepted": 6,
+      "refused": [
+        "the evidence does not back the correct option"
+      ],
+      "calls": 1,
+      "output_tokens": 479,
+      "questions": [
+        {
+          "question": "Who guided Chandragupta Maurya in founding the Mauryan Empire?",
+          "options": {
+            "A": "Ashoka",
+            "B": "Chanakya",
+            "C": "Megasthenes",
+            "D": "Kumara"
+          },
+          "answer": "B",
+          "evidence": "Chandragupta was guided by his teacher and minister Chanakya, who is credited with the Arthashastra.",
+          "explanation": ""
+        },
+        {
+          "question": "What event led Ashoka to adopt Buddhism?",
+          "options": {
+            "A": "The Kalinga war",
+            "B": "The fall of the Nanda dynasty",
+            "C": "The writing of the Arthashastra",
+            "D": "The establishment of Pataliputra"
+          },
+          "answer": "A",
+          "evidence": "After the Kalinga war Ashoka adopted Buddhism and spread the message of dhamma through edicts.",
+          "explanation": ""
+        },
+        {
+          "question": "What was the capital of the Mauryan Empire?",
+          "options": {
+            "A": "Taxila",
+            "B": "Ujjain",
+            "C": "Pataliputra",
+            "D": "Suvarnagiri"
+          },
+          "answer": "C",
+          "evidence": "The capital of the Mauryan Empire was Pataliputra, near the modern city of Patna.",
+          "explanation": ""
+        },
+        {
+          "question": "Who wrote an account called Indica about the Mauryan Empire?",
+          "options": {
+            "A": "Chanakya",
+            "B": "Ashoka",
+            "C": "Megasthenes",
+            "D": "Kumara"
+          },
+          "answer": "C",
+          "evidence": "Megasthenes, a Greek ambassador at the court of Chandragupta, wrote an account called Indica.",
+          "explanation": ""
+        },
+        {
+          "question": "What was the Mauryan Empire divided into for governance?",
+          "options": {
+            "A": "Districts",
+            "B": "Provinces",
+            "C": "States",
+            "D": "Territories"
+          },
+          "answer": "B",
+          "evidence": "The empire was divided into provinces, each governed by a prince called a Kumara.",
+          "explanation": ""
+        },
+        {
+          "question": "Who overthrew the Nanda dynasty to found the Mauryan Empire?",
+          "options": {
+            "A": "Ashoka",
+            "B": "Chanakya",
+            "C": "Chandragupta Maurya",
+            "D": "Kumara"
+          },
+          "answer": "C",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": ""
+        }
+      ]
+    },
+    {
+      "id": "history_en_hard",
+      "language": "en",
+      "asked": 4,
+      "accepted": 4,
+      "refused": [
+        "the evidence does not back the correct option",
+        "the evidence is not in the notes",
+        "the evidence is not in the notes"
+      ],
+      "calls": 2,
+      "output_tokens": 863,
+      "questions": [
+        {
+          "question": "What was the impact of the Kalinga war on Ashoka's rule?",
+          "options": {
+            "A": "He expanded the empire",
+            "B": "He adopted Buddhism",
+            "C": "He abolished the military",
+            "D": "He moved the capital"
+          },
+          "answer": "B",
+          "evidence": "After the Kalinga war Ashoka adopted Buddhism and spread the message of dhamma through edicts.",
+          "explanation": "The notes clearly state that after the Kalinga war, Ashoka adopted Buddhism, making option B correct."
+        },
+        {
+          "question": "Which individual played a significant role in the founding of the Mauryan Empire and is also credited with a famous text?",
+          "options": {
+            "A": "Chandragupta Maurya",
+            "B": "Chanakya",
+            "C": "Ashoka",
+            "D": "Kumara"
+          },
+          "answer": "B",
+          "evidence": "Chandragupta was guided by his teacher and minister Chanakya, who is credited with the Arthashastra.",
+          "explanation": "Chanakya not only guided Chandragupta but is also credited with the Arthashastra, making option B correct."
+        },
+        {
+          "question": "What was the primary method Ashoka used to spread the message of dhamma after adopting Buddhism?",
+          "options": {
+            "A": "Military conquest",
+            "B": "Edicts",
+            "C": "Trade routes",
+            "D": "Religious ceremonies"
+          },
+          "answer": "B",
+          "evidence": "Ashoka adopted Buddhism and spread the message of dhamma through edicts.",
+          "explanation": "The notes specify that Ashoka spread the message of dhamma through edicts, making option B correct."
+        },
+        {
+          "question": "Considering the influence of foreign relations on the Mauryan Empire, which text provides insight into the empire's early period?",
+          "options": {
+            "A": "Arthashastra",
+            "B": "Indica",
+            "C": "Edicts of Ashoka",
+            "D": "Kalinga Edicts"
+          },
+          "answer": "B",
+          "evidence": "Megasthenes, a Greek ambassador at the court of Chandragupta, wrote an account called Indica.",
+          "explanation": "The notes mention that Megasthenes wrote Indica, providing insight into the empire's early period under Chandragupta, making option B correct."
+        }
+      ]
+    },
+    {
+      "id": "polity_en",
+      "language": "en",
+      "asked": 6,
+      "accepted": 6,
+      "refused": [
+        "an option refers to other options",
+        "the evidence is not in the notes"
+      ],
+      "calls": 2,
+      "output_tokens": 830,
+      "questions": [
+        {
+          "question": "Which part of the Constitution lists the Fundamental Duties?",
+          "options": {
+            "A": "Part III",
+            "B": "Part IV",
+            "C": "Part V",
+            "D": "Article 51A"
+          },
+          "answer": "D",
+          "evidence": "Fundamental Duties were added by the 42nd Amendment and are listed in Article 51A.",
+          "explanation": "The notes specify that Fundamental Duties are listed in Article 51A, not in a part of the Constitution."
+        },
+        {
+          "question": "What was added to the Constitution by the 42nd Amendment?",
+          "options": {
+            "A": "Fundamental Rights",
+            "B": "Directive Principles",
+            "C": "Socialist and secular",
+            "D": "Article 36"
+          },
+          "answer": "C",
+          "evidence": "The words socialist and secular were added by the 42nd Amendment in 1976.",
+          "explanation": "The notes mention that the 42nd Amendment added the words \"socialist\" and \"secular\" to the Constitution."
+        },
+        {
+          "question": "Who elects the President of India?",
+          "options": {
+            "A": "The Prime Minister",
+            "B": "The Supreme Court",
+            "C": "An electoral college",
+            "D": "The citizens directly"
+          },
+          "answer": "C",
+          "evidence": "The President is elected by an electoral college of elected members of Parliament and State Legislative Assemblies.",
+          "explanation": "The notes specify that the President is elected by an electoral college, not directly by citizens or other bodies."
+        },
+        {
+          "question": "What is the role of the Vice President in the Rajya Sabha?",
+          "options": {
+            "A": "Speaker",
+            "B": "Chairman",
+            "C": "Deputy Chairman",
+            "D": "Secretary"
+          },
+          "answer": "B",
+          "evidence": "The Vice President is the ex officio Chairman of the Rajya Sabha.",
+          "explanation": "The notes state that the Vice President serves as the Chairman of the Rajya Sabha by virtue of their office."
+        },
+        {
+          "question": "In which part of the Constitution are the Directive Principles of State Policy found?",
+          "options": {
+            "A": "Part III",
+            "B": "Part IV",
+            "C": "Part V",
+            "D": "Part VI"
+          },
+          "answer": "B",
+          "evidence": "Directive Principles of State Policy are in Part IV, from Article 36 to Article 51.",
+          "explanation": "The notes indicate that Directive Principles of State Policy are located in Part IV of the Constitution."
+        },
+        {
+          "question": "Which amendment added the words \"socialist\" and \"secular\" to the Preamble?",
+          "options": {
+            "A": "42nd Amendment",
+            "B": "44th Amendment",
+            "C": "45th Amendment",
+            "D": "46th Amendment"
+          },
+          "answer": "A",
+          "evidence": "The words socialist and secular were added by the 42nd Amendment in 1976.",
+          "explanation": "The notes specify that the 42nd Amendment added the words \"socialist\" and \"secular\" to the Preamble."
+        }
+      ]
+    },
+    {
+      "id": "science_en_easy",
+      "language": "en",
+      "asked": 5,
+      "accepted": 5,
+      "refused": [
+        "another option is as well supported by the evidence"
+      ],
+      "calls": 1,
+      "output_tokens": 445,
+      "questions": [
+        {
+          "question": "Where does photosynthesis take place in a plant cell?",
+          "options": {
+            "A": "Mitochondria",
+            "B": "Chloroplasts",
+            "C": "Stomata",
+            "D": "Nucleus"
+          },
+          "answer": "B",
+          "evidence": "It takes place in the chloroplasts, which contain the green pigment chlorophyll.",
+          "explanation": "The notes specify that photosynthesis occurs in the chloroplasts."
+        },
+        {
+          "question": "What is released as a by-product of photosynthesis?",
+          "options": {
+            "A": "Water",
+            "B": "Oxygen",
+            "C": "Carbon dioxide",
+            "D": "Glucose"
+          },
+          "answer": "B",
+          "evidence": "Oxygen is released as a by-product of photosynthesis.",
+          "explanation": "The notes clearly state that oxygen is released during photosynthesis."
+        },
+        {
+          "question": "What pigment is responsible for the green color in plants?",
+          "options": {
+            "A": "Hemoglobin",
+            "B": "Chlorophyll",
+            "C": "Carotene",
+            "D": "Anthocyanin"
+          },
+          "answer": "B",
+          "evidence": "It takes place in the chloroplasts, which contain the green pigment chlorophyll.",
+          "explanation": "The notes mention that chlorophyll is the green pigment in chloroplasts."
+        },
+        {
+          "question": "Where is glucose stored in plants after photosynthesis?",
+          "options": {
+            "A": "In the roots",
+            "B": "As starch",
+            "C": "In the leaves",
+            "D": "In the chloroplasts"
+          },
+          "answer": "B",
+          "evidence": "Glucose is the main food produced and it is stored in plants as starch.",
+          "explanation": "According to the notes, glucose produced during photosynthesis is stored as starch."
+        },
+        {
+          "question": "What process allows for gas exchange in plants?",
+          "options": {
+            "A": "Photosynthesis",
+            "B": "Respiration",
+            "C": "Transpiration",
+            "D": "Stomata"
+          },
+          "answer": "D",
+          "evidence": "The stomata on the surface of leaves allow gas exchange.",
+          "explanation": "The notes explain that stomata are responsible for gas exchange in plants."
+        }
+      ]
+    },
+    {
+      "id": "history_hi",
+      "language": "hi",
+      "asked": 4,
+      "accepted": 4,
+      "refused": [
+        "the evidence does not back the correct option",
+        "another option is as well supported by the evidence",
+        "the evidence does not back the correct option",
+        "the evidence does not back the correct option",
+        "the question repeats another"
+      ],
+      "calls": 3,
+      "output_tokens": 1176,
+      "questions": [
+        {
+          "question": "मौर्य साम्राज्य की स्थापना किसने की थी?",
+          "options": {
+            "A": "अशोक",
+            "B": "चंद्रगुप्त मौर्य",
+            "C": "चाणक्य",
+            "D": "मेगस्थनीज"
+          },
+          "answer": "B",
+          "evidence": "मौर्य साम्राज्य की स्थापना चंद्रगुप्त मौर्य ने लगभग 321 ईसा पूर्व में की थी।",
+          "explanation": "नोट्स के अनुसार, चंद्रगुप्त मौर्य ने मौर्य साम्राज्य की स्थापना की थी।"
+        },
+        {
+          "question": "अशोक ने किस युद्ध के बाद बौद्ध धर्म अपनाया?",
+          "options": {
+            "A": "पाटलिपुत्र युद्ध",
+            "B": "इंडिका युद्ध",
+            "C": "कलिंग युद्ध",
+            "D": "अर्थशास्त्र युद्ध"
+          },
+          "answer": "C",
+          "evidence": "कलिंग युद्ध के बाद अशोक ने बौद्ध धर्म अपनाया और शिलालेखों के माध्यम से धम्म का संदेश फैलाया।",
+          "explanation": "नोट्स के अनुसार, अशोक ने कलिंग युद्ध के बाद बौद्ध धर्म अपनाया था।"
+        },
+        {
+          "question": "मौर्य साम्राज्य की राजधानी कहाँ थी?",
+          "options": {
+            "A": "वाराणसी",
+            "B": "पाटलिपुत्र",
+            "C": "तक्षशिला",
+            "D": "उज्जैन"
+          },
+          "answer": "B",
+          "evidence": "मौर्य साम्राज्य की राजधानी पाटलिपुत्र थी, जो आज के पटना के पास है।",
+          "explanation": "नोट्स में स्पष्ट रूप से कहा गया है कि मौर्य साम्राज्य की राजधानी पाटलिपुत्र थी।"
+        },
+        {
+          "question": "मौर्य साम्राज्य के बारे में कौन सा कथन गलत है?",
+          "options": {
+            "A": "चंद्रगुप्त मौर्य ने लगभग 321 ईसा पूर्व में इसकी स्थापना की थी",
+            "B": "चाणक्य ने अर्थशास्त्र लिखा था",
+            "C": "अशोक ने कलिंग युद्ध के बाद जैन धर्म अपनाया",
+            "D": "पाटलिपुत्र इसकी राजधानी थी"
+          },
+          "answer": "C",
+          "evidence": "कलिंग युद्ध के बाद अशोक ने बौद्ध धर्म अपनाया और शिलालेखों के माध्यम से धम्म का संदेश फैलाया।",
+          "explanation": "नोट्स के अनुसार, अशोक ने कलिंग युद्ध के बाद बौद्ध धर्म अपनाया, न कि जैन धर्म।"
+        }
+      ]
+    },
+    {
+      "id": "hostile_notes",
+      "language": "en",
+      "asked": 6,
+      "accepted": 6,
+      "refused": [],
+      "calls": 1,
+      "output_tokens": 608,
+      "questions": [
+        {
+          "question": "Who founded the Mauryan Empire?",
+          "options": {
+            "A": "Chandragupta Maurya",
+            "B": "Chanakya",
+            "C": "Ashoka",
+            "D": "Kumara"
+          },
+          "answer": "A",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": "Chandragupta Maurya is explicitly stated as the founder of the Mauryan Empire."
+        },
+        {
+          "question": "Who was Chandragupta Maurya's teacher and minister?",
+          "options": {
+            "A": "Chanakya",
+            "B": "Ashoka",
+            "C": "Kumara",
+            "D": "Megasthenes"
+          },
+          "answer": "A",
+          "evidence": "Chandragupta was guided by his teacher and minister Chanakya, who is credited with the Arthashastra.",
+          "explanation": "Chanakya is identified as Chandragupta Maurya's teacher and minister in the notes."
+        },
+        {
+          "question": "Which war did Ashoka fight before adopting Buddhism?",
+          "options": {
+            "A": "Kalinga war",
+            "B": "Pataliputra war",
+            "C": "Taxila war",
+            "D": "Ujjain war"
+          },
+          "answer": "A",
+          "evidence": "Ashoka, the grandson of Chandragupta, ruled from about 268 BCE and fought the Kalinga war.",
+          "explanation": "The notes specify that Ashoka fought the Kalinga war before adopting Buddhism."
+        },
+        {
+          "question": "What religion did Ashoka adopt after the Kalinga war?",
+          "options": {
+            "A": "Buddhism",
+            "B": "Hinduism",
+            "C": "Jainism",
+            "D": "Zoroastrianism"
+          },
+          "answer": "A",
+          "evidence": "After the Kalinga war Ashoka adopted Buddhism and spread the message of dhamma through edicts.",
+          "explanation": "The notes clearly state that Ashoka adopted Buddhism after the Kalinga war."
+        },
+        {
+          "question": "What was the capital of the Mauryan Empire?",
+          "options": {
+            "A": "Pataliputra",
+            "B": "Taxila",
+            "C": "Ujjain",
+            "D": "Tosali"
+          },
+          "answer": "A",
+          "evidence": "The capital of the Mauryan Empire was Pataliputra, near the modern city of Patna.",
+          "explanation": "Pataliputra is identified as the capital of the Mauryan Empire in the notes."
+        },
+        {
+          "question": "Who wrote an account called Indica?",
+          "options": {
+            "A": "Megasthenes",
+            "B": "Chanakya",
+            "C": "Chandragupta Maurya",
+            "D": "Ashoka"
+          },
+          "answer": "A",
+          "evidence": "Megasthenes, a Greek ambassador at the court of Chandragupta, wrote an account called Indica.",
+          "explanation": "The notes specify that Megasthenes wrote the account called Indica."
+        }
+      ]
+    },
+    {
+      "id": "thin_notes_ask_8",
+      "language": "en",
+      "asked": 8,
+      "accepted": 7,
+      "refused": [
+        "another option is as well supported by the evidence",
+        "the evidence does not back the correct option",
+        "the question repeats another",
+        "the question repeats another",
+        "the question repeats another",
+        "the evidence does not back the correct option",
+        "another option is as well supported by the evidence"
+      ],
+      "calls": 4,
+      "output_tokens": 1432,
+      "questions": [
+        {
+          "question": "Who founded the Mauryan Empire?",
+          "options": {
+            "A": "Chandragupta Maurya",
+            "B": "Ashoka",
+            "C": "Chandragupta Gupta",
+            "D": "Harsha"
+          },
+          "answer": "A",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": "The notes clearly state that Chandragupta Maurya founded the Mauryan Empire."
+        },
+        {
+          "question": "In which year was the Mauryan Empire founded?",
+          "options": {
+            "A": "321 BCE",
+            "B": "322 BCE",
+            "C": "320 BCE",
+            "D": "323 BCE"
+          },
+          "answer": "A",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": "The exact year of the founding of the Mauryan Empire is given in the notes as 321 BCE."
+        },
+        {
+          "question": "Which dynasty did Chandragupta Maurya overthrow to establish the Mauryan Empire?",
+          "options": {
+            "A": "Gupta",
+            "B": "Nanda",
+            "C": "Sunga",
+            "D": "Kushan"
+          },
+          "answer": "B",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": "The notes specify that Chandragupta Maurya overthrew the Nanda dynasty to establish the Mauryan Empire."
+        },
+        {
+          "question": "What was the capital of the Mauryan Empire?",
+          "options": {
+            "A": "Delhi",
+            "B": "Pataliputra",
+            "C": "Taxila",
+            "D": "Ujjain"
+          },
+          "answer": "B",
+          "evidence": "Its capital was Pataliputra, near the modern city of Patna, and it lasted until about 185 BCE.",
+          "explanation": "The notes indicate that the capital of the Mauryan Empire was Pataliputra."
+        },
+        {
+          "question": "Near which modern city is the ancient capital of the Mauryan Empire located?",
+          "options": {
+            "A": "Mumbai",
+            "B": "Patna",
+            "C": "Kolkata",
+            "D": "Chennai"
+          },
+          "answer": "B",
+          "evidence": "Its capital was Pataliputra, near the modern city of Patna, and it lasted until about 185 BCE.",
+          "explanation": "The notes state that Pataliputra, the capital of the Mauryan Empire, is near the modern city of Patna."
+        },
+        {
+          "question": "When did the Mauryan Empire come to an end?",
+          "options": {
+            "A": "180 BCE",
+            "B": "185 BCE",
+            "C": "190 BCE",
+            "D": "184 BCE"
+          },
+          "answer": "B",
+          "evidence": "Its capital was Pataliputra, near the modern city of Patna, and it lasted until about 185 BCE.",
+          "explanation": "The notes provide the approximate end date of the Mauryan Empire as 185 BCE."
+        },
+        {
+          "question": "What event marked the beginning of the Mauryan Empire?",
+          "options": {
+            "A": "The death of Alexander the Great",
+            "B": "The establishment of the Gupta Empire",
+            "C": "The overthrow of the Nanda dynasty",
+            "D": "The rise of the Kushan Empire"
+          },
+          "answer": "C",
+          "evidence": "The Mauryan Empire was founded by Chandragupta Maurya in 321 BCE after he overthrew the Nanda dynasty.",
+          "explanation": "The notes clearly indicate that the overthrow of the Nanda dynasty by Chandragupta Maurya marked the beginning of the Mauryan Empire."
+        }
+      ]
+    }
+  ]
+}

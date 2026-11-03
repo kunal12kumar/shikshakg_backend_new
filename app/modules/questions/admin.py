@@ -1,6 +1,7 @@
 """Staff tools for the question bank: imports, papers, the question editor, the review queue
 and student reports. Every write is audited in the same transaction (plan §9)."""
 
+import json
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
@@ -16,6 +17,8 @@ from app.core.ids import uuid7
 from app.core.pagination import PageParams, build_page, decode_cursor, keyset_after
 from app.core.request_context import get_request_id
 from app.db.errors import CHECK_VIOLATION, UNIQUE_VIOLATION, violation
+from app.modules.ai.events import request_reindex
+from app.modules.assessments.content_cache import AttemptContentCache
 from app.modules.catalog.models import Exam, ExamStage, Subject, Subtopic, Topic
 from app.modules.catalog.service import resolve_exam_stage
 from app.modules.questions.imports import (
@@ -44,6 +47,8 @@ from app.modules.questions.schemas import (
     AdminTranslationOut,
     BulkStatusIn,
     BulkStatusOut,
+    ImportFailureGroupOut,
+    ImportFailureSummaryOut,
     ImportItemOut,
     ImportJobOut,
     PaperAdminOut,
@@ -122,10 +127,21 @@ def _snapshot(question: Question) -> dict[str, Any]:
 
 class QuestionAdminService:
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], *, import_limits: ImportLimits
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        import_limits: ImportLimits,
+        content_cache: AttemptContentCache | None = None,
     ) -> None:
         self._sessions = session_factory
         self._import_limits = import_limits
+        self._content_cache = content_cache
+
+    async def _retire_cached_content(self) -> None:
+        """Question text, status or images changed: tests already started must show the new
+        content, so every shared copy of started-test content is retired."""
+        if self._content_cache is not None:
+            await self._content_cache.invalidate_all()
 
     async def _write[T](self, work: Callable[[AsyncSession], Awaitable[T]]) -> T:
         try:
@@ -240,6 +256,45 @@ class QuestionAdminService:
             "next_cursor": next_cursor,
             "has_more": has_more,
         }
+
+    async def import_failure_summary(self, job_id: uuid.UUID) -> ImportFailureSummaryOut:
+        """Failed records grouped by cause, biggest first: "47 records name exam `csbc`" beats
+        scrolling 47 identical rows, and tells the admin exactly what to add or correct."""
+        async with self._sessions() as session:
+            if await session.get(QuestionImportJob, job_id) is None:
+                raise NotFoundError("Import not found.", code="import_not_found")
+            rows = (
+                await session.execute(
+                    select(QuestionImportItem.record_index, QuestionImportItem.error)
+                    .where(
+                        QuestionImportItem.import_job_id == job_id,
+                        QuestionImportItem.status == ImportItemStatus.FAILED,
+                    )
+                    .order_by(QuestionImportItem.record_index)
+                )
+            ).all()
+        groups: dict[tuple[str, str], dict[str, Any]] = {}
+        for index, error in rows:
+            error = error or {}
+            details = error.get("details")
+            key = (str(error.get("code")), json.dumps(details, sort_keys=True, default=str))
+            group = groups.setdefault(
+                key,
+                {
+                    "code": key[0],
+                    "message": str(error.get("message", "")),
+                    "details": details,
+                    "count": 0,
+                    "sample_record_indexes": [],
+                },
+            )
+            group["count"] += 1
+            if len(group["sample_record_indexes"]) < 5:
+                group["sample_record_indexes"].append(index)
+        ordered = sorted(groups.values(), key=lambda g: (-g["count"], g["code"]))
+        return ImportFailureSummaryOut(
+            failed_count=len(rows), groups=[ImportFailureGroupOut(**g) for g in ordered]
+        )
 
     async def resume_import(self, actor: uuid.UUID, job_id: uuid.UUID) -> ImportJobOut:
         async with self._sessions() as session, session.begin():
@@ -818,10 +873,13 @@ class QuestionAdminService:
                     "languages_removed": sorted(t.value for t in data.remove_languages),
                 },
             )
+            await request_reindex(session, [question_id])
             await session.refresh(question)
             return await self._question_out(session, question)
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     @staticmethod
     def _status_values(
@@ -886,10 +944,13 @@ class QuestionAdminService:
                 before={"status": current},
                 after={"status": data.status.value, "note": data.note},
             )
+            await request_reindex(session, [question_id])
             question = await session.get_one(Question, question_id, populate_existing=True)
             return await self._question_out(session, question)
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     async def bulk_status(self, actor: uuid.UUID, data: BulkStatusIn) -> BulkStatusOut:
         ids = list(dict.fromkeys(data.ids))
@@ -923,13 +984,16 @@ class QuestionAdminService:
                         for question_id in changed
                     ],
                 )
+            await request_reindex(session, changed)
             changed_set = set(changed)
             return BulkStatusOut(
                 changed=[i for i in ids if i in changed_set],
                 unchanged=[i for i in ids if i not in changed_set],
             )
 
-        return await self._write(work)
+        result = await self._write(work)
+        await self._retire_cached_content()
+        return result
 
     # ── reports ──────────────────────────────────────────────────────────────────────────────
 

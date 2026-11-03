@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "description": "Golden retrieval set over the 50 real BSSC Ancient-India Hindi PYQs (bihar2026_history_a_001..050). Relevance labels were written by reading each question; they do not depend on the book's answer key. `relevant` are numeric suffixes of external ids.",
+  "exam_slug": "bssc",
+  "corpus_prefix": "bihar2026_history_a_",
+  "cases": [
+    {"id": "exact-018", "kind": "exact", "query": "गुप्त वंश का संस्थापक कौन था?", "relevant": [18]},
+    {"id": "exact-029", "kind": "exact", "query": "एक विशाल सार्वजनिक स्नानागार (ग्रेट बाथ) सिंधु घाटी सभ्यता के कौन से स्थल से मिला है?", "relevant": [29]},
+    {"id": "exact-047", "kind": "exact", "query": "भगवान महावीर का जन्म कहाँ हुआ था?", "relevant": [47]},
+    {"id": "exact-030", "kind": "exact", "query": "सम्राट अशोक के पिता थे–", "relevant": [30]},
+    {"id": "exact-010", "kind": "exact", "query": "हर्षवर्धन के शासन काल में भारत में कौन आया था?", "relevant": [10]},
+
+    {"id": "para-018", "kind": "paraphrase", "query": "गुप्त साम्राज्य की नींव किसने रखी थी?", "relevant": [18]},
+    {"id": "para-030", "kind": "paraphrase", "query": "अशोक के पिताजी का क्या नाम था?", "relevant": [30]},
+    {"id": "para-029", "kind": "paraphrase", "query": "मोहनजोदड़ो में मिला विशाल सार्वजनिक स्नानघर", "relevant": [29]},
+    {"id": "para-025", "kind": "paraphrase", "query": "ह्वेनसांग किस राजा के समय भारत की यात्रा पर आया?", "relevant": [10, 25]},
+    {"id": "para-037", "kind": "paraphrase", "query": "पंचतंत्र के रचयिता कौन हैं?", "relevant": [37]},
+    {"id": "para-047", "kind": "paraphrase", "query": "महावीर स्वामी की जन्मभूमि", "relevant": [47]},
+    {"id": "para-026", "kind": "paraphrase", "query": "कल्हण की राजतरंगिणी किस विषय की पुस्तक है?", "relevant": [26]},
+    {"id": "para-038", "kind": "paraphrase", "query": "प्राचीन भारत की सबसे पुरानी शिक्षा पीठ कौन सी थी?", "relevant": [38]},
+
+    {"id": "xl-018", "kind": "cross_lingual", "query": "Who founded the Gupta dynasty?", "relevant": [18]},
+    {"id": "xl-010", "kind": "cross_lingual", "query": "Which Chinese pilgrim visited India during the reign of Harshavardhana?", "relevant": [10, 25]},
+    {"id": "xl-027", "kind": "cross_lingual", "query": "Where is the Sarnath stupa located?", "relevant": [27]},
+    {"id": "xl-037", "kind": "cross_lingual", "query": "Who wrote the Panchatantra?", "relevant": [37]},
+    {"id": "xl-030", "kind": "cross_lingual", "query": "Who was the father of Emperor Ashoka?", "relevant": [30]},
+
+    {"id": "topic-indus", "kind": "topic", "query": "सिंधु घाटी सभ्यता", "relevant": [2, 24, 29, 31, 44]},
+    {"id": "topic-ashoka-edicts", "kind": "topic", "query": "अशोक के शिलालेख और उनकी लिपि", "relevant": [36, 49]},
+    {"id": "topic-sarnath", "kind": "topic", "query": "सारनाथ", "relevant": [11, 15, 27]},
+    {"id": "topic-saka-era", "kind": "topic", "query": "शक संवत", "relevant": [9, 41]},
+    {"id": "topic-jainism", "kind": "topic", "query": "जैन धर्म और उसके तीर्थंकर", "relevant": [34, 35, 47]},
+
+    {"id": "pattern-match-rivers", "kind": "pattern", "query": "नदियों के नाम सूची से मिलाइए: वितस्ता झेलम, विपासा व्यास", "relevant": [33]},
+    {"id": "pattern-match-en", "kind": "pattern", "query": "Match the following rivers of the Vedic age: Vitasta, Asikni, Purushni, Vipasa", "relevant": [33]},
+    {"id": "pattern-statements", "kind": "pattern", "query": "सिन्धु सभ्यता के बारे में कौन सा कथन असत्य है?", "relevant": [2]},
+
+    {"id": "term-tolkappiyam", "kind": "exact_term", "query": "तोलकप्पियम", "relevant": [19]},
+    {"id": "term-kozhikode", "kind": "exact_term", "query": "कोझिकोड", "relevant": [42]},
+    {"id": "term-konark", "kind": "exact_term", "query": "कोणार्क", "relevant": [8]},
+    {"id": "term-khajuraho", "kind": "exact_term", "query": "खजुराहो", "relevant": [12]},
+    {"id": "term-panini", "kind": "exact_term", "query": "पाणिनी", "relevant": [28]},
+
+    {"id": "filtered-places", "kind": "filtered", "query": "प्राचीन स्थानों के पुराने नाम", "relevant": [5, 23, 39, 42], "filters": {"topic_slug": "ancient-places"}},
+
+    {"id": "irrelevant-cricket", "kind": "irrelevant", "query": "भारत ने क्रिकेट विश्व कप कब जीता?", "relevant": []},
+    {"id": "irrelevant-cake", "kind": "irrelevant", "query": "how to bake a chocolate cake at home", "relevant": []},
+    {"id": "irrelevant-code", "kind": "irrelevant", "query": "Python list comprehension syntax", "relevant": []}
+  ]
+}

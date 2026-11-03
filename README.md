@@ -96,10 +96,11 @@ app/
   core/        config, logging, errors, ids (UUIDv7), pagination, rate limiting, redis
   db/          declarative base + naming conventions, engine/session, transient-error retry
   platform/    infrastructure adapters: outbox, llm (Bedrock), storage (files + signed URLs),
-               email; later payments
+               email, payments (Razorpay gateway)
   modules/     domain modules: identity (accounts, sessions, profile), catalog (exams, syllabus,
                blueprints), questions (PYQ papers, bank, import, review, reports, sharing pools),
-               pdf_extraction (PDF → layout → OCR → review → import); later commerce, courses,
+               pdf_extraction (PDF → layout → OCR → review → import), commerce (products, one-time
+               Razorpay orders, payments, refunds, exam-scoped entitlements); later courses,
                assessments, …
   api/         middleware, health, metrics, /api/v1 router
   workers/     Celery app, per-process async runner, tasks and handlers

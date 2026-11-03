@@ -19,6 +19,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
+from app.modules.catalog.models import GENERAL_PRACTICE_EXAM_SLUG
 from app.modules.questions.models import (
     OPTION_KEYS,
     PAPER_CODE_PATTERN,
@@ -182,7 +183,7 @@ class ImportContent(_Record):
 
 class ImportMetadata(_Record):
     source_type: Annotated[SourceType, _enum_value(SourceType)]
-    exam_id: str = Field(min_length=1, max_length=64)
+    exam_id: OptionalText = Field(default=None, max_length=64)
     exam_stage: OptionalText = Field(default=None, max_length=64)
     paper_id: OptionalText = Field(default=None, max_length=64)
     year: int | None = Field(default=None, ge=1950, le=2100)
@@ -247,6 +248,25 @@ class ParsedRecord:
     warnings: list[dict[str, Any]] = field(default_factory=list)
 
 
+# Values a file uses to say "I don't know the exam". Only these fall back to the general-practice
+# exam; any other unrecognised slug is still an error, so a typo can't hide real PYQs.
+_EXAM_PLACEHOLDERS = frozenset(
+    {"na", "n-a", "none", "null", "nil", "unspecified", "not-specified", "not-known"}
+)
+
+
+def exam_is_unspecified(exam_id: str | None) -> bool:
+    if exam_id is None:
+        return True
+    slug = normalize_slug(exam_id)
+    return (
+        not slug
+        or slug in _EXAM_PLACEHOLDERS
+        or slug == GENERAL_PRACTICE_EXAM_SLUG
+        or "unknown" in slug.split("-")
+    )
+
+
 def _validation_details(exc: ValidationError) -> list[dict[str, Any]]:
     return [
         {"loc": [str(part) for part in err["loc"]], "message": err["msg"]} for err in exc.errors()
@@ -292,8 +312,20 @@ def parse_import_record(raw: Any) -> ParsedRecord:
                 details={"year": year, "date": meta.paper_date.isoformat()},
             )
 
+    source_type = meta.source_type
+    unattributed = exam_is_unspecified(meta.exam_id)
+    if unattributed:
+        # No exam, so there is no paper, year or number to anchor a PYQ to: keep the question
+        # as an exam-agnostic practice question, identified by its question_id.
+        warnings.append({"code": "exam_unattributed", "value": meta.exam_id})
+        source_type = SourceType.ADMIN_CREATED
+        meta.paper_id = meta.year = meta.paper_date = meta.shift = None
+        meta.question_number = meta.paper_title = meta.exam_stage = None
+        meta.paper_is_partial = False
+        year = None
+
     paper_code = normalize_paper_code(meta.paper_id) if meta.paper_id else None
-    if meta.source_type == SourceType.PYQ:
+    if source_type == SourceType.PYQ:
         missing = [
             name
             for name, value in (
@@ -316,7 +348,7 @@ def parse_import_record(raw: Any) -> ParsedRecord:
     elif paper_code is not None:
         raise ContentError("paper_only_for_pyq", "Only PYQ records can belong to a paper.")
     external_id = clean_text(record.question_id) if record.question_id else None
-    if external_id is None and (meta.source_type != SourceType.PYQ or meta.question_number is None):
+    if external_id is None and (source_type != SourceType.PYQ or meta.question_number is None):
         raise ContentError(
             "question_id_required",
             "Records without a paper and question number need a question_id, so that "
@@ -336,8 +368,10 @@ def parse_import_record(raw: Any) -> ParsedRecord:
 
     return ParsedRecord(
         external_id=external_id,
-        source_type=meta.source_type,
-        exam_slug=normalize_slug(meta.exam_id),
+        source_type=source_type,
+        exam_slug=GENERAL_PRACTICE_EXAM_SLUG
+        if unattributed
+        else normalize_slug(meta.exam_id or ""),
         stage_slug=normalize_slug(meta.exam_stage) if meta.exam_stage else None,
         paper_code=paper_code,
         year=year,

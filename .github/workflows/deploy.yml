@@ -1,0 +1,137 @@
+# Release the backend to AWS (ECS Fargate). Manual on purpose: this repo works on phase branches
+# without pull requests, so a deploy is a decision, not a side effect of a push.
+#
+#   GitHub -> Actions -> "Deploy to AWS" -> Run workflow, on the branch or commit to release.
+#
+# What it does (infra/scripts/deploy.py has the AWS side):
+#   require the CI checks for this commit to be green -> build the image once, tagged sha-<commit>
+#   (ECR tags are immutable) -> database snapshot -> alembic upgrade head as a one-off task ->
+#   roll beat, then the worker, then the API -> smoke test the public /health/ready.
+# A failed rollout is rolled back by ECS itself and fails this run.
+#
+# Rollback: run it again with `image_tag` set to the previous good tag (an image already in ECR).
+# AWS access is OIDC only (no stored keys): the role trusts jobs of this repository that run in
+# the `production` environment, so protect that environment (required reviewers) in
+# Settings -> Environments if releases should need a second pair of eyes.
+name: Deploy to AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Redeploy an image tag that is already in ECR (rollback). Empty = build this commit."
+        required: false
+        default: ""
+      skip_ci_check:
+        description: "Deploy without requiring green CI checks on this commit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+  checks: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never interrupt a release half way
+
+env:
+  AWS_REGION: ap-south-1
+  ROLE_ARN: arn:aws:iam::110796371195:role/shikshag-production-github-deploy
+  ECR_REPOSITORY: shikshag/backend-production
+
+jobs:
+  deploy:
+    name: Build, migrate and roll out
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require green CI checks on this commit
+        if: inputs.image_tag == '' && !inputs.skip_ci_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" --jq '.check_runs')
+          failed=0
+          while IFS= read -r name; do
+            result=$(echo "$runs" | jq -r --arg n "$name" \
+              '[.[] | select(.name == $n)] | sort_by(.started_at) | last | .conclusion // "missing"')
+            echo "$name: $result"
+            [ "$result" = "success" ] || failed=1
+          done <<'EOF'
+          Lint, types, module boundaries
+          Tests and migrations (real PostgreSQL + Redis)
+          Dependency audit and secret scan
+          Docker image build and scan
+          EOF
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::CI has not passed on $GITHUB_SHA. Fix it, or run again with skip_ci_check."
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Choose the image
+        id: image
+        run: |
+          tag="${{ inputs.image_tag }}"
+          build=false
+          if [ -z "$tag" ]; then
+            tag="sha-${GITHUB_SHA::12}"
+            if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$tag" >/dev/null 2>&1; then
+              echo "$tag is already in ECR; deploying it as is"
+            else
+              build=true
+            fi
+          else
+            aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$tag" >/dev/null
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "image=${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.image.outputs.build == 'true'
+
+      - name: Build and push the image
+        if: steps.image.outputs.build == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the deploy script's only dependency
+        run: pip install --quiet boto3
+
+      - name: Release
+        run: python infra/scripts/deploy.py --image "${{ steps.image.outputs.image }}"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Deployed"
+            echo ""
+            echo "- Image: \`${{ steps.image.outputs.tag }}\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- API: https://api.shikshakg.com/health/ready"
+          } >> "$GITHUB_STEP_SUMMARY"

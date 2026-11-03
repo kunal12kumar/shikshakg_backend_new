@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -21,6 +22,9 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$"
 _SLUG_CHECK = f"slug ~ '{SLUG_PATTERN}'"
 _EMPTY_JSON = text("'{}'::jsonb")
+
+# Reserved exam that holds questions whose source exam is not known (never shown to students).
+GENERAL_PRACTICE_EXAM_SLUG = "general-practice"
 
 
 class ExamCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -211,4 +215,28 @@ class BlueprintSection(UUIDPrimaryKeyMixin, Base):
         CheckConstraint(
             "duration_seconds IS NULL OR duration_seconds > 0", name="duration_positive"
         ),
+    )
+
+
+class TopicPrerequisite(Base):
+    """`prerequisite_topic_id` should be learned before `topic_id`. The graph is kept acyclic by
+    the service (under an advisory lock), because no single-row constraint can express it."""
+
+    __tablename__ = "topic_prerequisites"
+
+    topic_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True
+    )
+    prerequisite_topic_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+    __table_args__ = (
+        CheckConstraint("topic_id <> prerequisite_topic_id", name="not_self"),
+        # Query: what does learning this topic unlock (the reverse lookup).
+        Index("ix_topic_prerequisites_prerequisite_topic_id", "prerequisite_topic_id"),
     )

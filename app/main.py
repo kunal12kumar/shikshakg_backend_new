@@ -46,6 +46,36 @@ def create_app(
         app.state.file_signer = container.file_signer
         app.state.curation = container.curation
         app.state.pdf_extraction = container.pdf_extraction
+        app.state.commerce = container.commerce
+        app.state.commerce_admin = container.commerce_admin
+        app.state.assessments = container.assessments
+        app.state.assessments_admin = container.assessments_admin
+        app.state.courses = container.courses
+        app.state.courses_admin = container.courses_admin
+        app.state.ai_policies = container.ai_policies
+        app.state.ai_quota = container.ai_quota
+        app.state.ai_practice = container.ai_practice
+        app.state.ai_explanations = container.ai_explanations
+        app.state.ai_tutor = container.ai_tutor
+        app.state.ai_from_source = container.ai_from_source
+        app.state.ai_insights = container.ai_insights
+        app.state.analytics = container.analytics
+        app.state.mistake_practice = container.mistake_practice
+        app.state.adaptive_practice = container.adaptive_practice
+        app.state.recommendations = container.recommendations
+        app.state.readiness = container.readiness
+        app.state.prerequisites = container.prerequisites
+        app.state.exam_events = container.exam_events
+        app.state.notifications = container.notifications
+        app.state.inbox = container.inbox
+        app.state.engagement = container.engagement
+        app.state.daily_quiz = container.daily_quiz
+        app.state.announcements = container.announcements
+        app.state.current_affairs = container.current_affairs
+        app.state.staff_users = container.staff_users
+        app.state.action_log = container.action_log
+        app.state.dashboard = container.dashboard
+        app.state.study_plans = container.study_plans
         log.info("app.startup", env=settings.ENV.value, version=settings.APP_VERSION)
         try:
             yield

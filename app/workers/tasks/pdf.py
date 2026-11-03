@@ -15,7 +15,7 @@ from app.modules.pdf_extraction.pipeline import (
 )
 from app.platform.llm.bedrock import BedrockClient
 from app.platform.outbox import load_event
-from app.platform.storage import LocalObjectStorage
+from app.platform.storage import create_storage
 from app.workers.celery_app import celery_app
 from app.workers.runner import WorkerResources, run_async
 
@@ -41,7 +41,7 @@ def build_deps(resources: WorkerResources) -> PipelineDeps:
         )
     return PipelineDeps(
         session_factory=resources.session_factory,
-        storage=LocalObjectStorage(settings.STORAGE_LOCAL_ROOT),
+        storage=create_storage(settings),
         ocr=TesseractOcr(languages=settings.PDF_OCR_LANGUAGES),
         assistant=assistant,
         settings=PipelineSettings(time_budget_seconds=settings.PDF_TIME_BUDGET_SECONDS),

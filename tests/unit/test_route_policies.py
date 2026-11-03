@@ -31,6 +31,15 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/exams/{exam_slug}/pyq/papers/{paper_code}"),
     # Signed, expiring file links (question images); the token is the authorisation.
     ("GET", "/api/v1/files/{token}"),
+    # Commerce catalog is public; a purchase requires sign-in.
+    ("GET", "/api/v1/exams/{exam_slug}/products"),
+    ("GET", "/api/v1/products/{product_code}"),
+    ("GET", "/api/v1/exams/{exam_slug}/test-series"),
+    ("GET", "/api/v1/test-series/{series_id}"),
+    ("GET", "/api/v1/exams/{exam_slug}/courses"),
+    ("GET", "/api/v1/courses/{course_id}"),
+    # Razorpay webhook: authenticated by HMAC signature over the raw body, not a bearer token.
+    ("POST", "/api/v1/payments/webhooks/razorpay"),
 }
 
 
@@ -71,6 +80,21 @@ def test_public_routes_do_not_quietly_require_auth_and_all_exist() -> None:
     assert all(get_current_user not in routes[key] for key in PUBLIC_ROUTES)
 
 
+def test_every_route_sits_under_the_baseline_rate_limit() -> None:
+    """The baseline is a dependency of the /api/v1 router itself, so no route can opt out by
+    forgetting it. This fails if it is removed, or if routes are mounted outside that router."""
+    from app.api.router import api_v1
+    from app.core.rate_limit import baseline_limit
+
+    assert baseline_limit in [dependency.dependency for dependency in api_v1.dependencies]
+    outside = [
+        f"{route.path} ({route.methods})"
+        for route in create_app(make_settings()).routes
+        if isinstance(route, APIRoute) and route.path.startswith("/api/")
+    ]
+    assert outside == []  # every /api/v1 route arrives through api_v1, as a wrapped router
+
+
 def test_admin_routes_require_a_staff_role() -> None:
     missing = [
         f"{method} {path}"
@@ -79,3 +103,26 @@ def test_admin_routes_require_a_staff_role() -> None:
         and not any(getattr(call, "__qualname__", "").startswith("require_roles") for call in calls)
     ]
     assert missing == []
+
+
+# Money and refunds are for administrators only; content editors are staff but must not reach them.
+ADMIN_ONLY_PREFIXES = ("/api/v1/admin/products", "/api/v1/admin/orders", "/api/v1/admin/refunds", "/api/v1/admin/entitlements", "/api/v1/admin/ai", "/api/v1/admin/analytics", "/api/v1/admin/announcements", "/api/v1/admin/users", "/api/v1/admin/staff", "/api/v1/admin/action-log")
+
+
+def _allowed_roles(calls: set[Callable[..., Any]]) -> set[str]:
+    roles: set[str] = set()
+    for call in calls:
+        if getattr(call, "__qualname__", "").startswith("require_roles"):
+            for cell in call.__closure__ or ():
+                if isinstance(cell.cell_contents, set):
+                    roles |= cell.cell_contents
+    return roles
+
+
+def test_money_and_ai_admin_routes_are_admin_only() -> None:
+    wrong = [
+        f"{method} {path} allows {sorted(_allowed_roles(calls))}"
+        for method, path, calls in _api_routes()
+        if path.startswith(ADMIN_ONLY_PREFIXES) and _allowed_roles(calls) != {"admin"}
+    ]
+    assert wrong == []

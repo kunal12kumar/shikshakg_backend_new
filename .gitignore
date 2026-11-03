@@ -35,3 +35,6 @@ Thumbs.db
 
 # Local object storage (uploaded PDFs, page images, question media)
 var/
+
+# Local compose override (holds a path to a secret key file)
+docker-compose.override.yml

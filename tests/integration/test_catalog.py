@@ -286,3 +286,171 @@ async def test_blueprint_validation(
     response = await client.post(BLUEPRINTS, headers=bearer(staff), json=outside)
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "topics_outside_syllabus"
+
+
+async def test_staff_reads_of_the_catalog_are_never_cached(
+    client: AsyncClient,
+    seeded: None,
+    staff: dict[str, Any],
+    editor: dict[str, Any],
+    student: dict[str, Any],
+) -> None:
+    """Students and visitors may reuse the catalog for a minute; staff must see their own edit at once."""
+    # The role is written into a token when it is issued; the fixtures grant it afterwards, so
+    # refresh to get tokens that carry it, as a real sign-in does.
+    async def with_role(tokens: dict[str, Any]) -> dict[str, Any]:
+        refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+        assert refreshed.status_code == 200, refreshed.text
+        return refreshed.json()
+
+    staff, editor = await with_role(staff), await with_role(editor)
+    paths = ["/api/v1/exam-categories", "/api/v1/exams", "/api/v1/exams/ssc-cgl", "/api/v1/exams/ssc-cgl/syllabus?stage=tier-1"]
+    for path in paths:
+        anon = await client.get(path)
+        assert anon.status_code == 200, path
+        assert anon.headers["Cache-Control"] == "public, max-age=60", path
+        assert (await client.get(path, headers=bearer(student))).headers["Cache-Control"] == "public, max-age=60", path
+        assert (await client.get(path, headers={"Authorization": "Bearer not-a-token"})).headers["Cache-Control"] == "public, max-age=60", path
+        for who in (staff, editor):
+            staffed = await client.get(path, headers=bearer(who))
+            assert staffed.status_code == 200, path
+            assert staffed.headers["Cache-Control"] == "private, no-store", path
+            assert staffed.json() == anon.json(), path
+
+
+async def test_staff_can_list_inactive_categories_and_exams_and_restore_one(
+    client: AsyncClient, seeded: None, staff: dict[str, Any], editor: dict[str, Any], student: dict[str, Any]
+) -> None:
+    """The public lists hide inactive records, so staff get their own lists to see and restore them."""
+    h = bearer(staff)
+    hidden = await client.patch("/api/v1/admin/exams/ssc-cgl", headers=h, json={"is_active": False})
+    assert hidden.status_code == 200, hidden.text
+    try:
+        public = (await client.get("/api/v1/exams")).json()
+        assert "ssc-cgl" not in {e["slug"] for e in public}
+        assert (await client.get("/api/v1/exams/ssc-cgl")).status_code == 404
+
+        categories = (await client.get("/api/v1/admin/exam-categories", headers=h)).json()
+        ssc = next(c for c in categories if c["slug"] == "ssc")
+        cgl = next(e for e in ssc["exams"] if e["slug"] == "ssc-cgl")
+        assert cgl["is_active"] is False and isinstance(cgl["display_order"], int)
+        assert ssc["is_active"] is True
+
+        flat = (await client.get("/api/v1/admin/exams", headers=h, params={"category": "ssc"})).json()
+        assert "ssc-cgl" in {e["slug"] for e in flat} and all(e["category_slug"] == "ssc" for e in flat)
+
+        detail = await client.get("/api/v1/admin/exams/ssc-cgl", headers=h)
+        assert detail.status_code == 200
+        assert detail.json()["is_active"] is False and detail.json()["stages"]
+        assert (await client.get("/api/v1/admin/exams/no-such", headers=h)).status_code == 404
+
+        # Editors (staff) may read them; students may not.
+        assert (await client.get("/api/v1/admin/exams", headers=bearer(editor))).status_code == 200
+        assert (await client.get("/api/v1/admin/exams", headers=bearer(student))).status_code == 403
+        assert (await client.get("/api/v1/admin/exams")).status_code == 401
+    finally:
+        restored = await client.patch("/api/v1/admin/exams/ssc-cgl", headers=h, json={"is_active": True})
+        assert restored.status_code == 200
+    assert "ssc-cgl" in {e["slug"] for e in (await client.get("/api/v1/exams")).json()}
+
+
+async def test_a_blueprint_version_can_be_read_back_with_its_sections(
+    client: AsyncClient, staff: dict[str, Any]
+) -> None:
+    """Creating a version returns it in full, and any version can be read again later."""
+    body = {
+        **BLUEPRINT,
+        "sections": [
+            {
+                **BLUEPRINT["sections"][0],
+                "subject_slug": None,
+                "duration_seconds": 1200,
+                "difficulty_mix": {"easy": 50, "medium": 30, "hard": 20},
+            },
+            {**BLUEPRINT["sections"][0], "name": "Second", "subject_slug": None},
+        ],
+    }
+    created = await client.post(BLUEPRINTS, headers=bearer(staff), json=body)
+    assert created.status_code == 201, created.text
+    made = created.json()
+    assert [s["position"] for s in made["sections"]] == [1, 2]
+
+    read = await client.get(f"{BLUEPRINTS}/{made['version']}", headers=bearer(staff))
+    assert read.status_code == 200
+    assert read.json() == made
+    first = read.json()["sections"][0]
+    assert first["name"] == body["sections"][0]["name"]
+    assert first["duration_seconds"] == 1200
+    assert first["difficulty_mix"] == {"easy": 50, "medium": 30, "hard": 20}
+    assert first["subject_slug"] is None
+    assert Decimal(read.json()["default_correct_marks"]) == Decimal(str(body["default_correct_marks"]))
+
+    # The list stays a short summary.
+    listed = (await client.get(BLUEPRINTS, headers=bearer(staff))).json()
+    assert all("sections" not in v for v in listed)
+
+    missing = await client.get(f"{BLUEPRINTS}/99", headers=bearer(staff))
+    assert (missing.status_code, missing.json()["error"]["code"]) == (404, "blueprint_not_found")
+
+
+async def test_the_taxonomy_read_carries_descriptions_and_hindi_names(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    h = bearer(staff)
+    subject = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-subject", "name": "Subject", "localized_names": {"hi": "विषय"}})
+    assert subject.status_code == 201, subject.text
+    topic = await client.post("/api/v1/admin/subjects/e15-subject/topics", headers=h, json={"slug": "e15-topic", "name": "Topic", "description": "What it covers", "localized_names": {"hi": "टॉपिक"}})
+    assert topic.status_code == 201, topic.text
+    sub = await client.post(f"/api/v1/admin/topics/{topic.json()['id']}/subtopics", headers=h, json={"slug": "e15-sub", "name": "Sub", "localized_names": {"hi": "उप"}})
+    assert sub.status_code == 201, sub.text
+
+    tree = (await client.get("/api/v1/admin/subjects", headers=h)).json()
+    s = next(x for x in tree if x["slug"] == "e15-subject")
+    t = s["topics"][0]
+    assert (s["localized_names"], t["description"], t["localized_names"]) == ({"hi": "विषय"}, "What it covers", {"hi": "टॉपिक"})
+    assert t["subtopics"][0]["localized_names"] == {"hi": "उप"}
+
+    # A rename leaves the Hindi name and the description alone.
+    renamed = await client.patch(f"/api/v1/admin/topics/{t['id']}", headers=h, json={"name": "Topic renamed"})
+    assert renamed.status_code == 200
+    again = next(x for x in (await client.get("/api/v1/admin/subjects", headers=h)).json() if x["slug"] == "e15-subject")["topics"][0]
+    assert (again["name"], again["description"], again["localized_names"]) == ("Topic renamed", "What it covers", {"hi": "टॉपिक"})
+
+
+async def test_a_description_is_refused_where_none_is_stored(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    """Subjects and subtopics have no description column, so asking for one is an error, not a silent drop."""
+    h = bearer(staff)
+    refused = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-other", "name": "Other", "description": "lost"})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (400, "unsupported_field")
+    ok = await client.post("/api/v1/admin/subjects", headers=h, json={"slug": "e15-other", "name": "Other"})
+    assert ok.status_code == 201
+    topic = await client.post("/api/v1/admin/subjects/e15-other/topics", headers=h, json={"slug": "t", "name": "T"})
+    refused_sub = await client.post(f"/api/v1/admin/topics/{topic.json()['id']}/subtopics", headers=h, json={"slug": "s", "name": "S", "description": "lost"})
+    assert (refused_sub.status_code, refused_sub.json()["error"]["code"]) == (400, "unsupported_field")
+
+
+async def test_the_syllabus_read_restores_the_order_staff_saved_across_subjects(
+    client: AsyncClient, seeded: None, staff: dict[str, Any]
+) -> None:
+    """Topics come grouped by subject, so each carries its position; sorting by it gives back the saved order."""
+    h = bearer(staff)
+    tree = (await client.get("/api/v1/admin/subjects", headers=h)).json()
+    with_topics = [s for s in tree if len(s["topics"]) >= 2]
+    first, second = with_topics[0], with_topics[1]
+    order = [first["topics"][0], second["topics"][0], first["topics"][1]]  # interleaved on purpose
+    url = "/api/v1/admin/exams/ssc-chsl/stages/tier-1/syllabus"
+    saved = await client.put(
+        url,
+        headers=h,
+        json={"topics": [{"topic_id": t["id"], **({"display_name": "Shown as this"} if i == 1 else {})} for i, t in enumerate(order)]},
+    )
+    assert saved.status_code == 200, saved.text
+    syllabus = (await client.get("/api/v1/exams/ssc-chsl/syllabus", params={"stage": "tier-1"})).json()
+    flat = [t for s in syllabus["subjects"] for t in s["topics"]]
+    assert [t["id"] for t in sorted(flat, key=lambda t: t["position"])] == [t["id"] for t in order]
+    middle = next(t for t in flat if t["id"] == order[1]["id"])
+    assert (middle["name"], middle["display_name"]) == ("Shown as this", "Shown as this")
+    plain = next(t for t in flat if t["id"] == order[0]["id"])
+    assert (plain["name"], plain["display_name"]) == (order[0]["name"], None)
